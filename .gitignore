@@ -1,7 +1,3 @@
-assets/external/
-.states
-*.db
-.web
 # Python
 __pycache__/
 *.py[cod]
@@ -27,10 +23,25 @@ wheels/
 .installed.cfg
 *.egg
 
+# Test / coverage artifacts
+.coverage
+.coverage.*
+coverage.json
+coverage.xml
+htmlcov/
+.pytest_cache/
+.hypothesis/
+test-screenshots/
+test-artifacts/
+.playwright-mcp/
+
 # Reflex
 .web/
+.states/
+*.db
 reflex.db
 uploaded_files/
+assets/external/
 
 # IDEs
 .vscode/
@@ -43,12 +54,7 @@ uploaded_files/
 .DS_Store
 Thumbs.db
 
-.states/
-
-# Test artifacts and temporary files
-test-screenshots/
-test-artifacts/
-.playwright-mcp/
+# Local scratch files
 BROWSER_TEST_SCRIPT.js
 RECONCILE_DIRECTORIES.ps1
 fix_sd_console.py
