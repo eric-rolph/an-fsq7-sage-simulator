@@ -184,7 +184,7 @@ Include:
 ### Documentation Files
 - **README.md** - Main entry, feature showcase
 - **QUICKSTART.md** - Fast setup guide
-- **PROJECT_STATUS.md** - Current status snapshot
+- **docs/PROJECT_STATUS.md** - Current status snapshot
 - **agents.md** - Developer patterns & critical gotchas
 - **docs/ARCHITECTURE.md** - System structure
 - **docs/DESIGN.md** - Design philosophy

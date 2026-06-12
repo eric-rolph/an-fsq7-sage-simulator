@@ -213,7 +213,7 @@ def test_my_feature(sage_app: Page):
 
 ### Future Test Expansion
 
-Planned browser tests (from FEATURE_ROADMAP.md):
+Planned browser tests (from ROADMAP.md):
 - Light gun selection workflow (arm → click → track selected)
 - Track classification UI (hostile/friendly classification)
 - Interceptor assignment panel (assign → launch → debrief)
@@ -369,7 +369,7 @@ uv run playwright install chromium
 - **SAGE Project Docs**: 
   - agents.md - Playwright testing guide
   - tests/browser/README.md - Quick start
-  - FEATURE_ROADMAP.md - Future test requirements
+  - ROADMAP.md - Future test requirements
 
 ---
 

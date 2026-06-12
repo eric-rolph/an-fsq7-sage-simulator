@@ -748,7 +748,7 @@ When implementing new features:
 ## Agent Collaboration Notes
 
 When multiple agents work on this project:
-- Always check `PROJECT_STATUS.md` for current status and roadmap.
+- Always check `docs/PROJECT_STATUS.md` for current status and `docs/ROADMAP.md` for the roadmap.
 - Read `CHANGELOG.md` for recent feature additions.
 - Check `agents.md` (this file) for common patterns and constraints.
 - Review `CONTRIBUTING.md` for testing guidelines and PR process.

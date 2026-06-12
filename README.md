@@ -553,7 +553,7 @@ Contributions welcome! Current system is production-ready with all 6 development
 - **[QUICKSTART.md](QUICKSTART.md)** - 5-minute quick start guide
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contributor guide with testing & PR guidelines
 - **[CHANGELOG.md](CHANGELOG.md)** - Version history and release notes
-- **[PROJECT_STATUS.md](PROJECT_STATUS.md)** - Current development status
+- **[PROJECT_STATUS.md](docs/PROJECT_STATUS.md)** - Current development status
 
 **For Developers:**
 - **[agents.md](agents.md)** - Development patterns, design invariants, common gotchas

@@ -182,4 +182,4 @@ For more information, see:
 - [README.md](README.md) - Feature overview
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md) - Comprehensive user manual
 - [docs/HISTORY.md](docs/HISTORY.md) - SAGE historical background
-- [PROJECT_STATUS.md](PROJECT_STATUS.md) - Current development status
+- [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) - Current development status
