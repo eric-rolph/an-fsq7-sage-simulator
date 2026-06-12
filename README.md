@@ -559,7 +559,6 @@ Contributions welcome! Current system is production-ready with all 6 development
 - **[agents.md](agents.md)** - Development patterns, design invariants, common gotchas
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** - System architecture and data flow
 - **[docs/DESIGN.md](docs/DESIGN.md)** - Design philosophy and technical decisions
-- **[docs/HIGH_FIDELITY_EMULATION.md](docs/HIGH_FIDELITY_EMULATION.md)** - SAGE technical implementation details
 - **[docs/INDEXED_ADDRESSING.md](docs/INDEXED_ADDRESSING.md)** - CPU architecture and instruction set
 - **[an_fsq7_simulator/components_v2/README.md](an_fsq7_simulator/components_v2/README.md)** - Component API reference
 

@@ -38,7 +38,6 @@ This document audits all SAGE simulator components against two critical UX requi
 | `system_messages.py` | ✅ PASS | ✅ PASS | Read-only log display. No modes. Fixed location at bottom. |
 | `track_lifecycle.py` | ✅ PASS | ✅ PASS | Pure visualization component. No interactive modes. |
 | `scenarios_layered.py` | ✅ PASS | ✅ PASS | Scenario loader only. Does not alter UI interaction patterns. |
-| `performance_test.py` | ✅ PASS | ✅ PASS | Overlay panel. Does not interfere with main UI patterns. |
 | `sound_effects.py` | ✅ PASS | ✅ PASS | Audio player with settings panel. No modes. |
 
 ### ⚠️ MINOR ISSUES (2/10)
@@ -488,7 +487,6 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
 |-----------|------------------|------------|
 | `track_lifecycle.py` | Visualization only (no clicks) | ✅ PASS |
 | `scenarios_layered.py` | Menu selection → scenario load | ✅ PASS |
-| `performance_test.py` | Button click → test execution | ✅ PASS |
 | `sound_effects.py` | Slider adjustment → volume change | ✅ PASS |
 | `safe_actions.py` | Modal dialog → confirm/cancel | ✅ PASS |
 | `tutorial_system.py` | Step-by-step guidance overlay | ✅ PASS |

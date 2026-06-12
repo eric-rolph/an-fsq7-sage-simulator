@@ -1,265 +1,86 @@
-# AN/FSQ-7 SAGE Simulator Architecture
+# Architecture
 
-## Overview
+How the AN/FSQ-7 SAGE simulator is put together. This describes the code as
+it exists today; historical design documents live in `docs/archive/`.
 
-This document maps the current architecture of the AN/FSQ-7 SAGE simulator, showing the separation between simulation logic and UI presentation.
+## Entry Point
 
----
-
-## 1. Entry Point
-
-**File**: n_fsq7_simulator/an_fsq7_simulator.py
-
-**App Configuration**:
-- Reflex app with dark theme
-- Single page application with `index()` as main layout
-- On-load trigger: `FSQ7State.update_simulation` (background async task)
-
-**Key Function**:
-```python
-def index() -> rx.Component:
-    # Returns main layout with CRT display, controls, and SD console
-```
-
----
-
-## 2. Simulation Objects (Domain Model)
-
-### Core Classes
-
-| Class | File | Purpose |
-|-------|------|---------|
-| `RadarTarget` | `an_fsq7_simulator.py` | Represents tracked aircraft (x, y, heading, speed, altitude, threat_level) |
-| `FSQ7CPU` | `cpu_core_authentic.py` | Authentic Q-7 CPU with 4 index regs, 2 memory banks, RTC (per Ulmann Ch.12) |
-| `FSQ7Word` | `cpu_core_authentic.py` | 32-bit word with two 15-bit signed halves |
-| `MemoryBanks` | `cpu_core_authentic.py` | Bank 1 (65K) + Bank 2 (4K) memory management |
-| `IOHandler` | `cpu_core_authentic.py` | I/O mapped display routines |
-| `SAGEProgramsAuthentic` | `sage_programs_authentic.py` | Real Q-7 programs with authentic encoding |
-
-### State Management
-
-**Class**: `FSQ7State(rx.State)`  
-**File**: `an_fsq7_simulator.py`
-
-Centralizes ALL simulation state:
-- **System**: `power_on`, `system_ready`, `startup_progress`
-- **Tubes**: `total_tubes`, `active_tubes`, `failed_tubes`, `tube_temperature`
-- **Memory**: `memory_capacity_bank1/2`, `memory_used_bank1/2`, `memory_cycles`
-- **CPU**: `cpu_accumulator`, `cpu_ix0..3`, `cpu_program_counter`, `cpu_rtc`, `cpu_halted`
-- **Display**: `display_mode` (RADAR/TACTICAL/STATUS/MEMORY), `brightness`
-- **Radar**: `radar_targets` (list), `tracked_objects`, `high_threat_count`
-- **Controls**: `manual_override`, `intercept_mode`, `master_alarm`
-- **Light Gun**: `light_gun_x`, `light_gun_y`, `selected_target`
-- **Mission**: `mission_time`, `alerts_count`, `successful_intercepts`
-
-**Private Instance**: `_cpu_core: Optional[FSQ7CPU]` - authentic CPU core
-
----
-
-## 3. UI Components (Presentation Layer)
-
-All components are **pure functions** that return `rx.Component` - they subscribe to `FSQ7State` but DO NOT contain simulation logic.
-
-| Component | File | Displays | Interactive Elements |
-|-----------|------|----------|---------------------|
-| `crt_display()` | `components/crt_display.py` | Large circular CRT with mode-based overlays (radar, tactical, status, memory) | Light gun clicks |
-| `control_panel()` | `components/control_panel.py` | Power, display mode, brightness, program selection, CPU controls | All buttons/sliders |
-| `system_status()` | `components/system_status.py` | Tubes, temperature, memory, ready status | None (read-only) |
-| `cpu_panel()` | `components/cpu_panel.py` | A, ix[0..3], PC, RTC, instruction count | Step/Run/Reset buttons |
-| `memory_banks()` | `components/memory_banks.py` | Bank 1 (65K) and Bank 2 (4K) usage bars | None (read-only) |
-| `radar_scope()` | `components/radar_scope.py` | Target list table with threat levels | None (read-only) |
-| `sd_console()` | `components/sd_console.py` | SD console switches, feature/category selectors, telephone keys | All switches/buttons |
-
-### Component Hierarchy
+`rxconfig.py` points Reflex at `an_fsq7_simulator.interactive_sage`, which
+defines the app, the page layout, and the central state class.
 
 ```
-index()
-├─ rx.box (main container)
-│  ├─ rx.hstack (3-column layout)
-│  │  ├─ LEFT: crt_display()
-│  │  ├─ MIDDLE: memory_banks(), radar_scope()
-│  │  └─ RIGHT: control_panel(), system_status(), cpu_panel()
-│  └─ BOTTOM: sd_console() (full width)
+Browser ⇄ Reflex (websocket) ⇄ InteractiveSageState ⇄ simulation modules
 ```
 
----
+## Layers
 
-## 4. Data Flow
+### 1. Application & State — `interactive_sage.py` (~2,400 lines)
 
-### Current Pattern: **Centralized State, Scattered Updates**
+- Builds the page: CRT radar scope, SD console, control panels, overlays.
+- `InteractiveSageState(OperatorWorkflowStateMixin)` centralizes UI state and
+  event handlers (power, scenarios, light gun, classification, interceptors,
+  keyboard shortcuts). The mixin lives in
+  `components_v2/operator_workflow.py`.
+- Drives the simulation tick loop and copies results into Reflex vars for
+  rendering.
 
-```
-UI Component           FSQ7State Method              Simulation Effect
-────────────────────   ─────────────────────────────  ──────────────────────────
-Button: "POWER ON"  →  power_on_system()          →  Starts startup_sequence()
-                       startup_sequence()          →  Increments tubes, temp over 5s
-                       
-Button: "LOAD"      →  load_selected_program()    →  Calls cpu._get_cpu().load_program()
-Button: "STEP"      →  cpu_step()                 →  Calls cpu.step(), syncs state
-Button: "RUN"       →  cpu_run()                  →  Starts cpu_run_background() task
+### 2. Domain Model — `state_model.py`
 
-Toggle: Display     →  toggle_display_mode()      →  Cycles RADAR→TACTICAL→STATUS→MEMORY
-Light Gun Click     →  light_gun_click(x, y)      →  Finds nearest radar target, sets selected_target
+Dataclasses shared across the app and tests: `Track`, `Interceptor`,
+`CpuTrace`/`ExecutionStep`, `TubeState`/`MaintenanceState`, `Mission`,
+`SystemMessage`, `GeographicFeature`, `ScenarioDefinition`,
+`ScenarioMetrics`. Also the tabular-display feature generation
+(`generate_feature_a..d`, `update_track_display_features`) that feeds the
+dot-matrix renderer.
 
-Background Loop     →  update_simulation()         →  Every 100ms: updates mission_time, 
-                                                        moves radar targets, ticks RTC,
-                                                        updates tube failures
-```
+### 3. Simulation Engine — `sim/`
 
-### State Sync Pattern
+| Module | Contents |
+|--------|----------|
+| `sim_loop.py` | `Simulator` — owns tick(), track physics, tube failures |
+| `models.py` | `RadarTarget`, `VacuumTubeBank`, `Interceptor`, `MissionClock` |
+| `modes.py` | `DisplayMode` and display-mode behavior |
+| `scenarios.py` | `Scenario` definitions, `get_scenario`/`list_scenarios`/`load_scenario` |
+| `scenario_events.py` | `EventType`, `ScenarioEvent`, `EventTimeline`, per-scenario timed event scripts |
 
-1. **UI → State**: User clicks button → Reflex calls `FSQ7State.method()`
-2. **State → CPU**: Method calls `self._get_cpu()` → operates on `FSQ7CPU` instance
-3. **CPU → State**: Method calls `self.sync_cpu_state()` → copies CPU regs to `FSQ7State` vars
-4. **State → UI**: Reflex auto-updates bound components when state vars change
+### 4. Hardware Emulation
 
----
+| Module | Contents |
+|--------|----------|
+| `cpu_core.py` | `CPUCore` — Q-7 style CPU: accumulator, 4 index registers, indexed addressing (see `docs/INDEXED_ADDRESSING.md`) |
+| `sage_programs.py` | `SAGEPrograms` — track correlation, intercept calculation, and other period programs run on `CPUCore` |
+| `drum_io_system.py` | `MagneticDrum`, `LightGunSystem`, `FSQ7_IO_System` — drum fields, status channels, light-gun I/O |
 
-## 5. Simulation Updates
+### 5. UI Components — `components_v2/` (26 modules)
 
-### Where Updates Happen Today
+One module per functional area, exported via the package `__init__`:
+radar scope (`radar_scope.py` constants/CSS, `radar_scope_native.py` canvas
+wrapper, `radar_inline_js.py` injected JS), SD console, light gun, track
+lifecycle/classification panels, interceptor panel, scenario
+selector/debrief, system inspector, network stations, geographic overlays,
+sound effects, tube maintenance, tutorial system, keyboard shortcuts, CRT
+effects, and supporting panels.
 
-| Update Type | Location | Method | Frequency |
-|-------------|----------|--------|-----------|
-| Tube warmup | `FSQ7State` | `startup_sequence()` | During startup (5s) |
-| Tube failures | `FSQ7State` | `update_simulation()` | Every 100ms (random) |
-| Radar movement | `FSQ7State` | `update_simulation()` | Every 100ms |
-| Mission clock | `FSQ7State` | `update_simulation()` | Every 100ms |
-| RTC ticking | `FSQ7State` | `tick_rtc()` called from `update_simulation()` | Every 31.25ms (32 Hz) |
-| CPU execution | `FSQ7State` | `cpu_run_background()` (separate async task) | As fast as possible when running |
-| CPU single step | `FSQ7State` | `cpu_step()` | On button click |
+### 6. Browser-side JavaScript — `assets/`
 
-### Problems with Current Design
+| File | Purpose |
+|------|---------|
+| `crt_radar.js` | Canvas radar renderer (sweep, blips, trails, P14 phosphor) |
+| `dot_matrix_font.js` | Authentic 5×7 dot-matrix character set |
+| `tabular_track_display.js` | Tabular track feature rendering (features A–D) |
 
-1. **Scattered timing logic**: Tubes, radar, RTC, CPU all updated in different places
-2. **No unified tick**: `update_simulation()` runs at 100ms, RTC ticks at 31.25ms, CPU runs async
-3. **No dt parameter**: Everything assumes fixed intervals
-4. **Hard to test**: Can't easily inject scenarios or control time
-5. **Hard to extend**: Adding drum storage or multi-console views requires editing multiple places
+State flows one way: Python computes track/display state, the JS renderers
+draw it on canvas each frame.
 
----
+## Tests — `tests/`
 
-## 6. Console Modes
+| Suite | Scope |
+|-------|-------|
+| `unit/` | CPU core, drum I/O, state model, feature generation, modes |
+| `sim/` | Simulator loop, scenarios, scenario events, track physics, interceptor logic |
+| `property_based/` | Hypothesis invariants (numerical correctness, simulation properties) |
+| `design_language/` | Layout invariants, mode-free UI, P14 monochrome contract |
+| `browser/` | Playwright end-to-end tests (need a running dev server, see `docs/PLAYWRIGHT_SETUP.md`) |
+| `manual/` | Standalone HTML harnesses for the `assets/` JS renderers |
 
-### Current Implementation
-
-**State Variable**: `display_mode: str` with values: `"RADAR"`, `"TACTICAL"`, `"STATUS"`, `"MEMORY"`
-
-**Mode Switching**: 
-- User clicks "DISPLAY MODE" button
-- Calls `FSQ7State.toggle_display_mode()`
-- Cycles through 4 modes
-- `crt_display()` component uses `rx.cond()` to show different overlays
-
-### Issues
-
-- No explicit "current mode" object with metadata
-- Each overlay implemented separately in `crt_display.py`
-- No unified control surface per mode
-- Light gun selection works only in RADAR mode
-- Status bar shows CPU regs but not current mode name
-
----
-
-## 7. Interaction: Light Gun
-
-**Current Implementation**:
-
-1. User clicks on CRT display
-2. `rx.box(on_click=FSQ7State.light_gun_click)` passes `(x, y)` coordinates
-3. `light_gun_click()` iterates through `radar_targets`
-4. Finds nearest target within 30px radius
-5. Sets `self.selected_target = target["id"]`
-6. Sets `self.light_gun_active = True`
-7. UI shows yellow highlight around selected target
-
-**Issues**:
-- Selection logic mixed with UI event handler
-- No "select" command to simulation model
-- No validation that selection is within current mode
-- `selected_target` is just an ID string, not a reference to `RadarTarget` object
-
----
-
-## 8. Scenarios
-
-**Current State**: No scenario system
-
-Radar targets are generated manually via:
-- `FSQ7State.generate_sample_targets()` creates 9 hardcoded targets
-- Called from `startup_sequence()` after tubes warm up
-
-**Issues**:
-- No way to load different scenarios
-- No way to spawn targets dynamically during mission
-- Targets are static dicts, not `RadarTarget` objects
-- No friendly/unknown/hostile classification system
-
----
-
-## 9. Next Steps (Architecture Improvements)
-
-Based on user requirements in task list:
-
-1. **Create `sim/` package** with:
-   - `sim/sim_loop.py` with `Simulator` class and `tick(dt)` method
-   - `sim/models.py` with `RadarTarget`, `VacuumTubeBank`, `MissionClock`
-   - `sim/scenarios.py` with scenario definitions
-
-2. **Refactor `FSQ7State`** to:
-   - Own a `Simulator` instance
-   - Call `simulator.tick(dt)` from `update_simulation()`
-   - Read simulation state instead of maintaining it
-   - Only handle UI-specific state (selected target, display brightness)
-
-3. **Add `ConsoleMode` enum** with:
-   - Mode name, description, allowed actions
-   - Per-mode control panels
-   - Unified status bar
-
-4. **Extract selection logic** to:
-   - `Simulator.select_target(x, y, mode)` method
-   - Return `Optional[RadarTarget]` object
-
-5. **Add scenario loader** to:
-   - `scenarios.py` with named scenarios
-   - UI dropdown to select/load scenario
-   - `Simulator.load_scenario(name)` method
-
----
-
-## 10. File Structure Recommendation
-
-Current:
-```
-an_fsq7_simulator/
-├── an_fsq7_simulator.py     # State + entry point (535 lines - TOO BIG)
-├── cpu_core_authentic.py    # CPU model ✓
-├── sage_programs_authentic.py  # Programs ✓
-└── components/              # UI components ✓
-```
-
-Proposed:
-```
-an_fsq7_simulator/
-├── app.py                   # Entry point + Reflex config (50 lines)
-├── state.py                 # FSQ7State (UI state only, 150 lines)
-├── sim/
-│   ├── __init__.py
-│   ├── sim_loop.py         # Simulator class with tick()
-│   ├── models.py           # RadarTarget, TubeBank, etc.
-│   ├── scenarios.py        # Scenario definitions
-│   └── modes.py            # ConsoleMode enum
-├── cpu/
-│   ├── __init__.py
-│   ├── cpu_core.py         # FSQ7CPU
-│   └── programs.py         # SAGEPrograms
-└── components/              # UI components (unchanged)
-```
-
-This separates **simulation** (`sim/`), **computation** (`cpu/`), **presentation** (`components/`), and **coordination** (`state.py`).
-
----
-
-*Document created: 2025-11-10 15:14*
-*Status: Maps current architecture before refactoring*
+Run the fast suites with `uv run --group dev python -m pytest tests/ --ignore=tests/browser`.

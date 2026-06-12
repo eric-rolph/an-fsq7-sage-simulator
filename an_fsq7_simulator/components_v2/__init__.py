@@ -18,7 +18,6 @@ from . import tutorial_system
 from . import safe_actions
 from . import sage_documentation
 from . import execution_trace_panel
-from . import performance_test
 from . import scenarios_layered
 from . import scenario_debrief  # Priority 4
 from . import script_loader
@@ -38,7 +37,6 @@ __all__ = [
     "safe_actions",
     "sage_documentation",
     "execution_trace_panel",
-    "performance_test",
     "scenarios_layered",
     "scenario_debrief",
     "script_loader",
