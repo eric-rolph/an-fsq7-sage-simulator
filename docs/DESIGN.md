@@ -20,21 +20,46 @@ The AN/FSQ-7 was developed by IBM and deployed as part of SAGE (Semi-Automatic G
 
 Each SAGE direction center had approximately 24 operator consoles featuring:
 
-1. **Display Tube:** 19-inch round CRT with P7-style long-persistence phosphor (rendered in green for readability)
+1. **Display Tube:** 19-inch round CRT with P14 cascade phosphor — a blue-white
+   flash at the beam strike decaying into long orange persistence (per IBM DSP
+   documentation; an earlier revision of this simulator rendered green, which
+   was corrected for historical accuracy)
 2. **Light Gun:** Photo-sensitive stylus for pointing at display
-3. **Control Panel:** Switches, buttons, and indicator lights
+3. **Control Panel:** Blue-gray painted steel with engraved legend plates,
+   backlit incandescent pushbuttons, and indicator lamps
 4. **Alphanumeric Keyboard:** For command entry
 5. **Telephone Handset:** For coordination with other sites
 
+Direction centers were the famous "Blue Rooms" — consoles operated in dim
+blue ambient lighting to protect operators' scope vision.
+
 ## Simulation Design Philosophy
+
+### Visual System: Glass / Panel / Lamps / Paper
+
+The chrome follows a three-material system drawn from the real consoles
+(tokens in `an_fsq7_simulator/theme.py`, enforced by
+`tests/design_language/test_theme_tokens.py`):
+
+- **Glass** (CRT surfaces) is emissive and monochrome P14: orange
+  persistence, bloom, scan-to-scan decay. Symbology differentiates by
+  SHAPE, never color (`tests/design_language/test_p14_monochrome.py`).
+- **Panel** (everything around the glass) is non-emissive blue-gray
+  console steel with engraved legends. Panels never glow.
+- **Lamps** carry status color: amber (attention), red (alarm), green
+  (run/ok), warm white (info) — as indicator lamps and backlit button
+  faces, the way 1958 actually communicated severity. Color belongs to
+  lamps, not text.
+- **Paper** (teleprinter stock and ink) is reserved for reports such as
+  the mission debrief.
 
 ### What We Simulate Accurately
 
 1. **Visual Aesthetics**
-   - Green phosphor CRT glow with decay
-   - Scan line artifacts
-   - Period-appropriate typography (monospace)
-   - Control panel layout and styling
+   - P14 phosphor CRT glow with decay (orange persistence)
+   - Scan line artifacts and the 2.5-second computer refresh cycle
+   - Period-appropriate typography (monospace; 5×7 dot-matrix on glass)
+   - Console panel layout and styling per the material system above
 
 2. **Operational Workflow**
    - System startup sequence (tube warm-up)

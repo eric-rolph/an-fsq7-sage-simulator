@@ -193,16 +193,16 @@ def mission_step_indicator(step: MissionStep, index: int, is_current: bool, is_c
     """
     if is_complete:
         icon = "✓"
-        color = "#00ff00"
-        bg = "#002200"
+        color = "#D8DCD0"
+        bg = "#2C353D"
     elif is_current:
         icon = "→"
-        color = "#ffff00"
-        bg = "#332200"
+        color = "#F2A93B"
+        bg = "#3B3326"
     else:
         icon = f"{index + 1}"
-        color = "#666666"
-        bg = "#111111"
+        color = "#8B949C"
+        bg = "#1F262C"
     
     return rx.box(
         rx.hstack(
@@ -228,7 +228,7 @@ def mission_step_indicator(step: MissionStep, index: int, is_current: bool, is_c
             rx.vstack(
                 rx.text(
                     step.text,
-                    color=color if is_current else "#888888",
+                    color=color if is_current else "#8B949C",
                     font_size="0.9rem",
                     font_weight="bold" if is_current else "normal",
                 ),
@@ -236,7 +236,7 @@ def mission_step_indicator(step: MissionStep, index: int, is_current: bool, is_c
                     is_current and step.hint,
                     rx.text(
                         f"💡 Hint: {step.hint}",
-                        color="#88ff88",
+                        color="#8B949C",
                         font_size="0.8rem",
                         font_style="italic",
                         margin_top="0.25rem",
@@ -269,14 +269,14 @@ def mission_progress_bar(current_step: int, total_steps: int) -> rx.Component:
         rx.box(
             width=f"{progress}%",
             height="100%",
-            background="linear-gradient(90deg, #00ff00, #88ff00)",
+            background="linear-gradient(90deg, #6FBF73, #6FBF73)",
             border_radius="4px",
             transition="width 0.5s ease",
         ),
         width="100%",
         height="8px",
-        background="#111111",
-        border="1px solid #003300",
+        background="#1F262C",
+        border="1px solid #2C353D",
         border_radius="4px",
         overflow="hidden",
         margin_bottom="0.5rem",
@@ -300,7 +300,7 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
             rx.heading(
                 f"MISSION {mission.id.split('_')[1]}",
                 size="4",
-                color="#00ff00",
+                color="#D8DCD0",
                 font_family="'Courier New', monospace",
             ),
             rx.badge(
@@ -318,13 +318,13 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
                 mission.title,
                 font_size="1.1rem",
                 font_weight="bold",
-                color="#88ff88",
+                color="#8B949C",
                 margin_bottom="0.25rem",
             ),
             rx.text(
                 mission.description,
                 font_size="0.85rem",
-                color="#888888",
+                color="#8B949C",
                 font_style="italic",
             ),
             margin_bottom="1rem",
@@ -355,14 +355,14 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
             rx.box(
                 rx.text(
                     mission.reward_message,
-                    color="#00ff00",
+                    color="#D8DCD0",
                     font_size="1.1rem",
                     font_weight="bold",
                     text_align="center",
                 ),
                 padding="1rem",
-                background="#002200",
-                border="2px solid #00ff00",
+                background="#2C353D",
+                border="2px solid #1F262C",
                 border_radius="4px",
                 margin_bottom="1rem",
             ),
@@ -374,30 +374,30 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
             rx.button(
                 "← Previous Mission",
                 on_click=on_previous if on_previous else lambda: None,
-                background="#003300",
-                color="#00ff00",
-                border="1px solid #00ff00",
+                background="#2C353D",
+                color="#D8DCD0",
+                border="1px solid #1F262C",
                 size="2",
                 disabled=(mission.id == "mission_1"),
-                _hover={"background": "#005500"},
+                _hover={"background": "#2F4230"},
             ),
             rx.button(
                 "Next Mission →" if not is_complete else "✓ Continue",
                 on_click=on_next if on_next else lambda: None,
-                background="#003300",
-                color="#00ff00",
-                border="1px solid #00ff00",
+                background="#2C353D",
+                color="#D8DCD0",
+                border="1px solid #1F262C",
                 size="2",
-                _hover={"background": "#005500"},
+                _hover={"background": "#2F4230"},
             ),
             rx.button(
                 "Skip Tutorial",
                 on_click=on_skip if on_skip else lambda: None,
-                background="#330000",
-                color="#ff8888",
-                border="1px solid #ff0000",
+                background="#3B2724",
+                color="#E8B0A8",
+                border="1px solid #E04438",
                 size="2",
-                _hover={"background": "#550000"},
+                _hover={"background": "#4A2622"},
             ),
             spacing="2",
             justify="between",
@@ -405,8 +405,8 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
         ),
         
         padding="1.5rem",
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         max_width="600px",
     )
@@ -427,28 +427,28 @@ def tutorial_sidebar_compact(on_open=None) -> rx.Component:
                     "?",
                     font_size="1.5rem",
                     font_weight="bold",
-                    color="#00ff00",
+                    color="#D8DCD0",
                 ),
                 width="30px",
                 height="30px",
                 display="flex",
                 align_items="center",
                 justify_content="center",
-                background="#003300",
-                border="2px solid #00ff00",
+                background="#2C353D",
+                border="2px solid #1F262C",
                 border_radius="50%",
             ),
             rx.vstack(
                 rx.text(
                     "TRAINING MISSION 1",
                     font_size="0.75rem",
-                    color="#888888",
+                    color="#8B949C",
                     text_transform="uppercase",
                 ),
                 rx.text(
                     "Click POWER ON to start the computer",
                     font_size="0.9rem",
-                    color="#00ff00",
+                    color="#D8DCD0",
                     font_weight="bold",
                 ),
                 spacing="0",
@@ -458,13 +458,13 @@ def tutorial_sidebar_compact(on_open=None) -> rx.Component:
             width="100%",
         ),
         padding="0.75rem",
-        background="#001100",
-        border="1px solid #00ff00",
+        background="#46535E",
+        border="1px solid #1F262C",
         border_radius="4px",
         cursor="pointer",
         _hover={
-            "background": "#002200",
-            "border_color": "#00ff00",
+            "background": "#2C353D",
+            "border_color": "#1F262C",
         },
         on_click=on_open if on_open else lambda: None,
     )
@@ -488,7 +488,7 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
             rx.heading(
                 "WELCOME TO AN/FSQ-7 SAGE SIMULATOR",
                 size="5",
-                color="#00ff00",
+                color="#D8DCD0",
                 margin_bottom="1rem",
                 text_align="center",
                 font_family="'Courier New', monospace",
@@ -496,7 +496,7 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
             
             rx.text(
                 "This is a historically accurate simulation of the 1950s SAGE (Semi-Automatic Ground Environment) air defense computer system.",
-                color="#88ff88",
+                color="#8B949C",
                 text_align="center",
                 margin_bottom="1.5rem",
                 line_height="1.6",
@@ -507,12 +507,12 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
                     rx.text(
                         "🎓 RECOMMENDED FOR NEW OPERATORS:",
                         font_weight="bold",
-                        color="#ffff00",
+                        color="#F2A93B",
                         margin_bottom="0.5rem",
                     ),
                     rx.text(
                         "Complete 6 interactive training missions to learn:",
-                        color="#88ff88",
+                        color="#8B949C",
                         margin_bottom="0.5rem",
                     ),
                     rx.unordered_list(
@@ -522,12 +522,12 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
                         rx.list_item("Console filter controls"),
                         rx.list_item("Vacuum tube maintenance"),
                         rx.list_item("CPU program execution"),
-                        color="#88ff88",
+                        color="#8B949C",
                         spacing="1",
                     ),
                     padding="1rem",
-                    background="#001100",
-                    border="1px solid #00ff00",
+                    background="#46535E",
+                    border="1px solid #1F262C",
                     border_radius="4px",
                     margin_bottom="1rem",
                 ),
@@ -536,22 +536,22 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
                     rx.button(
                         "▶ START TRAINING MODE",
                         on_click=on_start if on_start else lambda: None,
-                        background="#003300",
-                        color="#00ff00",
-                        border="2px solid #00ff00",
+                        background="#2C353D",
+                        color="#D8DCD0",
+                        border="2px solid #1F262C",
                         size="3",
                         width="100%",
-                        _hover={"background": "#005500"},
+                        _hover={"background": "#2F4230"},
                     ),
                     rx.button(
                         "SKIP TO OPERATION",
                         on_click=on_skip if on_skip else lambda: None,
-                        background="#111111",
-                        color="#888888",
-                        border="1px solid #444444",
+                        background="#1F262C",
+                        color="#8B949C",
+                        border="1px solid #1F262C",
                         size="3",
                         width="100%",
-                        _hover={"background": "#222222", "color": "#ffffff"},
+                        _hover={"background": "#3E4953", "color": "#D8DCD0"},
                     ),
                     spacing="3",
                     width="100%",
@@ -563,10 +563,10 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
             
             max_width="600px",
             padding="2rem",
-            background="#000000",
-            border="3px solid #00ff00",
+            background="#14181D",
+            border="3px solid #1F262C",
             border_radius="8px",
-            box_shadow="0 0 40px rgba(0,255,0,0.3)",
+            box_shadow="none",
         ),
         
         position="fixed",

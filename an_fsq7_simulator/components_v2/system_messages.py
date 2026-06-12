@@ -31,15 +31,15 @@ class SystemMessage:
 
 # Message categories with colors
 MESSAGE_STYLES = {
-    "INFO": {"color": "#00ff00", "icon": "ℹ"},
-    "ACTION": {"color": "#00ffff", "icon": "▶"},
-    "WARNING": {"color": "#ffff00", "icon": "⚠"},
-    "ERROR": {"color": "#ff0000", "icon": "✗"},
-    "SUCCESS": {"color": "#00ff88", "icon": "✓"},
-    "TRACK": {"color": "#88ffff", "icon": "◉"},
-    "INTERCEPT": {"color": "#ff00ff", "icon": "⚡"},
-    "FILTER": {"color": "#ffaa00", "icon": "⚙"},
-    "CPU": {"color": "#aaffff", "icon": "⚙"},
+    "INFO": {"color": "#D8DCD0", "icon": "ℹ"},
+    "ACTION": {"color": "#EFE8D8", "icon": "▶"},
+    "WARNING": {"color": "#F2A93B", "icon": "⚠"},
+    "ERROR": {"color": "#E04438", "icon": "✗"},
+    "SUCCESS": {"color": "#6FBF73", "icon": "✓"},
+    "TRACK": {"color": "#EFE8D8", "icon": "◉"},
+    "INTERCEPT": {"color": "#E8B0A8", "icon": "⚡"},
+    "FILTER": {"color": "#F2A93B", "icon": "⚙"},
+    "CPU": {"color": "#EFE8D8", "icon": "⚙"},
 }
 
 
@@ -58,7 +58,7 @@ def message_row(msg: SystemMessage) -> rx.Component:
             msg.timestamp,
             font_family="Courier New",
             font_size="10px",
-            color="#888888",
+            color="#8B949C",
             width="80px",
             flex_shrink="0"
         ),
@@ -90,7 +90,7 @@ def message_row(msg: SystemMessage) -> rx.Component:
             msg.message,
             font_family="Courier New",
             font_size="11px",
-            color="#00ff00",
+            color="#D8DCD0",
             flex_grow="1"
         ),
         
@@ -101,15 +101,15 @@ def message_row(msg: SystemMessage) -> rx.Component:
                 msg.details,
                 font_family="Courier New",
                 font_size="10px",
-                color="#88ff88",
+                color="#8B949C",
                 font_style="italic"
             )
         ),
         
         spacing="2",
         padding="4px 8px",
-        border_bottom="1px solid #003300",
-        _hover={"background": "#001100"},
+        border_bottom="1px solid #2C353D",
+        _hover={"background": "#46535E"},
         width="100%",
         align="center"
     )
@@ -132,7 +132,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                 rx.heading(
                     "SYSTEM MESSAGES",
                     size="4",
-                    color="#00ff00",
+                    color="#D8DCD0",
                     font_family="Courier New"
                 ),
                 rx.badge(
@@ -155,7 +155,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                 justify="between",
                 width="100%",
                 padding="8px",
-                border_bottom="2px solid #00ff00"
+                border_bottom="2px solid #1F262C"
             ),
             
             # Message log (scrollable)
@@ -173,7 +173,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                 width="100%",
                 style={
                     "scrollbar-width": "thin",
-                    "scrollbar-color": "#00ff00 #000000"
+                    "scrollbar-color": "#D8DCD0 #2A2620"
                 }
             ),
             
@@ -187,25 +187,25 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                     ),
                     font_family="Courier New",
                     font_size="10px",
-                    color="#888888"
+                    color="#8B949C"
                 ),
                 rx.spacer(),
                 rx.text(
                     "Auto-scroll: ON",
                     font_family="Courier New",
                     font_size="10px",
-                    color="#00ff88"
+                    color="#6FBF73"
                 ),
                 padding="8px",
                 width="100%",
-                border_top="1px solid #003300"
+                border_top="1px solid #2C353D"
             ),
             
             spacing="0",
             width="100%"
         ),
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         width="100%"
     )
@@ -225,7 +225,7 @@ def system_messages_compact(messages: List[SystemMessage], max_entries: int = 5)
                 font_family="Courier New",
                 font_size="11px",
                 font_weight="bold",
-                color="#00ff00",
+                color="#D8DCD0",
                 padding="4px"
             ),
             rx.vstack(
@@ -239,8 +239,8 @@ def system_messages_compact(messages: List[SystemMessage], max_entries: int = 5)
             spacing="2",
             width="100%"
         ),
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
         padding="4px",
         width="100%"

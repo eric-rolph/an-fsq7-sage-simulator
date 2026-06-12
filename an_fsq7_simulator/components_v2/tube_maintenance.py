@@ -30,14 +30,14 @@ def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
     
     # Use rx.cond for all conditional values
     bg_color = rx.cond(
-        tube.status == "failed", "#330000",
-        rx.cond(tube.status == "degrading", "#332200",
-        rx.cond(tube.status == "warming_up", "#001133", "#003300"))
+        tube.status == "failed", "#3B2724",
+        rx.cond(tube.status == "degrading", "#3B3326",
+        rx.cond(tube.status == "warming_up", "#3B3326", "#2C353D"))
     )
     border_color = rx.cond(
-        tube.status == "failed", "#ff0000",
-        rx.cond(tube.status == "degrading", "#ffaa00",
-        rx.cond(tube.status == "warming_up", "#0088ff", "#00ff00"))
+        tube.status == "failed", "#E04438",
+        rx.cond(tube.status == "degrading", "#F2A93B",
+        rx.cond(tube.status == "warming_up", "#EFE8D8", "#D8DCD0"))
     )
     symbol = rx.cond(
         tube.status == "failed", "✗",
@@ -45,9 +45,9 @@ def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
         rx.cond(tube.status == "warming_up", "◌", "▓"))
     )
     text_color = rx.cond(
-        tube.status == "failed", "#ff0000",
-        rx.cond(tube.status == "degrading", "#ffaa00",
-        rx.cond(tube.status == "warming_up", "#0088ff", "#00ff00"))
+        tube.status == "failed", "#E04438",
+        rx.cond(tube.status == "degrading", "#F2A93B",
+        rx.cond(tube.status == "warming_up", "#EFE8D8", "#D8DCD0"))
     )
     animation = rx.cond(
         tube.status == "failed", "blink 0.5s infinite",
@@ -112,43 +112,43 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
     
     return rx.box(
         rx.box(
-            rx.heading(f"REPLACE TUBE {tube.id}", size="4", color="#ff0000", margin_bottom="1rem"),
+            rx.heading(f"REPLACE TUBE {tube.id}", size="4", color="#E04438", margin_bottom="1rem"),
             
             rx.vstack(
                 # Tube info
                 rx.box(
-                    rx.text("Current Status:", font_weight="bold", color="#888888"),
+                    rx.text("Current Status:", font_weight="bold", color="#8B949C"),
                     rx.text(
                         tube.status.upper(),
-                        color="#ff0000",
+                        color="#E04438",
                         font_size="1.2rem",
                         font_family="'Courier New', monospace",
                     ),
                     rx.text(
                         f"Health: {tube.health * 100}%",
-                        color="#ff8888",
+                        color="#E8B0A8",
                     ),
                     padding="1rem",
-                    background="#330000",
-                    border="1px solid #ff0000",
+                    background="#3B2724",
+                    border="1px solid #E04438",
                     border_radius="4px",
                     margin_bottom="1rem",
                 ),
                 
                 # Replacement steps
                 rx.box(
-                    rx.text("REPLACEMENT PROCEDURE:", font_weight="bold", color="#00ff00", margin_bottom="0.5rem"),
+                    rx.text("REPLACEMENT PROCEDURE:", font_weight="bold", color="#D8DCD0", margin_bottom="0.5rem"),
                     rx.ordered_list(
                         rx.list_item("Power down circuit"),
                         rx.list_item("Pull failed tube from socket"),
                         rx.list_item("Insert new tube"),
                         rx.list_item("Power on and warm up (5 seconds)"),
-                        color="#88ff88",
+                        color="#8B949C",
                         spacing="1",
                     ),
                     padding="1rem",
-                    background="#001100",
-                    border="1px solid #00ff00",
+                    background="#46535E",
+                    border="1px solid #1F262C",
                     border_radius="4px",
                     margin_bottom="1rem",
                 ),
@@ -158,20 +158,20 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
                     rx.button(
                         "🔧 REPLACE TUBE",
                         on_click=on_replace if on_replace else lambda: None,
-                        background="#003300",
-                        color="#00ff00",
-                        border="2px solid #00ff00",
+                        background="#2C353D",
+                        color="#D8DCD0",
+                        border="2px solid #1F262C",
                         size="3",
-                        _hover={"background": "#005500"},
+                        _hover={"background": "#2F4230"},
                     ),
                     rx.button(
                         "CANCEL",
                         on_click=on_cancel if on_cancel else lambda: None,
-                        background="#330000",
-                        color="#ff0000",
-                        border="1px solid #ff0000",
+                        background="#3B2724",
+                        color="#E04438",
+                        border="1px solid #E04438",
                         size="2",
-                        _hover={"background": "#550000"},
+                        _hover={"background": "#4A2622"},
                     ),
                     spacing="2",
                 ),
@@ -182,10 +182,10 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
             
             max_width="500px",
             padding="2rem",
-            background="#000000",
-            border="3px solid #ff0000",
+            background="#14181D",
+            border="3px solid #E04438",
             border_radius="8px",
-            box_shadow="0 0 30px rgba(255,0,0,0.5)",
+            box_shadow="none",
         ),
         
         # Modal overlay
@@ -209,14 +209,14 @@ def performance_gauge(performance: float) -> rx.Component:
     """
     # Use rx.cond for conditional color/status based on State Var
     color = rx.cond(
-        performance >= 0.9, "#00ff00",
+        performance >= 0.9, "#D8DCD0",
         rx.cond(
-            performance >= 0.7, "#88ff00",
+            performance >= 0.7, "#6FBF73",
             rx.cond(
-                performance >= 0.5, "#ffff00",
+                performance >= 0.5, "#F2A93B",
                 rx.cond(
-                    performance >= 0.3, "#ffaa00",
-                    "#ff0000"
+                    performance >= 0.3, "#F2A93B",
+                    "#E04438"
                 )
             )
         )
@@ -237,7 +237,7 @@ def performance_gauge(performance: float) -> rx.Component:
     )
     
     return rx.box(
-        rx.heading("SYSTEM PERFORMANCE", size="3", color="#00ff00", margin_bottom="0.5rem"),
+        rx.heading("SYSTEM PERFORMANCE", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
         
         # Progress bar
         rx.box(
@@ -250,8 +250,8 @@ def performance_gauge(performance: float) -> rx.Component:
             ),
             width="100%",
             height="30px",
-            background="#111111",
-            border="2px solid #003300",
+            background="#1F262C",
+            border="2px solid #2C353D",
             border_radius="4px",
             overflow="hidden",
             margin_bottom="0.5rem",
@@ -272,8 +272,8 @@ def performance_gauge(performance: float) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -291,50 +291,50 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
     total = 25000
     
     return rx.box(
-        rx.heading("TUBE STATUS", size="3", color="#00ff00", margin_bottom="0.5rem"),
+        rx.heading("TUBE STATUS", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
         
         rx.grid(
             # OK tubes
             rx.box(
-                rx.text("OPERATIONAL", font_size="0.8rem", color="#888888"),
+                rx.text("OPERATIONAL", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{ok_count}",
                     font_family="'Courier New', monospace",
                     font_size="1.5rem",
-                    color="#00ff00",
+                    color="#D8DCD0",
                     font_weight="bold",
                 ),
             ),
             # Degrading tubes
             rx.box(
-                rx.text("DEGRADING", font_size="0.8rem", color="#888888"),
+                rx.text("DEGRADING", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{degrading_count}",
                     font_family="'Courier New', monospace",
                     font_size="1.5rem",
-                    color="#ffaa00",
+                    color="#F2A93B",
                     font_weight="bold",
                 ),
             ),
             # Failed tubes
             rx.box(
-                rx.text("FAILED", font_size="0.8rem", color="#888888"),
+                rx.text("FAILED", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{failed_count}",
                     font_family="'Courier New', monospace",
                     font_size="1.5rem",
-                    color="#ff0000",
+                    color="#E04438",
                     font_weight="bold",
                 ),
             ),
             # Warming up
             rx.box(
-                rx.text("WARMING UP", font_size="0.8rem", color="#888888"),
+                rx.text("WARMING UP", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{warming_count}",
                     font_family="'Courier New', monospace",
                     font_size="1.5rem",
-                    color="#0088ff",
+                    color="#EFE8D8",
                     font_weight="bold",
                 ),
             ),
@@ -349,13 +349,13 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
             rx.box(
                 rx.text(
                     f"⚠ {failed_count} tube(s) require immediate replacement!",
-                    color="#ff0000",
+                    color="#E04438",
                     font_size="0.9rem",
                     font_weight="bold",
                 ),
                 padding="0.5rem",
-                background="#330000",
-                border="1px solid #ff0000",
+                background="#3B2724",
+                border="1px solid #E04438",
                 border_radius="4px",
                 animation="blink 1s infinite",
             ),
@@ -367,12 +367,12 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
             rx.box(
                 rx.text(
                     f"⚠ {degrading_count} tube(s) showing wear. Replace soon.",
-                    color="#ffaa00",
+                    color="#F2A93B",
                     font_size="0.85rem",
                 ),
                 padding="0.5rem",
-                background="#332200",
-                border="1px solid #ffaa00",
+                background="#3B3326",
+                border="1px solid #F2A93B",
                 border_radius="4px",
                 margin_top="0.5rem",
             ),
@@ -380,8 +380,8 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -395,7 +395,7 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
         rx.heading(
             "VACUUM TUBE MAINTENANCE",
             size="5",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="1rem",
             font_family="'Courier New', monospace",
         ),
@@ -412,10 +412,10 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
         
         # Tube rack
         rx.box(
-            rx.heading("TUBE RACK", size="3", color="#00ff00", margin_bottom="0.5rem"),
+            rx.heading("TUBE RACK", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
             rx.text(
                 "Click failed or degrading tubes to replace",
-                color="#888888",
+                color="#8B949C",
                 font_size="0.85rem",
                 margin_bottom="0.75rem",
             ),
@@ -425,23 +425,23 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
             # Legend
             rx.hstack(
                 rx.hstack(
-                    rx.text("▓", color="#00ff00", font_weight="bold"),
-                    rx.text("OK", color="#888888", font_size="0.8rem"),
+                    rx.text("▓", color="#D8DCD0", font_weight="bold"),
+                    rx.text("OK", color="#8B949C", font_size="0.8rem"),
                     spacing="1",
                 ),
                 rx.hstack(
-                    rx.text("▒", color="#ffaa00", font_weight="bold"),
-                    rx.text("Degrading", color="#888888", font_size="0.8rem"),
+                    rx.text("▒", color="#F2A93B", font_weight="bold"),
+                    rx.text("Degrading", color="#8B949C", font_size="0.8rem"),
                     spacing="1",
                 ),
                 rx.hstack(
-                    rx.text("✗", color="#ff0000", font_weight="bold"),
-                    rx.text("Failed", color="#888888", font_size="0.8rem"),
+                    rx.text("✗", color="#E04438", font_weight="bold"),
+                    rx.text("Failed", color="#8B949C", font_size="0.8rem"),
                     spacing="1",
                 ),
                 rx.hstack(
-                    rx.text("◌", color="#0088ff", font_weight="bold"),
-                    rx.text("Warming", color="#888888", font_size="0.8rem"),
+                    rx.text("◌", color="#EFE8D8", font_weight="bold"),
+                    rx.text("Warming", color="#8B949C", font_size="0.8rem"),
                     spacing="1",
                 ),
                 spacing="4",
@@ -453,8 +453,8 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
         # tube_replacement_modal(...),
         
         padding="1.5rem",
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         max_height="100vh",
         overflow_y="auto",
@@ -475,8 +475,8 @@ TUBE_ANIMATIONS_CSS = """
 }
 
 @keyframes glow {
-    0%, 100% { box-shadow: 0 0 5px rgba(0,136,255,0.3); }
-    50% { box-shadow: 0 0 15px rgba(0,136,255,0.8); }
+    0%, 100% { box-shadow: 0 0 5px rgba(242,169,59,0.3); }
+    50% { box-shadow: 0 0 15px rgba(242,169,59,0.7); }
 }
 </style>
 """

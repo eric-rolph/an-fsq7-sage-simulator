@@ -508,31 +508,31 @@ def scenario_menu() -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading("SELECT SCENARIO", size="6", color="#00ff00"),
+            rx.heading("SELECT SCENARIO", size="6", color="#D8DCD0"),
             
             # Basic tier
-            rx.text("TIER 1: BASIC", color="#00ff88", font_weight="bold"),
+            rx.text("TIER 1: BASIC", color="#6FBF73", font_weight="bold"),
             rx.vstack(
                 *[scenario_button(s) for s in get_scenarios_by_tier(ScenarioTier.BASIC)],
                 spacing="2"
             ),
             
             # Intermediate tier
-            rx.text("TIER 2: INTERMEDIATE", color="#ffff00", font_weight="bold"),
+            rx.text("TIER 2: INTERMEDIATE", color="#F2A93B", font_weight="bold"),
             rx.vstack(
                 *[scenario_button(s) for s in get_scenarios_by_tier(ScenarioTier.INTERMEDIATE)],
                 spacing="2"
             ),
             
             # Advanced tier
-            rx.text("TIER 3: ADVANCED", color="#ff8800", font_weight="bold"),
+            rx.text("TIER 3: ADVANCED", color="#F2A93B", font_weight="bold"),
             rx.vstack(
                 *[scenario_button(s) for s in get_scenarios_by_tier(ScenarioTier.ADVANCED)],
                 spacing="2"
             ),
             
             # Expert tier
-            rx.text("TIER 4: EXPERT", color="#ff0000", font_weight="bold"),
+            rx.text("TIER 4: EXPERT", color="#E04438", font_weight="bold"),
             rx.vstack(
                 *[scenario_button(s) for s in get_scenarios_by_tier(ScenarioTier.EXPERT)],
                 spacing="2"
@@ -540,8 +540,8 @@ def scenario_menu() -> rx.Component:
             
             spacing="4"
         ),
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         padding="20px",
         max_height="600px",
@@ -552,10 +552,10 @@ def scenario_menu() -> rx.Component:
 def scenario_button(scenario: Scenario) -> rx.Component:
     """Button for loading a scenario"""
     tier_colors = {
-        ScenarioTier.BASIC: "#00ff88",
-        ScenarioTier.INTERMEDIATE: "#ffff00",
-        ScenarioTier.ADVANCED: "#ff8800",
-        ScenarioTier.EXPERT: "#ff0000"
+        ScenarioTier.BASIC: "#6FBF73",
+        ScenarioTier.INTERMEDIATE: "#F2A93B",
+        ScenarioTier.ADVANCED: "#F2A93B",
+        ScenarioTier.EXPERT: "#E04438"
     }
     
     return rx.button(
@@ -584,21 +584,21 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
     """Display scenario briefing before start"""
     return rx.box(
         rx.vstack(
-            rx.heading(scenario.name, size="7", color="#ffff00"),
-            rx.badge(f"TIER: {scenario.tier.value.upper()}", size="2", color_scheme="yellow"),
+            rx.heading(scenario.name, size="7", color="#F2A93B"),
+            rx.badge(f"TIER: {scenario.tier.value.upper()}", size="2", color_scheme="amber"),
             
-            rx.text("BRIEFING", color="#00ff88", font_weight="bold", margin_top="20px"),
+            rx.text("BRIEFING", color="#6FBF73", font_weight="bold", margin_top="20px"),
             rx.text(
                 scenario.briefing,
                 font_family="Courier New",
                 font_size="12px",
-                color="#00ff00",
+                color="#D8DCD0",
                 white_space="pre-wrap"
             ),
             
-            rx.text("OBJECTIVES", color="#00ff88", font_weight="bold", margin_top="20px"),
+            rx.text("OBJECTIVES", color="#6FBF73", font_weight="bold", margin_top="20px"),
             rx.vstack(
-                *[rx.text(f"• {obj}", color="#00ff00") for obj in scenario.objectives],
+                *[rx.text(f"• {obj}", color="#D8DCD0") for obj in scenario.objectives],
                 align_items="start",
                 spacing="1"
             ),
@@ -625,8 +625,8 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
             
             spacing="3"
         ),
-        background="#000000",
-        border="3px solid #ffff00",
+        background="#14181D",
+        border="3px solid #F2A93B",
         border_radius="8px",
         padding="30px",
         max_width="800px"

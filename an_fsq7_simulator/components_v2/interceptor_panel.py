@@ -18,10 +18,10 @@ def interceptor_status_badge(status: str) -> rx.Component:
     """Visual badge for interceptor status"""
     colors = {
         "READY": "green",
-        "SCRAMBLING": "yellow",
+        "SCRAMBLING": "amber",
         "AIRBORNE": "blue",
         "ENGAGING": "red",
-        "RETURNING": "orange",
+        "RETURNING": "amber",
         "REFUELING": "gray"
     }
     return rx.badge(
@@ -34,7 +34,7 @@ def interceptor_status_badge(status: str) -> rx.Component:
 def fuel_gauge(fuel_percent: int) -> rx.Component:
     """Visual fuel gauge"""
     return rx.hstack(
-        rx.text("Fuel:", size="1", color="gray"),
+        rx.text("Fuel:", size="1", color="#8B949C"),
         rx.cond(
             fuel_percent > 60,
             rx.progress(
@@ -49,7 +49,7 @@ def fuel_gauge(fuel_percent: int) -> rx.Component:
                 rx.progress(
                     value=fuel_percent,
                     max=100,
-                    color_scheme="yellow",
+                    color_scheme="amber",
                     width="80px",
                     height="8px"
                 ),
@@ -80,11 +80,11 @@ def interceptor_card(interceptor: state_model.Interceptor, selected_track_id: st
         interceptor.assigned_target_id,
         # If assigned, show assigned distance
         rx.vstack(
-            rx.text(f"Engaging target: {assigned_dist}", size="1", color="red", weight="bold"),
+            rx.text(f"Engaging target: {assigned_dist}", size="1", color="#E04438", weight="bold"),
             # Optionally show distance to selected if different
             rx.cond(
                 (selected_track_id != "") & (selected_track_id != interceptor.assigned_target_id),
-                rx.text(f"(To Selected: {selected_dist})", size="1", color="gray"),
+                rx.text(f"(To Selected: {selected_dist})", size="1", color="#8B949C"),
                 rx.box()
             ),
             spacing="0"
@@ -92,8 +92,8 @@ def interceptor_card(interceptor: state_model.Interceptor, selected_track_id: st
         # If not assigned, show distance to selected (preview)
         rx.cond(
             selected_track_id != "",
-            rx.text(f"Distance: {selected_dist}", size="1", color="gray"),
-            rx.text("No target selected", size="1", color="gray")
+            rx.text(f"Distance: {selected_dist}", size="1", color="#8B949C"),
+            rx.text("No target selected", size="1", color="#8B949C")
         )
     )
     
@@ -113,7 +113,7 @@ def interceptor_card(interceptor: state_model.Interceptor, selected_track_id: st
             
             # Aircraft type and base
             rx.text(interceptor.aircraft_type, size="2", weight="medium"),
-            rx.text(f"Base: {interceptor.base_name}", size="1", color="gray"),
+            rx.text(f"Base: {interceptor.base_name}", size="1", color="#8B949C"),
             
             # Status indicators
             rx.divider(),
@@ -126,14 +126,14 @@ def interceptor_card(interceptor: state_model.Interceptor, selected_track_id: st
             
             # Weapons
             rx.hstack(
-                rx.text("Weapons:", size="1", color="gray"),
+                rx.text("Weapons:", size="1", color="#8B949C"),
                 rx.text(f"{interceptor.weapons_remaining}x {interceptor.weapon_type}", size="1", weight="bold"),
                 spacing="2"
             ),
             
             # Speed info
             rx.hstack(
-                rx.text("Max Speed:", size="1", color="gray"),
+                rx.text("Max Speed:", size="1", color="#8B949C"),
                 rx.text(f"{interceptor.max_speed} kts", size="1", weight="bold"),
                 spacing="2"
             ),
@@ -175,7 +175,7 @@ def interceptor_panel() -> rx.Component:
         rx.vstack(
             # Panel header
             rx.hstack(
-                rx.icon("plane", size=24, color="blue"),
+                rx.icon("plane", size=24, color="#EFE8D8"),
                 rx.heading("Interceptor Assignment", size="5", weight="bold"),
                 spacing="2"
             ),
@@ -191,7 +191,7 @@ def interceptor_panel() -> rx.Component:
                         "Arm light gun and select a hostile track to assign an interceptor.",
                         size="2"
                     ),
-                    color_scheme="blue",
+                    color_scheme="amber",
                     size="1"
                 ),
                 rx.callout.root(
@@ -225,15 +225,15 @@ def interceptor_panel() -> rx.Component:
             # Summary footer
             rx.divider(),
             rx.hstack(
-                rx.text("Interceptor Force:", size="1", color="gray"),
+                rx.text("Interceptor Force:", size="1", color="#8B949C"),
                 rx.text(
                     "3 aircraft",
                     size="1",
                     weight="bold",
-                    color="green"
+                    color="#6FBF73"
                 ),
                 rx.spacer(),
-                rx.text("Available for assignment", size="1", color="gray"),
+                rx.text("Available for assignment", size="1", color="#8B949C"),
                 spacing="2",
                 width="100%"
             ),

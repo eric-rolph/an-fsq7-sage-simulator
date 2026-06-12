@@ -119,31 +119,31 @@ ALL_STATIONS = (
 # Station type styling
 STATION_STYLES = {
     "DEW": {
-        "color": "#00ffff",  # Cyan - arctic/distant
+        "color": "#FFB464",  # P14 phosphor - type carried by symbol shape
         "symbol": "△",
         "size": 10,
         "label": "DEW Line"
     },
     "MID_CANADA": {
-        "color": "#ffaa00",  # Orange - mid-range
+        "color": "#FFB464",
         "symbol": "◇",
         "size": 10,
         "label": "Mid-Canada Line"
     },
     "PINETREE": {
-        "color": "#00ff00",  # Green - southern line
+        "color": "#FFB464",
         "symbol": "▽",
         "size": 10,
         "label": "Pinetree Line"
     },
     "GAP_FILLER": {
-        "color": "#ffff00",  # Yellow - fill gaps
+        "color": "#FFB464",
         "symbol": "○",
         "size": 8,
         "label": "Gap-Filler"
     },
     "GCI": {
-        "color": "#ff00ff",  # Magenta - command centers
+        "color": "#FFB464",
         "symbol": "⬟",
         "size": 14,
         "label": "GCI / SAGE DC"
@@ -168,8 +168,8 @@ def network_legend_panel() -> rx.Component:
     """Legend showing station types"""
     return rx.box(
         rx.vstack(
-            rx.heading("SAGE RADAR NETWORK", size="3", color="#00ff00"),
-            rx.text("Station Types:", font_size="12px", color="#888888", margin_top="10px"),
+            rx.heading("SAGE RADAR NETWORK", size="3", color="#D8DCD0"),
+            rx.text("Station Types:", font_size="12px", color="#8B949C", margin_top="10px"),
             
             # DEW Line
             rx.hstack(
@@ -182,7 +182,7 @@ def network_legend_panel() -> rx.Component:
                 rx.text(
                     STATION_STYLES["DEW"]["label"],
                     font_size="11px",
-                    color="#cccccc"
+                    color="#8B949C"
                 ),
                 spacing="2"
             ),
@@ -198,7 +198,7 @@ def network_legend_panel() -> rx.Component:
                 rx.text(
                     STATION_STYLES["MID_CANADA"]["label"],
                     font_size="11px",
-                    color="#cccccc"
+                    color="#8B949C"
                 ),
                 spacing="2"
             ),
@@ -214,7 +214,7 @@ def network_legend_panel() -> rx.Component:
                 rx.text(
                     STATION_STYLES["PINETREE"]["label"],
                     font_size="11px",
-                    color="#cccccc"
+                    color="#8B949C"
                 ),
                 spacing="2"
             ),
@@ -230,7 +230,7 @@ def network_legend_panel() -> rx.Component:
                 rx.text(
                     STATION_STYLES["GAP_FILLER"]["label"],
                     font_size="11px",
-                    color="#cccccc"
+                    color="#8B949C"
                 ),
                 spacing="2"
             ),
@@ -246,7 +246,7 @@ def network_legend_panel() -> rx.Component:
                 rx.text(
                     STATION_STYLES["GCI"]["label"],
                     font_size="11px",
-                    color="#cccccc"
+                    color="#8B949C"
                 ),
                 spacing="2"
             ),
@@ -256,15 +256,15 @@ def network_legend_panel() -> rx.Component:
             rx.text(
                 f"Total Stations: {len(ALL_STATIONS)}",
                 font_size="11px",
-                color="#888888"
+                color="#8B949C"
             ),
             
             spacing="2",
             align_items="flex-start"
         ),
         padding="15px",
-        background="rgba(0, 20, 0, 0.9)",
-        border="1px solid #00ff00",
+        background="rgba(20, 24, 29, 0.9)",
+        border="1px solid #1F262C",
         border_radius="5px"
     )
 

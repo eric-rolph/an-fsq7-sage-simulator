@@ -39,39 +39,39 @@ def simulation_control_panel(
     return rx.box(
         rx.vstack(
             # Header
-            rx.heading("SIMULATION CONTROLS", size="5", color="#00ff00"
+            rx.heading("SIMULATION CONTROLS", size="5", color="#D8DCD0"
             ),
             
             # Status indicator
             # Status indicators
             rx.hstack(
                 rx.vstack(
-                    rx.text("STATUS:", font_size="12px", color="#88ff88"),
+                    rx.text("STATUS:", font_size="12px", color="#8B949C"),
                     rx.cond(
                         is_paused,
-                        rx.text("PAUSED", font_size="16px", color="#ffaa00", font_weight="bold"),
-                        rx.text("RUNNING", font_size="16px", color="#00ff00", font_weight="bold")
+                        rx.text("PAUSED", font_size="16px", color="#F2A93B", font_weight="bold"),
+                        rx.text("RUNNING", font_size="16px", color="#D8DCD0", font_weight="bold")
                     ),
                     spacing="1",
                     align="start"
                 ),
                 rx.vstack(
-                    rx.text("SPEED:", font_size="12px", color="#88ff88"),
+                    rx.text("SPEED:", font_size="12px", color="#8B949C"),
                     rx.text(
                         f"{speed_multiplier}x",
                         font_size="16px",
-                        color="#00ff00",
+                        color="#D8DCD0",
                         font_weight="bold"
                     ),
                     spacing="1",
                     align="start"
                 ),
                 rx.vstack(
-                    rx.text("TIME:", font_size="12px", color="#88ff88"),
+                    rx.text("TIME:", font_size="12px", color="#8B949C"),
                     rx.text(
                         f"{world_time_seconds}s",
                         font_size="16px",
-                        color="#00ff00",
+                        color="#D8DCD0",
                         font_weight="bold"
                     ),
                     spacing="1",
@@ -86,16 +86,16 @@ def simulation_control_panel(
             rx.cond(
                 time_limit > 0,
                 rx.hstack(
-                    rx.text("WINDOW:", font_size="12px", color="#88ff88"),
+                    rx.text("WINDOW:", font_size="12px", color="#8B949C"),
                     rx.text(
                         f"{time_remaining}s",
                         font_size="16px",
                         # Phosphor-style urgency: dims toward amber under 30s
-                        color=rx.cond(time_remaining > 30, "#00ff00", "#ffaa00"),
+                        color=rx.cond(time_remaining > 30, "#D8DCD0", "#F2A93B"),
                         font_weight="bold",
                         aria_live="polite",
                     ),
-                    rx.text("remaining", font_size="12px", color="#88ff88"),
+                    rx.text("remaining", font_size="12px", color="#8B949C"),
                     spacing="2",
                     width="100%",
                 ),
@@ -109,10 +109,10 @@ def simulation_control_panel(
                     "▶ RESUME",
                     on_click=on_resume,
                     width="100%",
-                    background="#006600",
-                    color="#00ff00",
-                    border="1px solid #00ff00",
-                    _hover={"background": "#008800"},
+                    background="#2F4230",
+                    color="#D8DCD0",
+                    border="1px solid #1F262C",
+                    _hover={"background": "#3E4953"},
                     cursor="pointer",
                     font_weight="bold",
                     font_size="16px",
@@ -124,10 +124,10 @@ def simulation_control_panel(
                     "⏸ PAUSE",
                     on_click=on_pause,
                     width="100%",
-                    background="#664400",
-                    color="#ffaa00",
-                    border="1px solid #ffaa00",
-                    _hover={"background": "#886600"},
+                    background="#5C4A22",
+                    color="#F2A93B",
+                    border="1px solid #F2A93B",
+                    _hover={"background": "#5C4A22"},
                     cursor="pointer",
                     font_weight="bold",
                     font_size="16px",
@@ -139,27 +139,27 @@ def simulation_control_panel(
             
             # Speed multiplier buttons
             rx.vstack(
-                rx.text("SPEED MULTIPLIER", font_size="12px", color="#88ff88"),
+                rx.text("SPEED MULTIPLIER", font_size="12px", color="#8B949C"),
                 rx.hstack(
                     rx.button(
                         "0.5x",
                         on_click=lambda: on_set_speed(0.5),
                         background=rx.cond(
                             speed_multiplier == 0.5,
-                            "#006600",
-                            "#003300"
+                            "#2F4230",
+                            "#2C353D"
                         ),
                         color=rx.cond(
                             speed_multiplier == 0.5,
-                            "#00ff00",
-                            "#88ff88"
+                            "#D8DCD0",
+                            "#8B949C"
                         ),
                         border=rx.cond(
                             speed_multiplier == 0.5,
-                            "2px solid #00ff00",
-                            "1px solid #00ff00"
+                            "2px solid #6FBF73",
+                            "1px solid #1F262C"
                         ),
-                        _hover={"background": "#004400"},
+                        _hover={"background": "#3E4953"},
                         cursor="pointer",
                         flex="1",
                         padding="8px",
@@ -171,20 +171,20 @@ def simulation_control_panel(
                         on_click=lambda: on_set_speed(1.0),
                         background=rx.cond(
                             speed_multiplier == 1.0,
-                            "#006600",
-                            "#003300"
+                            "#2F4230",
+                            "#2C353D"
                         ),
                         color=rx.cond(
                             speed_multiplier == 1.0,
-                            "#00ff00",
-                            "#88ff88"
+                            "#D8DCD0",
+                            "#8B949C"
                         ),
                         border=rx.cond(
                             speed_multiplier == 1.0,
-                            "2px solid #00ff00",
-                            "1px solid #00ff00"
+                            "2px solid #6FBF73",
+                            "1px solid #1F262C"
                         ),
-                        _hover={"background": "#004400"},
+                        _hover={"background": "#3E4953"},
                         cursor="pointer",
                         flex="1",
                         padding="8px",
@@ -196,20 +196,20 @@ def simulation_control_panel(
                         on_click=lambda: on_set_speed(2.0),
                         background=rx.cond(
                             speed_multiplier == 2.0,
-                            "#006600",
-                            "#003300"
+                            "#2F4230",
+                            "#2C353D"
                         ),
                         color=rx.cond(
                             speed_multiplier == 2.0,
-                            "#00ff00",
-                            "#88ff88"
+                            "#D8DCD0",
+                            "#8B949C"
                         ),
                         border=rx.cond(
                             speed_multiplier == 2.0,
-                            "2px solid #00ff00",
-                            "1px solid #00ff00"
+                            "2px solid #6FBF73",
+                            "1px solid #1F262C"
                         ),
-                        _hover={"background": "#004400"},
+                        _hover={"background": "#3E4953"},
                         cursor="pointer",
                         flex="1",
                         padding="8px",
@@ -221,20 +221,20 @@ def simulation_control_panel(
                         on_click=lambda: on_set_speed(5.0),
                         background=rx.cond(
                             speed_multiplier == 5.0,
-                            "#006600",
-                            "#003300"
+                            "#2F4230",
+                            "#2C353D"
                         ),
                         color=rx.cond(
                             speed_multiplier == 5.0,
-                            "#00ff00",
-                            "#88ff88"
+                            "#D8DCD0",
+                            "#8B949C"
                         ),
                         border=rx.cond(
                             speed_multiplier == 5.0,
-                            "2px solid #00ff00",
-                            "1px solid #00ff00"
+                            "2px solid #6FBF73",
+                            "1px solid #1F262C"
                         ),
-                        _hover={"background": "#004400"},
+                        _hover={"background": "#3E4953"},
                         cursor="pointer",
                         flex="1",
                         padding="8px",
@@ -256,10 +256,10 @@ def simulation_control_panel(
                 "■ END SCENARIO / DEBRIEF",
                 on_click=on_end_scenario,
                 width="100%",
-                background="#330033",
-                color="#ff88ff",
-                border="1px solid #ff88ff",
-                _hover={"background": "#550055"},
+                background="#4A2622",
+                color="#E8B0A8",
+                border="1px solid #E8B0A8",
+                _hover={"background": "#4A2622"},
                 cursor="pointer",
                 font_weight="bold",
                 padding="10px",
@@ -271,8 +271,8 @@ def simulation_control_panel(
             width="100%"
         ),
         padding="15px",
-        background="#001100",
-        border="2px solid #00ff00",
+        background="#46535E",
+        border="2px solid #1F262C",
         border_radius="8px",
         width="100%"
     )

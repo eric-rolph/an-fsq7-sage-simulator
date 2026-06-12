@@ -341,11 +341,11 @@ def sound_settings_panel(
             rx.heading(
                 "🔊 SOUND SETTINGS",
                 size="4",
-                color="#00ff88",
+                color="#6FBF73",
                 font_family="Courier New"
             ),
             
-            rx.divider(border_color="#00ff8844"),
+            rx.divider(border_color="#1F262C"),
             
             # Master mute
             rx.hstack(
@@ -357,44 +357,44 @@ def sound_settings_panel(
                 rx.text(
                     rx.cond(~mute_all, "SOUND ENABLED", "SOUND MUTED"),  # Use rx.cond instead of ternary
                     font_weight="bold",
-                    color=rx.cond(~mute_all, "#00ff00", "#ff0000"),  # Use rx.cond for color
+                    color=rx.cond(~mute_all, "#D8DCD0", "#E04438"),  # Use rx.cond for color
                     font_family="Courier New"
                 ),
                 spacing="3",
                 align="center"
             ),
             
-            rx.divider(border_color="#444444"),
+            rx.divider(border_color="#1F262C"),
             
             # Volume controls
             volume_slider(
                 label="AMBIENT (radar sweep, computer hum)",
                 value=ambient_volume,
                 on_change=state_class.set_ambient_volume,
-                color="blue"
+                color="amber"
             ),
             
             volume_slider(
                 label="EFFECTS (button clicks, selections)",
                 value=effects_volume,
                 on_change=state_class.set_effects_volume,
-                color="green"
+                color="amber"
             ),
             
             volume_slider(
                 label="ALERTS (warnings, hostiles, intercepts)",
                 value=alerts_volume,
                 on_change=state_class.set_alerts_volume,
-                color="orange"
+                color="amber"
             ),
             
-            rx.divider(border_color="#444444"),
+            rx.divider(border_color="#1F262C"),
             
             # Sound test buttons
             rx.text(
                 "TEST SOUNDS",
                 font_weight="bold",
-                color="#888888",
+                color="#8B949C",
                 font_size="11px"
             ),
             rx.flex(
@@ -408,13 +408,13 @@ def sound_settings_panel(
                 wrap="wrap",
             ),
             
-            rx.divider(border_color="#444444"),
+            rx.divider(border_color="#1F262C"),
             
             # Quick presets
             rx.text(
                 "PRESETS",
                 font_weight="bold",
-                color="#888888",
+                color="#8B949C",
                 font_size="11px"
             ),
             rx.hstack(
@@ -453,8 +453,8 @@ def sound_settings_panel(
             width="100%"
         ),
         padding="20px",
-        background="#000000",
-        border="2px solid #00ff88",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         max_width="500px"
     )
@@ -464,19 +464,19 @@ def volume_slider(
     label: str,
     value: float,
     on_change,
-    color: str = "green"
+    color: str = "amber"
 ) -> rx.Component:
     """Single volume control slider"""
     return rx.box(
         rx.vstack(
             rx.hstack(
-                rx.text(label, font_size="11px", color="#888888"),
+                rx.text(label, font_size="11px", color="#8B949C"),
                 rx.spacer(),
                 rx.text(
                     (value * 100).to(str) + "%",  # Convert to string and add %
                     font_family="Courier New",
                     font_weight="bold",
-                    color="#00ff00"
+                    color="#D8DCD0"
                 ),
                 width="100%"
             ),
@@ -544,12 +544,12 @@ def sound_sources_documentation() -> rx.Component:
             rx.heading(
                 "Authentic SAGE Sound Sources",
                 size="5",
-                color="#00ff00"
+                color="#D8DCD0"
             ),
             
             rx.text(
                 "For historical accuracy, use sounds from these Creative Commons / Public Domain sources:",
-                color="#888888",
+                color="#8B949C",
                 margin_bottom="20px"
             ),
             
@@ -584,7 +584,7 @@ def sound_sources_documentation() -> rx.Component:
             # Sound characteristics
             rx.box(
                 rx.vstack(
-                    rx.heading("Period-Appropriate Sound Characteristics", size="4", color="#00ff88"),
+                    rx.heading("Period-Appropriate Sound Characteristics", size="4", color="#6FBF73"),
                     rx.unordered_list(
                         rx.list_item("Vacuum tube electronics (warm, analog tone)"),
                         rx.list_item("Mechanical switches and relays (distinct clicks)"),
@@ -597,8 +597,8 @@ def sound_sources_documentation() -> rx.Component:
                     spacing="2"
                 ),
                 padding="15px",
-                background="#001100",
-                border="1px solid #00ff88",
+                background="#46535E",
+                border="1px solid #1F262C",
                 border_radius="4px"
             ),
             
@@ -616,18 +616,18 @@ def sound_source_card(title: str, url: str, icon: str, sounds: list) -> rx.Compo
         rx.vstack(
             rx.hstack(
                 rx.text(icon, font_size="24px"),
-                rx.heading(title, size="4", color="#00ff00"),
+                rx.heading(title, size="4", color="#D8DCD0"),
                 spacing="3"
             ),
             rx.link(
                 url,
                 href=url,
                 is_external=True,
-                color="#00ffff",
+                color="#EFE8D8",
                 text_decoration="underline"
             ),
             rx.unordered_list(
-                *[rx.list_item(sound, color="#888888", font_size="12px") for sound in sounds],
+                *[rx.list_item(sound, color="#8B949C", font_size="12px") for sound in sounds],
                 spacing="1",
                 margin_left="20px"
             ),
@@ -635,8 +635,8 @@ def sound_source_card(title: str, url: str, icon: str, sounds: list) -> rx.Compo
             width="100%"
         ),
         padding="15px",
-        background="#000000",
-        border="1px solid #00ff0044",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
         width="100%"
     )

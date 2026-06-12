@@ -20,35 +20,35 @@ from . import system_messages
 WORKFLOW_STEPS = {
     "detect": {
         "label": "1. DETECT",
-        "color": "#ffffff",
+        "color": "#D8DCD0",
         "instruction": "Watch radar scope for new contacts (pulsing white)",
         "action": "Wait for radar contact",
         "icon": "⊕"
     },
     "inspect": {
         "label": "2. INSPECT",
-        "color": "#00ff88",
+        "color": "#6FBF73",
         "instruction": "Press 'D' key → Click target to view details",
         "action": "Select track with light gun",
         "icon": "◎"
     },
     "designate": {
         "label": "3. DESIGNATE",
-        "color": "#ffff00",
+        "color": "#F2A93B",
         "instruction": "Review Track Detail panel → Confirm threat",
         "action": "Verify target is hostile",
         "icon": "◉"
     },
     "assign": {
         "label": "4. ASSIGN INTERCEPT",
-        "color": "#00ffff",
+        "color": "#EFE8D8",
         "instruction": "Click 'LAUNCH INTERCEPT' button",
         "action": "Dispatch interceptor",
         "icon": "⚡"
     },
     "confirm": {
         "label": "5. CONFIRM",
-        "color": "#00ff00",
+        "color": "#D8DCD0",
         "instruction": "Watch blue interceptor close on target",
         "action": "Monitor intercept progress",
         "icon": "✓"
@@ -170,8 +170,8 @@ def workflow_progress_bar(current_step: str) -> rx.Component:
         spacing="3",
         width="100%",
         padding="10px",
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px"
     )
 
@@ -183,8 +183,8 @@ def workflow_step_indicator(step: str, is_current: bool, is_complete: bool) -> r
     # Determine style based on state using rx.cond for Vars
     color = rx.cond(
         is_complete,
-        "#00ff00",
-        rx.cond(is_current, step_info["color"], "#444444")
+        "#D8DCD0",
+        rx.cond(is_current, step_info["color"], "#8B949C")
     )
     
     opacity = rx.cond(
@@ -275,7 +275,7 @@ def unified_action_panel(track: Optional[Track], state_class) -> rx.Component:
                 )
             ),
             
-            rx.divider(border_color="#00ff00"),
+            rx.divider(border_color="#1F262C"),
             
             # Step-specific content
             rx.cond(
@@ -294,8 +294,8 @@ def unified_action_panel(track: Optional[Track], state_class) -> rx.Component:
             spacing="4",
             width="100%"
         ),
-        background="#000000",
-        border="3px solid #00ff00",
+        background="#14181D",
+        border="3px solid #1F262C",
         border_radius="8px",
         padding="20px",
         width="350px",
@@ -325,7 +325,7 @@ def _step_header(step_name: str) -> rx.Component:
                 info["instruction"],
                 font_family="Courier New",
                 font_size="12px",
-                color="#00ff88"
+                color="#6FBF73"
             ),
             align_items="start",
             spacing="1"
@@ -341,30 +341,30 @@ def detect_content() -> rx.Component:
         rx.text(
             "RADAR MONITORING",
             font_weight="bold",
-            color="#00ff00"
+            color="#D8DCD0"
         ),
         rx.text(
             "New contacts appear as pulsing white dots.",
             font_size="12px",
-            color="#888888"
+            color="#8B949C"
         ),
         rx.text(
             "Wait for track correlation...",
             font_size="12px",
-            color="#00ff88",
+            color="#6FBF73",
             font_style="italic"
         ),
         
         # Live track count
         rx.box(
             rx.vstack(
-                rx.text("ACTIVE CONTACTS", font_size="10px", color="#888888"),
-                rx.text("--", font_size="32px", color="#00ff00", font_family="Courier New"),
+                rx.text("ACTIVE CONTACTS", font_size="10px", color="#8B949C"),
+                rx.text("--", font_size="32px", color="#D8DCD0", font_family="Courier New"),
                 spacing="0"
             ),
             padding="15px",
-            background="#001100",
-            border="1px solid #00ff00",
+            background="#46535E",
+            border="1px solid #1F262C",
             border_radius="4px",
             text_align="center",
             margin_top="20px"
@@ -373,10 +373,10 @@ def detect_content() -> rx.Component:
         rx.text(
             "Press 'D' key when ready to inspect a contact.",
             font_size="11px",
-            color="#ffff88",
+            color="#F2D8A0",
             margin_top="20px",
             padding="10px",
-            background="#222200",
+            background="#3B3326",
             border_radius="4px"
         ),
         
@@ -392,42 +392,42 @@ def inspect_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "LIGHT GUN ACTIVE",
             font_weight="bold",
-            color="#00ff88"
+            color="#6FBF73"
         ),
         
         rx.box(
             rx.text(
                 "⊕",
                 font_size="48px",
-                color="#00ff88"
+                color="#6FBF73"
             ),
             text_align="center",
             padding="20px",
-            background="#001100",
-            border="2px solid #00ff88",
+            background="#46535E",
+            border="2px solid #1F262C",
             border_radius="8px",
             margin="10px 0"
         ),
         
         rx.vstack(
-            rx.text("SELECTED:", font_size="10px", color="#888888"),
+            rx.text("SELECTED:", font_size="10px", color="#8B949C"),
             rx.text(
                 track.id,
                 font_size="18px",
-                color="#ffff00",
+                color="#F2A93B",
                 font_family="Courier New"
             ),
             rx.button(
                 "VIEW DETAILS →",
                 size="2",
-                color_scheme="yellow",
+                color_scheme="amber",
                 on_click=lambda: state_class.advance_workflow(track.id),
                 style={"font_family": "Courier New"}
             ),
             spacing="2",
             padding="15px",
-            background="#222200",
-            border="1px solid #ffff00",
+            background="#3B3326",
+            border="1px solid #F2A93B",
             border_radius="4px",
             margin_top="10px",
             width="100%"
@@ -436,7 +436,7 @@ def inspect_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "Press ESC to cancel selection",
             font_size="10px",
-            color="#888888",
+            color="#8B949C",
             font_style="italic",
             margin_top="20px"
         ),
@@ -453,17 +453,17 @@ def designate_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "TRACK DETAIL",
             font_weight="bold",
-            color="#ffff00"
+            color="#F2A93B"
         ),
         
         # Track information card
         rx.box(
             rx.vstack(
                 rx.hstack(
-                    rx.text("TRACK ID:", color="#888888", font_size="11px"),
+                    rx.text("TRACK ID:", color="#8B949C", font_size="11px"),
                     rx.text(
                         track.id,
-                        color="#ffff00",
+                        color="#F2A93B",
                         font_family="Courier New",
                         font_weight="bold"
                     ),
@@ -471,7 +471,7 @@ def designate_content(track: Track, state_class) -> rx.Component:
                     width="100%"
                 ),
                 rx.hstack(
-                    rx.text("TYPE:", color="#888888", font_size="11px"),
+                    rx.text("TYPE:", color="#8B949C", font_size="11px"),
                     rx.badge(
                         track.track_type.upper(),
                         color_scheme=rx.cond(track.track_type == "hostile", "red", "green")
@@ -480,25 +480,25 @@ def designate_content(track: Track, state_class) -> rx.Component:
                     width="100%"
                 ),
                 rx.hstack(
-                    rx.text("ALTITUDE:", color="#888888", font_size="11px"),
-                    rx.text(f"{track.altitude} ft", color="#00ff00", font_family="Courier New"),
+                    rx.text("ALTITUDE:", color="#8B949C", font_size="11px"),
+                    rx.text(f"{track.altitude} ft", color="#D8DCD0", font_family="Courier New"),
                     justify="between",
                     width="100%"
                 ),
                 rx.hstack(
-                    rx.text("SPEED:", color="#888888", font_size="11px"),
-                    rx.text(f"{track.speed} kts", color="#00ff00", font_family="Courier New"),
+                    rx.text("SPEED:", color="#8B949C", font_size="11px"),
+                    rx.text(f"{track.speed} kts", color="#D8DCD0", font_family="Courier New"),
                     justify="between",
                     width="100%"
                 ),
                 rx.hstack(
-                    rx.text("HEADING:", color="#888888", font_size="11px"),
-                    rx.text(f"{track.heading}°", color="#00ff00", font_family="Courier New"),
+                    rx.text("HEADING:", color="#8B949C", font_size="11px"),
+                    rx.text(f"{track.heading}°", color="#D8DCD0", font_family="Courier New"),
                     justify="between",
                     width="100%"
                 ),
                 rx.hstack(
-                    rx.text("THREAT:", color="#888888", font_size="11px"),
+                    rx.text("THREAT:", color="#8B949C", font_size="11px"),
                     rx.badge(track.threat_level, color_scheme="red", size="2"),
                     justify="between",
                     width="100%"
@@ -507,8 +507,8 @@ def designate_content(track: Track, state_class) -> rx.Component:
                 width="100%"
             ),
             padding="15px",
-            background="#110000",
-            border="2px solid #ff0000",
+            background="#3B2724",
+            border="2px solid #E04438",
             border_radius="4px",
             width="100%"
         ),
@@ -517,7 +517,7 @@ def designate_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "CONFIRM HOSTILE TARGET?",
             font_weight="bold",
-            color="#ff0000",
+            color="#E04438",
             margin_top="20px"
         ),
         
@@ -554,24 +554,24 @@ def assign_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "INTERCEPT ASSIGNMENT",
             font_weight="bold",
-            color="#00ffff"
+            color="#EFE8D8"
         ),
         
         # Target summary
         rx.box(
             rx.vstack(
-                rx.text("TARGET", font_size="10px", color="#888888"),
+                rx.text("TARGET", font_size="10px", color="#8B949C"),
                 rx.text(
                     track.id,
                     font_size="24px",
-                    color="#ff0000",
+                    color="#E04438",
                     font_family="Courier New"
                 ),
                 spacing="0"
             ),
             padding="15px",
-            background="#110000",
-            border="2px solid #ff0000",
+            background="#3B2724",
+            border="2px solid #E04438",
             border_radius="4px",
             text_align="center",
             width="100%"
@@ -589,7 +589,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
                 spacing="1"
             ),
             size="4",
-            color_scheme="cyan",
+            color_scheme="amber",
             width="100%",
             padding="30px",
             on_click=lambda: state_class.advance_workflow(track.id), # TODO: Trigger actual launch logic
@@ -603,7 +603,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "⚠ This action cannot be undone",
             font_size="11px",
-            color="#ffff00",
+            color="#F2A93B",
             font_style="italic",
             text_align="center",
             width="100%"
@@ -632,32 +632,32 @@ def confirm_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "INTERCEPT IN PROGRESS",
             font_weight="bold",
-            color="#00ff00"
+            color="#D8DCD0"
         ),
         
         # Interceptor info
         rx.box(
             rx.vstack(
-                rx.text("INTERCEPTOR", font_size="10px", color="#888888"),
+                rx.text("INTERCEPTOR", font_size="10px", color="#8B949C"),
                 rx.text(
                     track.workflow_interceptor_id, # This needs to be set during assign
                     font_size="20px",
-                    color="#00ffff",
+                    color="#EFE8D8",
                     font_family="Courier New"
                 ),
-                rx.text("→", font_size="24px", color="#888888"),
-                rx.text("TARGET", font_size="10px", color="#888888"),
+                rx.text("→", font_size="24px", color="#8B949C"),
+                rx.text("TARGET", font_size="10px", color="#8B949C"),
                 rx.text(
                     track.id,
                     font_size="20px",
-                    color="#ff0000",
+                    color="#E04438",
                     font_family="Courier New"
                 ),
                 spacing="2"
             ),
             padding="20px",
-            background="#001111",
-            border="2px solid #00ffff",
+            background="#2C353D",
+            border="2px solid #1F262C",
             border_radius="4px",
             text_align="center",
             width="100%"
@@ -667,27 +667,27 @@ def confirm_content(track: Track, state_class) -> rx.Component:
         rx.text(
             "Monitoring intercept progress...",
             font_size="12px",
-            color="#00ff88",
+            color="#6FBF73",
             font_style="italic"
         ),
         
         # Progress indicator (would animate)
         rx.progress(
             value=50,  # TODO: Real progress
-            color_scheme="cyan",
+            color_scheme="amber",
             width="100%"
         ),
         
         # Time to intercept
         rx.box(
             rx.vstack(
-                rx.text("TIME TO INTERCEPT", font_size="10px", color="#888888"),
-                rx.text("00:45", font_size="32px", color="#00ffff", font_family="Courier New"),
+                rx.text("TIME TO INTERCEPT", font_size="10px", color="#8B949C"),
+                rx.text("00:45", font_size="32px", color="#EFE8D8", font_family="Courier New"),
                 spacing="0"
             ),
             padding="15px",
-            background="#001100",
-            border="1px solid #00ffff",
+            background="#46535E",
+            border="1px solid #1F262C",
             border_radius="4px",
             text_align="center",
             margin_top="10px",

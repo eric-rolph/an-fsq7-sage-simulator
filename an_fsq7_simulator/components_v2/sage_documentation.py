@@ -23,25 +23,25 @@ def sage_loop_documentation() -> rx.Component:
             rx.heading(
                 "HOW SAGE WORKS",
                 size="7",
-                color="#00ff00",
+                color="#D8DCD0",
                 font_family="Courier New",
                 text_align="center"
             ),
             rx.text(
                 "Semi-Automatic Ground Environment Air Defense System",
                 font_size="12px",
-                color="#88ff88",
+                color="#8B949C",
                 text_align="center",
                 font_style="italic"
             ),
             
-            rx.divider(border_color="#00ff00", margin="20px 0"),
+            rx.divider(border_color="#1F262C", margin="20px 0"),
             
             # The operational loop
             rx.heading(
                 "THE OPERATIONAL LOOP",
                 size="5",
-                color="#ffff00",
+                color="#F2A93B",
                 margin_bottom="15px"
             ),
             
@@ -50,7 +50,7 @@ def sage_loop_documentation() -> rx.Component:
                 number="1",
                 title="RADAR DETECTION",
                 icon="📡",
-                color="#ffffff",
+                color="#D8DCD0",
                 description="""
 Ground-based radar stations scan the skies continuously.
 When an aircraft enters defended airspace, radar waves bounce
@@ -69,7 +69,7 @@ The radar provides:
                 number="2",
                 title="TRACK FILE CREATION",
                 icon="📋",
-                color="#00ff88",
+                color="#6FBF73",
                 description="""
 The AN/FSQ-7 computer processes raw radar data and creates
 a "track file" for each detected aircraft.
@@ -93,7 +93,7 @@ revolutionary concept in 1958!
                 number="3",
                 title="OPERATOR DESIGNATION",
                 icon="👤",
-                color="#ffff00",
+                color="#F2A93B",
                 description="""
 YOU are the operator at the console.
 
@@ -120,7 +120,7 @@ Decision-making is critical:
                 number="4",
                 title="WEAPONS ASSIGNMENT",
                 icon="⚡",
-                color="#00ffff",
+                color="#EFE8D8",
                 description="""
 Once you designate a hostile track, the computer:
 
@@ -144,7 +144,7 @@ continental United States!
                 number="5",
                 title="INTERCEPT & CONFIRMATION",
                 icon="✓",
-                color="#00ff00",
+                color="#D8DCD0",
                 description="""
 Final phase:
 
@@ -161,13 +161,13 @@ SUCCESS: Hostile neutralized, airspace defended.
 """
             ),
             
-            rx.divider(border_color="#00ff00", margin="20px 0"),
+            rx.divider(border_color="#1F262C", margin="20px 0"),
             
             # Why SAGE Mattered
             rx.heading(
                 "WHY SAGE MATTERED",
                 size="5",
-                color="#ff8800",
+                color="#F2A93B",
                 margin_bottom="10px"
             ),
             
@@ -189,7 +189,7 @@ SUCCESS: Hostile neutralized, airspace defended.
                     rx.text(
                         "HISTORICAL CONTEXT",
                         font_weight="bold",
-                        color="#ffff00"
+                        color="#F2A93B"
                     ),
                     rx.text(
                         """
@@ -216,14 +216,14 @@ Many modern computing concepts trace back to SAGE:
 • Fault-tolerant design
 """,
                         font_size="11px",
-                        color="#88ff88",
+                        color="#8B949C",
                         white_space="pre-wrap"
                     ),
                     spacing="2"
                 ),
                 padding="15px",
-                background="#001100",
-                border="2px solid #00ff00",
+                background="#46535E",
+                border="2px solid #1F262C",
                 border_radius="8px"
             ),
             
@@ -246,15 +246,15 @@ Many modern computing concepts trace back to SAGE:
             width="100%",
             padding="30px"
         ),
-        background="#000000",
-        border="4px solid #00ff00",
+        background="#14181D",
+        border="4px solid #1F262C",
         border_radius="12px",
         max_width="900px",
         max_height="90vh",
         overflow_y="auto",
         style={
             "scrollbar-width": "thin",
-            "scrollbar-color": "#00ff00 #000000"
+            "scrollbar-color": "#D8DCD0 #2A2620"
         }
     )
 
@@ -293,7 +293,7 @@ def sage_loop_step(number: str, title: str, icon: str, color: str, description: 
                 rx.text(
                     description,
                     font_size="12px",
-                    color="#00ff88",
+                    color="#6FBF73",
                     white_space="pre-wrap"
                 ),
                 align_items="start",
@@ -306,7 +306,7 @@ def sage_loop_step(number: str, title: str, icon: str, color: str, description: 
             width="100%"
         ),
         padding="20px",
-        background="#001100",
+        background="#46535E",
         border=f"2px solid {color}44",
         border_radius="8px",
         width="100%",
@@ -317,18 +317,18 @@ def sage_loop_step(number: str, title: str, icon: str, color: str, description: 
 def innovation_point(title: str, description: str) -> rx.Component:
     """Single innovation point"""
     return rx.hstack(
-        rx.text("•", font_size="20px", color="#ff8800", flex_shrink="0"),
+        rx.text("•", font_size="20px", color="#F2A93B", flex_shrink="0"),
         rx.vstack(
             rx.text(
                 title,
                 font_weight="bold",
-                color="#ffaa00",
+                color="#F2A93B",
                 font_size="12px"
             ),
             rx.text(
                 description,
                 font_size="11px",
-                color="#888888"
+                color="#8B949C"
             ),
             align_items="start",
             spacing="0",
@@ -351,14 +351,14 @@ def sage_loop_quick_reference() -> rx.Component:
                 "SAGE LOOP",
                 font_weight="bold",
                 font_size="11px",
-                color="#00ff00"
+                color="#D8DCD0"
             ),
             rx.vstack(
-                rx.text("1. 📡 Radar", font_size="10px", color="#888888"),
-                rx.text("2. 📋 Track File", font_size="10px", color="#888888"),
-                rx.text("3. 👤 Designate", font_size="10px", color="#888888"),
-                rx.text("4. ⚡ Assign", font_size="10px", color="#888888"),
-                rx.text("5. ✓ Confirm", font_size="10px", color="#888888"),
+                rx.text("1. 📡 Radar", font_size="10px", color="#8B949C"),
+                rx.text("2. 📋 Track File", font_size="10px", color="#8B949C"),
+                rx.text("3. 👤 Designate", font_size="10px", color="#8B949C"),
+                rx.text("4. ⚡ Assign", font_size="10px", color="#8B949C"),
+                rx.text("5. ✓ Confirm", font_size="10px", color="#8B949C"),
                 spacing="1",
                 align_items="start"
             ),
@@ -378,8 +378,8 @@ def sage_loop_quick_reference() -> rx.Component:
             spacing="3",
             width="100%"
         ),
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
         padding="12px",
         width="150px",
@@ -399,21 +399,21 @@ def first_time_welcome() -> rx.Component:
             rx.heading(
                 "WELCOME TO SAGE",
                 size="8",
-                color="#00ff00",
+                color="#D8DCD0",
                 text_align="center"
             ),
             
             rx.text(
                 "You are about to operate the AN/FSQ-7 computer",
                 font_size="16px",
-                color="#88ff88",
+                color="#8B949C",
                 text_align="center"
             ),
             
             rx.text(
                 "Would you like to learn how the SAGE system works?",
                 font_size="14px",
-                color="#888888",
+                color="#8B949C",
                 text_align="center",
                 margin_top="20px"
             ),
@@ -423,7 +423,7 @@ def first_time_welcome() -> rx.Component:
                     rx.vstack(
                         rx.text("📚", font_size="32px"),
                         rx.text("LEARN ABOUT SAGE", font_size="14px"),
-                        rx.text("(Recommended for first-time users)", font_size="10px", color="#888888"),
+                        rx.text("(Recommended for first-time users)", font_size="10px", color="#8B949C"),
                         spacing="2"
                     ),
                     size="4",
@@ -439,7 +439,7 @@ def first_time_welcome() -> rx.Component:
                     rx.vstack(
                         rx.text("⚡", font_size="32px"),
                         rx.text("START OPERATIONS", font_size="14px"),
-                        rx.text("(Skip tutorial)", font_size="10px", color="#888888"),
+                        rx.text("(Skip tutorial)", font_size="10px", color="#8B949C"),
                         spacing="2"
                     ),
                     size="4",
@@ -462,8 +462,8 @@ def first_time_welcome() -> rx.Component:
             max_width="800px",
             padding="40px"
         ),
-        background="#000000",
-        border="4px solid #00ff00",
+        background="#14181D",
+        border="4px solid #1F262C",
         border_radius="12px",
         position="fixed",
         top="50%",

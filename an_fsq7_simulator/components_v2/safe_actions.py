@@ -34,7 +34,7 @@ CRITICAL_ACTIONS = {
     "launch_intercept": {
         "title": "LAUNCH INTERCEPTOR",
         "icon": "⚡",
-        "color": "#ff0000",
+        "color": "#E04438",
         "warning": "This will dispatch an interceptor to engage the target.",
         "confirm_text": "CONFIRM LAUNCH",
         "cancel_text": "CANCEL",
@@ -44,7 +44,7 @@ CRITICAL_ACTIONS = {
     "delete_track": {
         "title": "DELETE TRACK",
         "icon": "✗",
-        "color": "#ff00ff",
+        "color": "#E8B0A8",
         "warning": "This will remove the track from the system.",
         "confirm_text": "CONFIRM DELETE",
         "cancel_text": "CANCEL",
@@ -54,7 +54,7 @@ CRITICAL_ACTIONS = {
     "clear_all_filters": {
         "title": "CLEAR ALL FILTERS",
         "icon": "⚙",
-        "color": "#ffff00",
+        "color": "#F2A93B",
         "warning": "This will reset all active filters and show all tracks.",
         "confirm_text": "CONFIRM",
         "cancel_text": "CANCEL",
@@ -64,7 +64,7 @@ CRITICAL_ACTIONS = {
     "designation_override": {
         "title": "OVERRIDE DESIGNATION",
         "icon": "⚠",
-        "color": "#ff8800",
+        "color": "#F2A93B",
         "warning": "This track is already designated by another operator.",
         "confirm_text": "OVERRIDE",
         "cancel_text": "CANCEL",
@@ -74,7 +74,7 @@ CRITICAL_ACTIONS = {
     "friendly_engage": {
         "title": "⚠ FRIENDLY FIRE WARNING ⚠",
         "icon": "⚠",
-        "color": "#ff0000",
+        "color": "#E04438",
         "warning": "WARNING: Target is marked as FRIENDLY. Engaging will cause friendly casualty!",
         "confirm_text": "ENGAGE ANYWAY (UNSAFE)",
         "cancel_text": "CANCEL (SAFE)",
@@ -98,10 +98,10 @@ def confirmation_dialog(
     
     # Severity colors
     severity_styles = {
-        "low": {"bg": "#222200", "border": "#ffff00"},
-        "medium": {"bg": "#220022", "border": "#ff00ff"},
-        "high": {"bg": "#220000", "border": "#ff8800"},
-        "critical": {"bg": "#330000", "border": "#ff0000"}
+        "low": {"bg": "#3B3326", "border": "#F2A93B"},
+        "medium": {"bg": "#3B2724", "border": "#E8B0A8"},
+        "high": {"bg": "#3B2724", "border": "#F2A93B"},
+        "critical": {"bg": "#3B2724", "border": "#E04438"}
     }
     style = severity_styles[action_config["severity"]]
     
@@ -128,7 +128,7 @@ def confirmation_dialog(
                                 f"Target: {target_id}",
                                 font_family="Courier New",
                                 font_size="14px",
-                                color="#00ff88"
+                                color="#6FBF73"
                             ),
                             align_items="start",
                             spacing="1"
@@ -145,7 +145,7 @@ def confirmation_dialog(
                             action_config["warning"],
                             font_family="Courier New",
                             font_size="13px",
-                            color="#ffff00" if action_config["severity"] != "critical" else "#ff0000",
+                            color="#F2A93B" if action_config["severity"] != "critical" else "#E04438",
                             text_align="center"
                         ),
                         padding="20px",
@@ -163,24 +163,24 @@ def confirmation_dialog(
                                     "⚠ ⚠ ⚠ DANGER ⚠ ⚠ ⚠",
                                     font_weight="bold",
                                     font_size="18px",
-                                    color="#ff0000"
+                                    color="#E04438"
                                 ),
                                 rx.text(
                                     "You are about to engage a FRIENDLY aircraft!",
                                     font_size="14px",
-                                    color="#ff0000"
+                                    color="#E04438"
                                 ),
                                 rx.text(
                                     "This is almost certainly a mistake!",
                                     font_size="12px",
-                                    color="#ff8800"
+                                    color="#F2A93B"
                                 ),
                                 spacing="2",
                                 text_align="center"
                             ),
                             padding="15px",
-                            background="#330000",
-                            border="3px solid #ff0000",
+                            background="#3B2724",
+                            border="3px solid #E04438",
                             border_radius="4px",
                             style={"animation": "blink-warning 1s step-end infinite"}
                         )
@@ -192,7 +192,7 @@ def confirmation_dialog(
                         rx.text(
                             f"You will have {int(action_config['undo_window'])} seconds to undo this action.",
                             font_size="11px",
-                            color="#00ff88",
+                            color="#6FBF73",
                             font_style="italic",
                             text_align="center"
                         )
@@ -230,7 +230,7 @@ def confirmation_dialog(
                     spacing="5",
                     width="100%"
                 ),
-                background="#000000",
+                background="#14181D",
                 border=f"4px solid {action_config['color']}",
                 border_radius="12px",
                 padding="30px",
@@ -266,18 +266,18 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
         rx.hstack(
             # Icon and message
             rx.hstack(
-                rx.text("✓", font_size="24px", color="#00ff00"),
+                rx.text("✓", font_size="24px", color="#D8DCD0"),
                 rx.vstack(
                     rx.text(
                         "ACTION COMPLETED",
                         font_weight="bold",
                         font_size="12px",
-                        color="#00ff00"
+                        color="#D8DCD0"
                     ),
                     rx.text(
                         pending_action.description,
                         font_size="11px",
-                        color="#888888"
+                        color="#8B949C"
                     ),
                     align_items="start",
                     spacing="0"
@@ -292,13 +292,13 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
                     rx.text(
                         "UNDO IN",
                         font_size="9px",
-                        color="#888888"
+                        color="#8B949C"
                     ),
                     rx.text(
                         "5s",  # TODO: Real countdown
                         font_size="18px",
                         font_weight="bold",
-                        color="#ffff00",
+                        color="#F2A93B",
                         font_family="Courier New"
                     ),
                     spacing="0",
@@ -312,7 +312,7 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
                 rx.button(
                     "UNDO",
                     size="2",
-                    color_scheme="yellow",
+                    color_scheme="amber",
                     on_click=on_undo,
                     style={
                         "font_family": "Courier New",
@@ -331,10 +331,10 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
         right="20px",
         width="400px",
         padding="15px",
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
-        box_shadow="0 4px 20px rgba(0, 255, 0, 0.3)",
+        box_shadow="none",
         z_index="900",
         style={
             "animation": "slide-in 0.3s ease-out"
@@ -352,11 +352,11 @@ def undo_history_panel(actions: list[PendingAction]) -> rx.Component:
             rx.heading(
                 "ACTION HISTORY",
                 size="4",
-                color="#00ff00",
+                color="#D8DCD0",
                 font_family="Courier New"
             ),
             
-            rx.divider(border_color="#00ff00"),
+            rx.divider(border_color="#1F262C"),
             
             # Action list
             rx.vstack(
@@ -374,15 +374,15 @@ def undo_history_panel(actions: list[PendingAction]) -> rx.Component:
             rx.text(
                 f"{len(actions)} recent actions",
                 font_size="10px",
-                color="#888888",
+                color="#8B949C",
                 margin_top="10px"
             ),
             
             spacing="3",
             width="100%"
         ),
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         padding="15px",
         width="350px"
@@ -397,7 +397,7 @@ def undo_history_row(action: PendingAction) -> rx.Component:
             datetime.fromtimestamp(action.timestamp).strftime("%H:%M:%S"),
             font_family="Courier New",
             font_size="10px",
-            color="#888888",
+            color="#8B949C",
             width="70px",
             flex_shrink="0"
         ),
@@ -406,7 +406,7 @@ def undo_history_row(action: PendingAction) -> rx.Component:
         rx.text(
             action.description,
             font_size="11px",
-            color="#00ff88",
+            color="#6FBF73",
             flex_grow="1"
         ),
         
@@ -416,7 +416,7 @@ def undo_history_row(action: PendingAction) -> rx.Component:
             rx.button(
                 "UNDO",
                 size="1",
-                color_scheme="yellow",
+                color_scheme="amber",
                 variant="soft",
                 on_click=lambda: [],  # TODO: Wire undo
                 style={"font_family": "Courier New", "font_size": "9px"}
@@ -424,17 +424,17 @@ def undo_history_row(action: PendingAction) -> rx.Component:
             rx.text(
                 "—",
                 font_size="10px",
-                color="#444444"
+                color="#8B949C"
             )
         ),
         
         spacing="3",
         padding="8px",
-        background="#001100" if action.can_undo else "#111111",
-        border="1px solid #003300" if action.can_undo else "1px solid #222222",
+        background="#46535E" if action.can_undo else "#1F262C",
+        border="1px solid #2C353D" if action.can_undo else "1px solid #1F262C",
         border_radius="4px",
         width="100%",
-        _hover={"background": "#002200" if action.can_undo else "#111111"}
+        _hover={"background": "#2C353D" if action.can_undo else "#1F262C"}
     )
 
 

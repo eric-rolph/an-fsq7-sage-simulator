@@ -262,8 +262,8 @@ function drawGeographicOverlays(ctx, overlays, canvasWidth, canvasHeight, active
     ctx.save();
     
     // Set drawing style for overlays
-    ctx.strokeStyle = 'rgba(0, 255, 0, 0.3)';
-    ctx.fillStyle = 'rgba(0, 255, 0, 0.5)';
+    ctx.strokeStyle = 'rgba(255, 180, 100, 0.3)';
+    ctx.fillStyle = 'rgba(255, 180, 100, 0.5)';
     ctx.lineWidth = 1.5;
     ctx.font = '12px Courier New';
     
@@ -343,7 +343,7 @@ function drawGeographicOverlays(ctx, overlays, canvasWidth, canvasHeight, active
     
     // Draw sector boundaries
     if (activeOverlays.has('sector_boundaries')) {
-        ctx.strokeStyle = 'rgba(0, 255, 0, 0.15)';
+        ctx.strokeStyle = 'rgba(255, 180, 100, 0.15)';
         ctx.setLineDash([10, 10]);
         overlays.sector_boundaries.forEach(boundary => {
             ctx.beginPath();

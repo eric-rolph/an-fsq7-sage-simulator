@@ -1,8 +1,11 @@
 """
 Authentic CRT Display Effects for SAGE Radar
 
-Inspired by the masswerk.at PDP-1 Type 30 CRT emulation:
-- P7 phosphor glow (blue short activation + green long persistence)
+Inspired by the masswerk.at PDP-1 Type 30 CRT emulation, adapted to the
+P14 cascade phosphor of the SAGE situation display (blue-white flash at
+the beam strike decaying into long orange persistence — see
+assets/crt_radar.js and theme.py GLASS tokens):
+- P14 phosphor glow halo around the tube
 - Screen curvature
 - Scanline effects
 - Vignette/screen border darkening
@@ -19,7 +22,7 @@ CRT_DISPLAY_CSS = """
     padding: 40px;
     border-radius: 20px;
     box-shadow: 
-        inset 0 0 50px rgba(0,255,100,0.1),
+        inset 0 0 50px rgba(255,180,100,0.08),
         0 0 100px rgba(0,0,0,0.9);
 }
 
@@ -30,8 +33,8 @@ CRT_DISPLAY_CSS = """
     padding: 20px;
     border-radius: 10px;
     box-shadow: 
-        inset 0 0 30px rgba(0,255,100,0.15),
-        inset 0 0 60px rgba(0,255,100,0.05);
+        inset 0 0 30px rgba(255,180,100,0.12),
+        inset 0 0 60px rgba(255,180,100,0.05);
 }
 
 /* Canvas wrapper with CRT effects */
@@ -95,15 +98,15 @@ CRT_DISPLAY_CSS = """
 @keyframes phosphorGlow {
     0%, 100% { 
         filter: 
-            drop-shadow(0 0 2px rgba(0, 255, 100, 0.8))
-            drop-shadow(0 0 5px rgba(0, 255, 100, 0.5))
-            drop-shadow(0 0 10px rgba(0, 255, 100, 0.3));
+            drop-shadow(0 0 2px rgba(255, 180, 100, 0.8))
+            drop-shadow(0 0 5px rgba(255, 180, 100, 0.5))
+            drop-shadow(0 0 10px rgba(255, 180, 100, 0.3));
     }
     50% { 
         filter: 
-            drop-shadow(0 0 3px rgba(0, 255, 100, 0.9))
-            drop-shadow(0 0 7px rgba(0, 255, 100, 0.6))
-            drop-shadow(0 0 15px rgba(0, 255, 100, 0.4));
+            drop-shadow(0 0 3px rgba(255, 180, 100, 0.9))
+            drop-shadow(0 0 7px rgba(255, 180, 100, 0.6))
+            drop-shadow(0 0 15px rgba(255, 180, 100, 0.4));
     }
 }
 

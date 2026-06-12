@@ -29,7 +29,7 @@ def scenario_selector_panel(
     
     return rx.box(
         rx.vstack(
-            rx.heading("SCENARIO SELECTOR", size="6", color="#00FF00"),
+            rx.heading("SCENARIO SELECTOR", size="6", color="#D8DCD0"),
             rx.hstack(
                 rx.select(
                     scenarios,
@@ -38,31 +38,28 @@ def scenario_selector_panel(
                     size="2",
                     color_scheme="green",
                     style={
-                        "background": "#001100",
-                        "border": "1px solid #00FF00",
-                        "color": "#00FF00",
+                        "background": "#46535E",
+                        "border": "1px solid #1F262C",
+                        "color": "#D8DCD0",
                         "font-family": "'Courier New', monospace",
                     },
                     aria_label="Select simulation scenario. Keyboard shortcut: 1-7 for quick selection",
                     role="combobox",
                 ),
-                rx.text(f"Current: {current_scenario}", color="#00FF00", size="2"),
+                rx.text(f"Current: {current_scenario}", color="#D8DCD0", size="2"),
                 spacing="3",
                 width="100%",
             ),
             rx.text(
                 "Select a scenario to test different track configurations",
-                color="#00AA00",
+                color="#6FBF73",
                 size="1",
             ),
             spacing="3",
             width="100%",
         ),
         padding="15px",
-        background="#000000",
-        border="2px solid #00FF00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="5px",
-        style={
-            "box-shadow": "0 0 10px rgba(0, 255, 0, 0.3)",
-        }
     )

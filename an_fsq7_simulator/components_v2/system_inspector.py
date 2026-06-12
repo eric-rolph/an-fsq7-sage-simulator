@@ -16,7 +16,7 @@ from typing import List
 def inspector_metric_box(
     label: str,
     value: str,
-    color: str = "#00ff00",
+    color: str = "#D8DCD0",
     unit: str = ""
 ) -> rx.Component:
     """
@@ -31,7 +31,7 @@ def inspector_metric_box(
     return rx.box(
         rx.text(
             label,
-            color="#888888",
+            color="#8B949C",
             font_size="0.7rem",
             font_family="'Courier New', monospace",
             margin_bottom="0.25rem"
@@ -45,7 +45,7 @@ def inspector_metric_box(
         ),
         padding="0.5rem",
         background="rgba(0, 0, 0, 0.8)",
-        border="1px solid #00ff00",
+        border="1px solid #1F262C",
         border_radius="4px"
     )
 
@@ -73,7 +73,7 @@ def cpu_state_panel(
         rx.heading(
             "CPU STATE",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
@@ -90,17 +90,17 @@ def cpu_state_panel(
         
         # Current execution
         rx.box(
-            rx.text("CURRENT INSTRUCTION", color="#888888", font_size="0.7rem", margin_bottom="0.25rem"),
+            rx.text("CURRENT INSTRUCTION", color="#8B949C", font_size="0.7rem", margin_bottom="0.25rem"),
             rx.text(
                 current_instruction,
-                color="#ffff00",
+                color="#F2A93B",
                 font_size="1rem",
                 font_family="'Courier New', monospace",
                 font_weight="bold"
             ),
             padding="0.5rem",
             background="rgba(0, 0, 0, 0.9)",
-            border="1px solid #ffff00",
+            border="1px solid #F2A93B",
             border_radius="4px",
             margin_bottom="0.75rem"
         ),
@@ -111,15 +111,15 @@ def cpu_state_panel(
             inspector_metric_box(
                 "INSTR QUEUE",
                 instruction_queue_depth.to(str),
-                color=rx.cond(instruction_queue_depth > 8, "#ff0000", "#00ff00")
+                color=rx.cond(instruction_queue_depth > 8, "#E04438", "#D8DCD0")
             ),
             columns="2",
             spacing="2"
         ),
         
         padding="1rem",
-        background="rgba(0, 20, 0, 0.95)",
-        border="2px solid #00ff00",
+        background="rgba(20,24,29,0.95)",
+        border="2px solid #1F262C",
         border_radius="8px",
         margin_bottom="1rem"
     )
@@ -143,7 +143,7 @@ def memory_bank_indicator(
     return rx.box(
         rx.text(
             f"BANK {bank_id}",
-            color=rx.cond(active, "#ffff00", "#888888"),
+            color=rx.cond(active, "#F2A93B", "#8B949C"),
             font_size="0.7rem",
             font_family="'Courier New', monospace",
             font_weight="bold",
@@ -153,13 +153,13 @@ def memory_bank_indicator(
             program_name != "",
             rx.text(
                 program_name,
-                color="#00ff00",
+                color="#D8DCD0",
                 font_size="0.6rem",
                 font_family="'Courier New', monospace"
             ),
             rx.text(
                 "EMPTY",
-                color="#444444",
+                color="#8B949C",
                 font_size="0.6rem",
                 font_family="'Courier New', monospace",
                 font_style="italic"
@@ -169,15 +169,15 @@ def memory_bank_indicator(
             active,
             rx.text(
                 f"{access_count} ops/s",
-                color="#ff8800",
+                color="#F2A93B",
                 font_size="0.6rem",
                 font_family="'Courier New', monospace"
             ),
             rx.box()
         ),
         padding="0.5rem",
-        background=rx.cond(active, "rgba(255, 255, 0, 0.2)", "rgba(0, 0, 0, 0.8)"),
-        border=rx.cond(active, "2px solid #ffff00", "1px solid #444444"),
+        background=rx.cond(active, "#3B3326", "rgba(0, 0, 0, 0.8)"),
+        border=rx.cond(active, "2px solid #F2A93B", "1px solid #1F262C"),
         border_radius="4px",
         text_align="center"
     )
@@ -196,14 +196,14 @@ def memory_visualization_panel(
         rx.heading(
             "MEMORY BANKS",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
         
         rx.text(
             "16 banks × 4K words each = 64K total",
-            color="#888888",
+            color="#8B949C",
             font_size="0.7rem",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
@@ -225,8 +225,8 @@ def memory_visualization_panel(
         ),
         
         padding="1rem",
-        background="rgba(0, 20, 0, 0.95)",
-        border="2px solid #00ff00",
+        background="rgba(20,24,29,0.95)",
+        border="2px solid #1F262C",
         border_radius="8px",
         margin_bottom="1rem"
     )
@@ -255,7 +255,7 @@ def queue_indicator(
         rx.hstack(
             rx.text(
                 queue_name,
-                color="#00ff00",
+                color="#D8DCD0",
                 font_size="0.8rem",
                 font_family="'Courier New', monospace",
                 font_weight="bold"
@@ -269,8 +269,8 @@ def queue_indicator(
                 ),
                 color=rx.cond(
                     depth > high_threshold,
-                    "#ff0000",
-                    rx.cond(depth > medium_threshold, "#ffff00", "#00ff00")
+                    "#E04438",
+                    rx.cond(depth > medium_threshold, "#F2A93B", "#D8DCD0")
                 ),
                 font_size="0.8rem",
                 font_family="'Courier New', monospace",
@@ -287,15 +287,15 @@ def queue_indicator(
                 height="100%",
                 background=rx.cond(
                     depth > high_threshold,
-                    "#ff0000",
-                    rx.cond(depth > medium_threshold, "#ffff00", "#00ff00")
+                    "#E04438",
+                    rx.cond(depth > medium_threshold, "#F2A93B", "#D8DCD0")
                 ),
                 transition="width 0.3s ease"
             ),
             width="100%",
             height="8px",
             background="rgba(0, 0, 0, 0.5)",
-            border="1px solid #444444",
+            border="1px solid #1F262C",
             border_radius="4px",
             margin_bottom="0.5rem"
         ),
@@ -306,14 +306,14 @@ def queue_indicator(
                 "Processing: " + items_per_second.to(str) + " items/sec",
                 "Processing: 0 items/sec"
             ),
-            color="#888888",
+            color="#8B949C",
             font_size="0.65rem",
             font_family="'Courier New', monospace"
         ),
         
         padding="0.75rem",
         background="rgba(0, 0, 0, 0.8)",
-        border="1px solid #00ff00",
+        border="1px solid #1F262C",
         border_radius="4px"
     )
 
@@ -341,14 +341,14 @@ def queue_inspector_panel(
         rx.heading(
             "PROCESSING QUEUES",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
         
         rx.text(
             "Monitor system bottlenecks",
-            color="#888888",
+            color="#8B949C",
             font_size="0.7rem",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
@@ -384,20 +384,20 @@ def queue_inspector_panel(
             rx.box(
                 rx.text(
                     "⚠ BOTTLENECK DETECTED",
-                    color="#ff0000",
+                    color="#E04438",
                     font_size="0.9rem",
                     font_family="'Courier New', monospace",
                     font_weight="bold"
                 ),
                 rx.text(
                     "System processing capacity exceeded. Consider reducing simulation speed.",
-                    color="#ffaa00",
+                    color="#F2A93B",
                     font_size="0.7rem",
                     font_family="'Courier New', monospace"
                 ),
                 padding="0.75rem",
-                background="rgba(255, 0, 0, 0.2)",
-                border="2px solid #ff0000",
+                background="#3B2724",
+                border="2px solid #E04438",
                 border_radius="4px",
                 margin_top="0.75rem"
             ),
@@ -405,8 +405,8 @@ def queue_inspector_panel(
         ),
         
         padding="1rem",
-        background="rgba(0, 20, 0, 0.95)",
-        border="2px solid #00ff00",
+        background="rgba(20,24,29,0.95)",
+        border="2px solid #1F262C",
         border_radius="8px"
     )
 
@@ -430,7 +430,7 @@ def simulation_metrics_panel(
         rx.heading(
             "SIMULATION METRICS",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             font_family="'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
@@ -445,8 +445,8 @@ def simulation_metrics_panel(
         ),
         
         padding="1rem",
-        background="rgba(0, 20, 0, 0.95)",
-        border="2px solid #00ff00",
+        background="rgba(20,24,29,0.95)",
+        border="2px solid #1F262C",
         border_radius="8px",
         margin_bottom="1rem"
     )
@@ -506,7 +506,7 @@ def system_inspector_overlay(
                 rx.heading(
                     "🔍 SYSTEM INSPECTOR",
                     size="4",
-                    color="#00ff00",
+                    color="#D8DCD0",
                     font_family="'Courier New', monospace"
                 ),
                 rx.spacer(),
@@ -561,10 +561,10 @@ def system_inspector_overlay(
             width="500px",
             max_height="calc(100vh - 40px)",
             padding="1.5rem",
-            background="rgba(0, 10, 0, 0.98)",
-            border="3px solid #00ff00",
+            background="rgba(20, 24, 29, 0.98)",
+            border="3px solid #1F262C",
             border_radius="12px",
-            box_shadow="0 0 30px rgba(0, 255, 0, 0.5)",
+            box_shadow="none",
             z_index="9999"
         ),
         rx.box()  # Empty when not shown

@@ -56,7 +56,6 @@ from .components_v2 import (
 )
 from .components_v2.operator_workflow import OperatorWorkflowStateMixin, unified_action_panel, workflow_progress_bar
 from .components_v2.radar_scope_native import radar_scope_with_init
-from .components_v2.radar_inline_js import RADAR_SCOPE_INLINE_JS
 
 
 class InteractiveSageState(OperatorWorkflowStateMixin):
@@ -2472,8 +2471,8 @@ def index() -> rx.Component:
         
         rx.vstack(
             # Header
-            rx.heading("AN/FSQ-7 SAGE Simulator", size="9", color="#00ff00"),
-            rx.text("Interactive Cold War Air Defense System", color="#88ff88"),
+            rx.heading("AN/FSQ-7 SAGE Simulator", size="9", color="#D8DCD0"),
+            rx.text("Interactive Cold War Air Defense System", color="#8B949C"),
             
             # Main layout: 3 columns
             rx.hstack(
@@ -2512,10 +2511,11 @@ def index() -> rx.Component:
                             "width": "100%",
                             "background": rx.cond(
                                 InteractiveSageState.show_network_view,
-                                "#00AA00",
-                                "#0066AA"
+                                "#2F4230",
+                                "#2C353D"
                             ),
-                            "border": "2px solid #00ff00",
+                            "color": "#D8DCD0",
+                            "border": "2px solid #1F262C",
                             "font-family": "'Courier New', monospace",
                             "cursor": "pointer",
                             "font-weight": "bold"
@@ -2540,7 +2540,7 @@ def index() -> rx.Component:
                         radar_scope_with_init(),
                         width="800px",
                         height="800px",
-                        border="2px solid #00ff00",
+                        border="2px solid #1F262C",
                         border_radius="8px"
                     ),
                     
@@ -2685,7 +2685,7 @@ def index() -> rx.Component:
         """),
         
         max_width="100%",
-        background="#000000",
+        background="#14181D",
         on_mount=InteractiveSageState.on_page_load
         )
     )

@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Visual System: Glass / Panel / Lamps / Paper** (2026-06-12)
+  - New design-token module (`an_fsq7_simulator/theme.py`) replacing the
+    accumulated ~37-color terminal-green chrome with the SAGE console
+    material system: blue-gray panel steel with engraved legends,
+    status carried by indicator-lamp colors (amber/red/green/white),
+    P14 glass untouched
+  - ~700 lines of chrome colors migrated; colored panel glows removed
+    (panels are not emissive; lamps and CRTs are)
+  - Network-station markers now P14 monochrome on the scope — type was
+    already carried by symbol shape, color was redundant
+  - Geographic overlay strokes on the scope corrected from legacy green
+    to P14 orange; CRT bezel glow and tube docs corrected from P7 to P14
+  - New design test enforces the token palette so the chrome cannot
+    drift back into ad-hoc colors
+  - Removed the dead pre-P14 green renderer (radar_inline_js.py and the
+    unused RADAR_SCOPE_JAVASCRIPT/HTML constants)
+  - docs/DESIGN.md updated: P14 cascade phosphor truth and the
+    three-material system replace the stale "green for readability" era
+
 ### Added
 - **Mission Debrief Scoring & Time Pressure** (2026-06-12)
   - Debrief panel now shows real data (was hardcoded placeholders) and

@@ -33,18 +33,18 @@ def console_button(
     Styled console button with lit/unlit states
     """
     button_props = {
-        "background": rx.cond(active, "#003300", "#001100"),
-        "color": rx.cond(active, "#00ff00", "#004400"),
-        "border": rx.cond(active, "2px solid #00ff00", "2px solid #003300"),
+        "background": rx.cond(active, "#2C353D", "#46535E"),
+        "color": rx.cond(active, "#D8DCD0", "#3E4953"),
+        "border": rx.cond(active, "2px solid #1F262C", "2px solid #2C353D"),
         "size": size,
         "font_family": "'Courier New', monospace",
         "font_weight": "bold",
         "_hover": {
-            "background": rx.cond(active, "#005500", "#002200"),
-            "border_color": "#00ff00",
-            "color": "#00ff00",
+            "background": rx.cond(active, "#2F4230", "#2C353D"),
+            "border_color": "#1F262C",
+            "color": "#D8DCD0",
         },
-        "box_shadow": rx.cond(active, "0 0 10px rgba(0,255,0,0.3)", "none"),
+        "box_shadow": rx.cond(active, "0 0 10px #6FBF73", "none"),
         "transition": "all 0.2s",
     }
     if on_click is not None:
@@ -85,13 +85,13 @@ def category_select_panel(active_filters: Set[str], state_class) -> rx.Component
         rx.heading(
             "CATEGORY SELECT (S1-S13)",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="0.5rem",
             font_family="'Courier New', monospace",
         ),
         rx.text(
             "Filter radar display by track type",
-            color="#888888",
+            color="#8B949C",
             font_size="0.8rem",
             margin_bottom="0.75rem",
         ),
@@ -113,8 +113,8 @@ def category_select_panel(active_filters: Set[str], state_class) -> rx.Component
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -140,13 +140,13 @@ def feature_select_panel(active_overlays: Set[str], state_class) -> rx.Component
         rx.heading(
             "FEATURE SELECT (S20-S24)",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="0.5rem",
             font_family="'Courier New', monospace",
         ),
         rx.text(
             "Toggle display overlays",
-            color="#888888",
+            color="#8B949C",
             font_size="0.8rem",
             margin_bottom="0.75rem",
         ),
@@ -163,7 +163,7 @@ def feature_select_panel(active_overlays: Set[str], state_class) -> rx.Component
                     ),
                     rx.text(
                         desc,
-                        color="#666666",
+                        color="#8B949C",
                         font_size="0.75rem",
                         margin_top="0.25rem",
                         font_style="italic",
@@ -176,8 +176,8 @@ def feature_select_panel(active_overlays: Set[str], state_class) -> rx.Component
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -205,7 +205,7 @@ def off_centering_controls(state_class) -> rx.Component:
         rx.heading(
             "OFF-CENTERING (7×7 SECTORS)",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="0.5rem",
             font_family="'Courier New', monospace",
         ),
@@ -225,7 +225,7 @@ def off_centering_controls(state_class) -> rx.Component:
             
             # Row selection (1-7)
             rx.box(
-                rx.text("SELECT ROW:", color="#888888", font_size="0.8rem", margin_bottom="0.5rem"),
+                rx.text("SELECT ROW:", color="#8B949C", font_size="0.8rem", margin_bottom="0.5rem"),
                 rx.hstack(
                     console_button("1", active=(state_class.selected_sector_row == 0), on_click=lambda _: state_class.select_sector_row(0), size="1"),
                     console_button("2", active=(state_class.selected_sector_row == 1), on_click=lambda _: state_class.select_sector_row(1), size="1"),
@@ -240,7 +240,7 @@ def off_centering_controls(state_class) -> rx.Component:
             
             # Column selection (A-G)
             rx.box(
-                rx.text("SELECT COLUMN:", color="#888888", font_size="0.8rem", margin_bottom="0.5rem"),
+                rx.text("SELECT COLUMN:", color="#8B949C", font_size="0.8rem", margin_bottom="0.5rem"),
                 rx.hstack(
                     console_button("A", active=(state_class.selected_sector_col == 0), on_click=lambda _: state_class.select_sector_col(0), size="1"),
                     console_button("B", active=(state_class.selected_sector_col == 1), on_click=lambda _: state_class.select_sector_col(1), size="1"),
@@ -257,7 +257,7 @@ def off_centering_controls(state_class) -> rx.Component:
             
             # Expansion level (1x/2x/4x/8x)
             rx.box(
-                rx.text("MAGNIFICATION:", color="#888888", font_size="0.8rem", margin_bottom="0.5rem"),
+                rx.text("MAGNIFICATION:", color="#8B949C", font_size="0.8rem", margin_bottom="0.5rem"),
                 rx.hstack(
                     console_button("1X", active=(state_class.expansion_level == 1), on_click=lambda _: state_class.set_expansion_level(1), size="1"),
                     console_button("2X", active=(state_class.expansion_level == 2), on_click=lambda _: state_class.set_expansion_level(2), size="1"),
@@ -270,7 +270,7 @@ def off_centering_controls(state_class) -> rx.Component:
             # Selected sector display
             rx.text(
                 state_class.sector_label,
-                color="#00ff00",
+                color="#D8DCD0",
                 font_family="'Courier New', monospace",
                 font_weight="bold",
                 text_align="center",
@@ -282,8 +282,8 @@ def off_centering_controls(state_class) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -301,7 +301,7 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
         rx.heading(
             "SCOPE BRIGHTNESS",
             size="3",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="0.5rem",
             font_family="'Courier New', monospace",
         ),
@@ -320,7 +320,7 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
             # Percentage display
             rx.text(
                 f"{brightness * 100:.0f}%",
-                color="#00ff00",
+                color="#D8DCD0",
                 font_size="1.5rem",
                 font_family="'Courier New', monospace",
                 font_weight="bold",
@@ -341,8 +341,8 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )
 
@@ -355,7 +355,7 @@ def active_filters_display(filters: Set[str], overlays: Set[str]) -> rx.Componen
         rx.hstack(
             # Active filters
             rx.box(
-                rx.text("ACTIVE FILTERS:", font_weight="bold", color="#00ff00", font_size="0.8rem"),
+                rx.text("ACTIVE FILTERS:", font_weight="bold", color="#D8DCD0", font_size="0.8rem"),
                 rx.flex(
                     rx.foreach(
                         filters,
@@ -371,11 +371,11 @@ def active_filters_display(filters: Set[str], overlays: Set[str]) -> rx.Componen
             
             # Active overlays
             rx.box(
-                rx.text("ACTIVE OVERLAYS:", font_weight="bold", color="#00ff00", font_size="0.8rem"),
+                rx.text("ACTIVE OVERLAYS:", font_weight="bold", color="#D8DCD0", font_size="0.8rem"),
                 rx.flex(
                     rx.foreach(
                         overlays,
-                        lambda o: rx.badge(o.replace("_", " ").upper(), color_scheme="blue", size="1")
+                        lambda o: rx.badge(o.replace("_", " ").upper(), color_scheme="amber", size="1")
                     ),
                     wrap="wrap",
                     spacing="1",
@@ -387,8 +387,8 @@ def active_filters_display(filters: Set[str], overlays: Set[str]) -> rx.Componen
             width="100%",
         ),
         padding="0.75rem",
-        background="#001100",
-        border="1px solid #003300",
+        background="#46535E",
+        border="1px solid #2C353D",
         border_radius="4px",
         margin_bottom="1rem",
     )
@@ -414,7 +414,7 @@ def sd_console_master_panel(
         rx.heading(
             "SD CONSOLE CONTROLS",
             size="5",
-            color="#00ff00",
+            color="#D8DCD0",
             margin_bottom="1rem",
             font_family="'Courier New', monospace",
         ),
@@ -433,8 +433,8 @@ def sd_console_master_panel(
         ),
         
         padding="1.5rem",
-        background="#000000",
-        border="2px solid #00ff00",
+        background="#14181D",
+        border="2px solid #1F262C",
         border_radius="8px",
         max_height="100vh",
         overflow_y="auto",
@@ -456,7 +456,7 @@ def sd_console_compact(
         on_toggle_overlay: Callback when overlay button clicked, receives overlay name (callable or None)
     """
     return rx.box(
-        rx.heading("CONSOLE", size="4", color="#00ff00", margin_bottom="0.5rem"),
+        rx.heading("CONSOLE", size="4", color="#D8DCD0", margin_bottom="0.5rem"),
         
         # Quick filters
         rx.flex(
@@ -480,7 +480,7 @@ def sd_console_compact(
         ),
         
         padding="1rem",
-        background="#000000",
-        border="1px solid #00ff00",
+        background="#14181D",
+        border="1px solid #1F262C",
         border_radius="4px",
     )

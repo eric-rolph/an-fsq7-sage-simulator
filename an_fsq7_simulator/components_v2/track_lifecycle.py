@@ -51,8 +51,8 @@ class TrackLifecycle:
 # Visual styling for each state
 TRACK_STATE_STYLES = {
     TrackState.NEW: {
-        "color": "#ffffff",           # White
-        "glow": "0 0 20px #ffffff, 0 0 40px #ffffff",
+        "color": "#D8DCD0",           # White
+        "glow": "0 0 20px #D8DCD0, 0 0 40px #D8DCD0",
         "size": 6,
         "icon": "⊕",                  # New contact
         "blink": True,
@@ -61,7 +61,7 @@ TRACK_STATE_STYLES = {
     },
     
     TrackState.CORRELATED: {
-        "color": "#00ff00",           # Green (friendly) or #ff0000 (hostile)
+        "color": "#D8DCD0",           # Green (friendly) or #E04438 (hostile)
         "glow": "0 0 10px currentColor",
         "size": 5,
         "icon": "●",                  # Solid dot
@@ -71,8 +71,8 @@ TRACK_STATE_STYLES = {
     },
     
     TrackState.DESIGNATED: {
-        "color": "#ffff00",           # Yellow
-        "glow": "0 0 20px #ffff00, 0 0 40px #ffaa00",
+        "color": "#F2A93B",           # Yellow
+        "glow": "0 0 20px #F2A93B, 0 0 40px #F2A93B",
         "size": 8,
         "icon": "◉",                  # Target reticle
         "blink": False,
@@ -81,8 +81,8 @@ TRACK_STATE_STYLES = {
     },
     
     TrackState.ASSIGNED: {
-        "color": "#00ffff",           # Cyan
-        "glow": "0 0 15px #00ffff, 0 0 30px #0088ff",
+        "color": "#EFE8D8",           # Cyan
+        "glow": "0 0 15px #EFE8D8, 0 0 30px #EFE8D8",
         "size": 7,
         "icon": "⚡",                  # Intercept assigned
         "blink": False,
@@ -91,8 +91,8 @@ TRACK_STATE_STYLES = {
     },
     
     TrackState.INTERCEPTED: {
-        "color": "#ff00ff",           # Magenta
-        "glow": "0 0 30px #ff00ff",
+        "color": "#E8B0A8",           # Magenta
+        "glow": "0 0 30px #E8B0A8",
         "size": 10,
         "icon": "✗",                  # Neutralized
         "blink": True,
@@ -101,8 +101,8 @@ TRACK_STATE_STYLES = {
     },
     
     TrackState.LOST: {
-        "color": "#888888",           # Gray
-        "glow": "0 0 5px #888888",
+        "color": "#8B949C",           # Gray
+        "glow": "0 0 5px #8B949C",
         "size": 4,
         "icon": "○",                  # Empty circle
         "blink": True,
@@ -177,15 +177,15 @@ def get_track_color(track_lifecycle: TrackLifecycle, track_type: str) -> str:
     # Correlated tracks use type-based colors
     if track_lifecycle.state == TrackState.CORRELATED:
         type_colors = {
-            "hostile": "#ff0000",
-            "friendly": "#00ff00",
-            "unknown": "#ffff00",
-            "missile": "#ff00ff",
-            "interceptor": "#00ffff"
+            "hostile": "#E04438",
+            "friendly": "#D8DCD0",
+            "unknown": "#F2A93B",
+            "missile": "#E8B0A8",
+            "interceptor": "#EFE8D8"
         }
-        return type_colors.get(track_type, "#ffffff")
+        return type_colors.get(track_type, "#D8DCD0")
     
-    return "#ffffff"
+    return "#D8DCD0"
 
 
 def get_track_style(track_lifecycle: TrackLifecycle) -> dict:
