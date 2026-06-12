@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Advanced Scenario Features: Weather & ECM** (2026-06-12)
+  - `sim/weather.py`: drifting precipitation cells produce rain clutter;
+    tracks inside heavy cells are obscured and require manual classification
+  - `sim/ecm.py`: barrage jammers (fixed or riding an EW carrier track)
+    deny IFF and degrade track confidence to LOW until jamming clears;
+    destroying the carrier silences its jammer
+  - Four new scenario event types: WEATHER_START/STOP, ECM_START/STOP
+  - Three new scenarios: 8 Storm Front (intermediate), 9 ECM Corridor
+    (advanced), 10 Combined Arms (expert)
+  - Radar scope renders clutter speckle and jamming bearing strobes in
+    authentic P14 monochrome; degraded contacts flicker scan-to-scan
+  - 47 new tests (weather, ECM, environment events; 497 total)
 - **Project Packaging & CI** (2026-06-12)
   - `pyproject.toml` with runtime deps and a dev dependency group, plus
     `uv.lock` — the documented `uv run ...` workflow now actually works

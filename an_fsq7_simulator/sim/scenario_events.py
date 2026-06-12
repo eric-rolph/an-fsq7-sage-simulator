@@ -32,6 +32,10 @@ class EventType(Enum):
     INTERCEPTOR_READY = "interceptor_ready"  # Interceptor becomes available
     REMOVE_TRACK = "remove_track"          # Track leaves scope or is destroyed
     WAVE_SPAWN = "wave_spawn"              # Spawn multiple tracks as wave
+    WEATHER_START = "weather_start"        # Weather cell forms (rain clutter)
+    WEATHER_STOP = "weather_stop"          # Weather cell dissipates
+    ECM_START = "ecm_start"                # Jammer begins radiating
+    ECM_STOP = "ecm_stop"                  # Jammer goes off the air
 
 
 @dataclass
@@ -197,6 +201,98 @@ def create_wave_spawn_event(
         data={
             "wave_name": wave_name,
             "tracks": tracks,
+            "message": message
+        }
+    )
+
+
+def create_weather_start_event(
+    trigger_time: float,
+    cell_id: str,
+    x: float,
+    y: float,
+    radius: float,
+    intensity: float,
+    drift_vx: float = 0.0,
+    drift_vy: float = 0.0,
+    kind: str = "rain",
+    message: Optional[str] = None
+) -> ScenarioEvent:
+    """Create a weather cell formation event (normalized coordinates)"""
+    return ScenarioEvent(
+        event_type=EventType.WEATHER_START,
+        trigger_time=trigger_time,
+        data={
+            "cell_id": cell_id,
+            "x": x,
+            "y": y,
+            "radius": radius,
+            "intensity": intensity,
+            "drift_vx": drift_vx,
+            "drift_vy": drift_vy,
+            "kind": kind,
+            "message": message
+        }
+    )
+
+
+def create_weather_stop_event(
+    trigger_time: float,
+    cell_id: str,
+    message: Optional[str] = None
+) -> ScenarioEvent:
+    """Create a weather cell dissipation event"""
+    return ScenarioEvent(
+        event_type=EventType.WEATHER_STOP,
+        trigger_time=trigger_time,
+        data={
+            "cell_id": cell_id,
+            "message": message
+        }
+    )
+
+
+def create_ecm_start_event(
+    trigger_time: float,
+    jammer_id: str,
+    x: float = 0.5,
+    y: float = 0.5,
+    radius: float = 0.25,
+    strength: float = 0.8,
+    source_track_id: Optional[str] = None,
+    message: Optional[str] = None
+) -> ScenarioEvent:
+    """Create an ECM jamming start event.
+
+    If source_track_id is given, the jammer rides that track and dies
+    with it; x/y are then only the initial position.
+    """
+    return ScenarioEvent(
+        event_type=EventType.ECM_START,
+        trigger_time=trigger_time,
+        data={
+            "jammer_id": jammer_id,
+            "x": x,
+            "y": y,
+            "radius": radius,
+            "strength": strength,
+            "source_track_id": source_track_id,
+            "message": message
+        }
+    )
+
+
+def create_ecm_stop_event(
+    trigger_time: float,
+    jammer_id: str,
+    message: Optional[str] = None
+) -> ScenarioEvent:
+    """Create an ECM jamming stop event"""
+    return ScenarioEvent(
+        event_type=EventType.ECM_STOP,
+        trigger_time=trigger_time,
+        data={
+            "jammer_id": jammer_id,
             "message": message
         }
     )
@@ -466,6 +562,192 @@ def get_scenario_7_events() -> List[ScenarioEvent]:
     ]
 
 
+def get_scenario_8_events() -> List[ScenarioEvent]:
+    """Scenario 8 - Storm Front: Weather clutter degrades the radar picture"""
+    return [
+        create_system_message_event(
+            5.0,
+            "WEATHER ADVISORY: Frontal system approaching from northwest",
+            category="WEATHER",
+            details="Expect rain clutter. Tracks inside heavy precipitation require manual classification."
+        ),
+        # Leading rain shower drifts southeast across the scope
+        create_weather_start_event(
+            10.0,
+            cell_id="WX-801",
+            x=0.25, y=0.25,
+            radius=0.16, intensity=0.55,
+            drift_vx=0.004, drift_vy=0.003,
+            kind="rain",
+            message="PRECIPITATION RETURNS bearing 315 - rain clutter on scope"
+        ),
+        # Severe storm core follows
+        create_weather_start_event(
+            25.0,
+            cell_id="WX-802",
+            x=0.15, y=0.40,
+            radius=0.20, intensity=0.85,
+            drift_vx=0.005, drift_vy=0.002,
+            kind="storm",
+            message="SEVERE STORM CELL on scope - returns inside cell unreliable"
+        ),
+        # Hostile uses the storm as cover
+        create_spawn_event(
+            35.0,
+            track_id="TGT-8005",
+            x=0.18, y=0.42,
+            heading=45, speed=510,
+            altitude=31000,
+            track_type="AIRCRAFT",
+            threat_level="HIGH",
+            message="INTERMITTENT CONTACT inside storm cell - classify manually"
+        ),
+        create_system_message_event(
+            50.0,
+            "REMINDER: Obscured tracks will not auto-correlate",
+            category="TUTORIAL",
+            details="Use light gun and judge speed/heading to classify contacts in clutter"
+        ),
+        # Leading shower dissipates late in the scenario
+        create_weather_stop_event(
+            80.0,
+            cell_id="WX-801",
+            message="Rain shower WX-801 dissipating - clutter clearing in northwest"
+        ),
+    ]
+
+
+def get_scenario_9_events() -> List[ScenarioEvent]:
+    """Scenario 9 - ECM Corridor: Standoff jammer screens a raid"""
+    return [
+        create_system_message_event(
+            5.0,
+            "RAID WARNING: Formation inbound from north under EW cover",
+            category="WARNING",
+            details="Expect jamming. Destroy the jammer carrier to restore the picture."
+        ),
+        # EW carrier (TGT-9001, defined in scenario) switches on its jammer
+        create_ecm_start_event(
+            12.0,
+            jammer_id="ECM-901",
+            radius=0.30, strength=0.85,
+            source_track_id="TGT-9001",
+            message="JAMMING STROBES bearing 000 - barrage noise, IFF unreadable"
+        ),
+        create_system_message_event(
+            30.0,
+            "TRACKS INSIDE JAM ZONE degraded to LOW confidence",
+            category="ECM",
+            details="Auto-correlation inoperative inside jamming. Priority: kill the jammer."
+        ),
+        # Second wave penetrates behind the jam screen
+        create_wave_spawn_event(
+            45.0,
+            "Wave 2",
+            [
+                {
+                    "track_id": "TGT-9005",
+                    "x": 0.35, "y": 0.10,
+                    "heading": 90, "speed": 480,
+                    "altitude": 38000,
+                    "track_type": "AIRCRAFT",
+                    "threat_level": "HIGH"
+                },
+                {
+                    "track_id": "TGT-9006",
+                    "x": 0.55, "y": 0.08,
+                    "heading": 100, "speed": 495,
+                    "altitude": 39000,
+                    "track_type": "AIRCRAFT",
+                    "threat_level": "HIGH"
+                },
+            ],
+            message="SECOND WAVE penetrating behind jam screen"
+        ),
+        create_system_message_event(
+            70.0,
+            "EW CARRIER still radiating - intercept TGT-9001 to clear jamming",
+            category="ECM"
+        ),
+    ]
+
+
+def get_scenario_10_events() -> List[ScenarioEvent]:
+    """Scenario 10 - Combined Arms: Storm front plus jamming plus multi-wave raid"""
+    return [
+        create_system_message_event(
+            5.0,
+            "MAXIMUM ALERT: Large raid exploiting weather and ECM",
+            category="WARNING",
+            details="Storm front and jamming will degrade the picture. Prioritize ruthlessly."
+        ),
+        create_weather_start_event(
+            8.0,
+            cell_id="WX-1001",
+            x=0.70, y=0.20,
+            radius=0.18, intensity=0.75,
+            drift_vx=-0.003, drift_vy=0.004,
+            kind="storm",
+            message="STORM CELL bearing 045 - heavy clutter"
+        ),
+        create_ecm_start_event(
+            20.0,
+            jammer_id="ECM-1001",
+            radius=0.26, strength=0.80,
+            source_track_id="TGT-10001",
+            message="JAMMING bearing 315 - EW carrier radiating"
+        ),
+        # Strike wave comes through the storm sector
+        create_wave_spawn_event(
+            35.0,
+            "Strike Wave",
+            [
+                {
+                    "track_id": "TGT-10005",
+                    "x": 0.72, "y": 0.15,
+                    "heading": 225, "speed": 520,
+                    "altitude": 35000,
+                    "track_type": "AIRCRAFT",
+                    "threat_level": "CRITICAL"
+                },
+                {
+                    "track_id": "TGT-10006",
+                    "x": 0.80, "y": 0.25,
+                    "heading": 235, "speed": 505,
+                    "altitude": 36000,
+                    "track_type": "AIRCRAFT",
+                    "threat_level": "HIGH"
+                },
+            ],
+            message="STRIKE WAVE emerging from storm sector"
+        ),
+        # Stationary barrage jammer joins from a standoff orbit
+        create_ecm_start_event(
+            55.0,
+            jammer_id="ECM-1002",
+            x=0.20, y=0.80,
+            radius=0.20, strength=0.65,
+            message="SECOND JAMMER bearing 225 - standoff barrage"
+        ),
+        # Standoff jammer expends and goes off the air
+        create_ecm_stop_event(
+            95.0,
+            jammer_id="ECM-1002",
+            message="Jamming bearing 225 has ceased"
+        ),
+        create_system_message_event(
+            100.0,
+            "Storm front weakening - picture improving",
+            category="WEATHER"
+        ),
+        create_weather_stop_event(
+            110.0,
+            cell_id="WX-1001",
+            message="Storm cell WX-1001 dissipated"
+        ),
+    ]
+
+
 # Mapping of scenario names to event lists
 SCENARIO_EVENTS = {
     "Demo 1 - Three Inbound": get_scenario_1_events(),
@@ -475,6 +757,9 @@ SCENARIO_EVENTS = {
     "Scenario 5 - Correlation Training": get_scenario_5_events(),
     "Scenario 6 - Equipment Degradation": get_scenario_6_events(),
     "Scenario 7 - Saturated Defense": get_scenario_7_events(),
+    "Scenario 8 - Storm Front": get_scenario_8_events(),
+    "Scenario 9 - ECM Corridor": get_scenario_9_events(),
+    "Scenario 10 - Combined Arms": get_scenario_10_events(),
 }
 
 

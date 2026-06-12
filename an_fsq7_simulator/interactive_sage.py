@@ -28,6 +28,8 @@ from . import state_model
 from .sim import models as sim_models
 from .sim import scenarios as sim_scenarios
 from .sim import scenario_events  # NEW: Dynamic scenario events
+from .sim import weather as sim_weather  # Weather clutter (advanced scenarios)
+from .sim import ecm as sim_ecm  # ECM jamming (advanced scenarios)
 
 # Import all our component modules
 from .components_v2 import (
@@ -75,6 +77,14 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     _event_timeline: Any = None  # Backend-only: Timeline of scenario events
     scenario_elapsed_time: float = 0.0  # Seconds since scenario start
     active_events_count: int = 0  # Number of currently active scenario events
+
+    # ===== ENVIRONMENT STATE (weather + ECM, advanced scenarios) =====
+    _weather: Any = None  # Backend-only: sim_weather.WeatherSystem
+    _ecm: Any = None  # Backend-only: sim_ecm.ECMEnvironment
+    _prejam_confidence: Dict[str, str] = {}  # Confidence to restore when jamming clears
+    weather_active: bool = False  # Any weather cell currently on the scope
+    ecm_active: bool = False  # Any jammer currently radiating
+    environment_json: str = '{"weather_cells": [], "jammers": []}'  # For JS renderer
     
     # ===== CPU STATE =====
     current_program: str = ""
@@ -223,7 +233,11 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 
                 # Increment world time (milliseconds)
                 self.world_time += int(1000 * self.speed_multiplier)
-                
+
+                # Apply weather drift and ECM effects (must precede correlation,
+                # which reads the jammed/weather_obscured flags)
+                self.apply_environment_effects(dt=dt)
+
                 # Process track correlation
                 self.process_track_correlation(dt=dt)
                 
@@ -490,6 +504,53 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                     interceptor.x += math.cos(heading_rad) * speed_factor
                     interceptor.y += math.sin(heading_rad) * speed_factor
     
+    def apply_environment_effects(self, dt: float = 1.0):
+        """
+        Advance weather/ECM and flag affected tracks (advanced scenarios).
+
+        Runs every tick before correlation:
+        - Weather cells drift; tracks inside heavy precipitation are
+          weather_obscured (auto-correlation fails, returns flicker).
+        - Carrier-borne jammers follow their source track and die with it;
+          tracks inside jamming are jammed (IFF denied, confidence drops
+          to low until the jamming clears).
+        """
+        if self._weather is None and self._ecm is None:
+            return
+
+        if self._weather is not None:
+            self._weather.tick(dt)
+            self._weather.apply_to_tracks(self.tracks)
+            self.weather_active = self._weather.is_active
+
+        if self._ecm is not None:
+            self._ecm.update_positions(self.tracks)
+            self._ecm.apply_to_tracks(self.tracks)
+            self.ecm_active = self._ecm.is_active
+
+            # Degrade confidence while jammed; restore when jamming clears.
+            # Manual classifications reflect operator judgment, not radar
+            # data quality, so they are never overwritten.
+            for track in self.tracks:
+                if track.jammed:
+                    if track.id not in self._prejam_confidence:
+                        self._prejam_confidence[track.id] = track.confidence_level
+                    if track.correlation_reason != "manual":
+                        track.confidence_level = "low"
+                elif track.id in self._prejam_confidence:
+                    restored = self._prejam_confidence.pop(track.id)
+                    if track.correlation_reason != "manual":
+                        track.confidence_level = restored
+
+        # Refresh serialized environment for the radar renderer (skip the
+        # state update when nothing changed, e.g. no active weather/ECM)
+        new_environment_json = json.dumps({
+            "weather_cells": self._weather.to_dicts() if self._weather else [],
+            "jammers": self._ecm.to_dicts() if self._ecm else [],
+        })
+        if new_environment_json != self.environment_json:
+            self.environment_json = new_environment_json
+
     def process_track_correlation(self, dt: float = 1.0):
         """
         Auto-correlation timer: uncorrelated → correlating → correlated.
@@ -529,9 +590,16 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 can_auto_classify = True
                 confidence = "high"
                 reason = "auto_iff"
-                
+
+                # Environmental degradation defeats auto-correlation:
+                if track.jammed:  # ECM denies IFF interrogation entirely
+                    can_auto_classify = False
+                    confidence = "low"
+                elif track.weather_obscured:  # Clutter masks the return
+                    can_auto_classify = False
+                    confidence = "medium"
                 # Anomalous characteristics requiring manual classification:
-                if track.speed > 600:  # Hypersonic (likely missile)
+                elif track.speed > 600:  # Hypersonic (likely missile)
                     can_auto_classify = False
                     confidence = "low"
                 elif track.altitude > 60000:  # Extreme altitude
@@ -762,7 +830,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                     time_detected=self.world_time / 1000.0
                 )
                 self.tracks.append(new_track)
-            
+
             if data.get("message"):
                 self.system_messages_log.append(
                     system_messages.SystemMessage(
@@ -771,7 +839,61 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                         message=data["message"]
                     )
                 )
-    
+
+        elif event.event_type == scenario_events.EventType.WEATHER_START:
+            # Weather cell forms on the scope
+            data = event.data
+            if self._weather is None:
+                self._weather = sim_weather.WeatherSystem()
+            self._weather.add_cell(sim_weather.WeatherCell(
+                cell_id=data["cell_id"],
+                x=data["x"],
+                y=data["y"],
+                radius=data["radius"],
+                intensity=data["intensity"],
+                drift_vx=data.get("drift_vx", 0.0),
+                drift_vy=data.get("drift_vy", 0.0),
+                kind=data.get("kind", "rain"),
+            ))
+            self.weather_active = True
+            if data.get("message"):
+                self.add_system_message(data["message"], category="WEATHER")
+
+        elif event.event_type == scenario_events.EventType.WEATHER_STOP:
+            # Weather cell dissipates
+            data = event.data
+            if self._weather is not None:
+                self._weather.remove_cell(data["cell_id"])
+                self.weather_active = self._weather.is_active
+            if data.get("message"):
+                self.add_system_message(data["message"], category="WEATHER")
+
+        elif event.event_type == scenario_events.EventType.ECM_START:
+            # Jammer begins radiating (fixed position or riding a carrier track)
+            data = event.data
+            if self._ecm is None:
+                self._ecm = sim_ecm.ECMEnvironment()
+            self._ecm.add_jammer(sim_ecm.Jammer(
+                jammer_id=data["jammer_id"],
+                x=data.get("x", 0.5),
+                y=data.get("y", 0.5),
+                radius=data.get("radius", 0.25),
+                strength=data.get("strength", 0.8),
+                source_track_id=data.get("source_track_id"),
+            ))
+            self.ecm_active = True
+            if data.get("message"):
+                self.add_system_message(data["message"], category="ECM")
+
+        elif event.event_type == scenario_events.EventType.ECM_STOP:
+            # Jammer goes off the air
+            data = event.data
+            if self._ecm is not None:
+                self._ecm.remove_jammer(data["jammer_id"])
+                self.ecm_active = self._ecm.is_active
+            if data.get("message"):
+                self.add_system_message(data["message"], category="ECM")
+
     def load_scenario(self, scenario_name: str):
         """Load a scenario and convert RadarTarget objects to Track objects"""
         if scenario_name not in sim_scenarios.SCENARIOS:
@@ -856,6 +978,14 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self._event_timeline.reset(self.world_time)
         self.scenario_elapsed_time = 0.0
         self.active_events_count = 0
+
+        # Reset environment (weather/ECM) for the new scenario
+        self._weather = sim_weather.WeatherSystem()
+        self._ecm = sim_ecm.ECMEnvironment()
+        self._prejam_confidence = {}
+        self.weather_active = False
+        self.ecm_active = False
+        self.environment_json = '{"weather_cells": [], "jammers": []}'
         
         # Log scenario load
         self.system_messages_log.append(
@@ -1853,6 +1983,9 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             "correlation_state": getattr(t, 'correlation_state', 'correlated'),
             "confidence_level": getattr(t, 'confidence_level', 'high'),
             "correlation_reason": getattr(t, 'correlation_reason', ''),
+            # Environmental degradation (weather/ECM)
+            "jammed": getattr(t, 'jammed', False),
+            "weather_obscured": getattr(t, 'weather_obscured', False),
             # Tabular display features (A/B/C/D) - Priority 8
             "feature_a": getattr(t, 'feature_a', ''),
             "feature_b": getattr(t, 'feature_b', ''),
@@ -1967,6 +2100,14 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         import html
         safe_json = html.escape(self._tracks_json_cached, quote=False)
         return f"<script>window.__SAGE_TRACKS__ = {safe_json};</script>"
+
+    @rx.var
+    def environment_script_tag(self) -> str:
+        """Return script tag with weather/ECM data - for rx.html injection"""
+        # SECURITY: Escape JSON for HTML context to prevent XSS
+        import html
+        safe_json = html.escape(self.environment_json, quote=False)
+        return f"<script>window.__SAGE_ENVIRONMENT__ = {safe_json};</script>"
     
     @rx.var
     def world_time_seconds(self) -> float:
@@ -2361,6 +2502,7 @@ def index() -> rx.Component:
         rx.html(tube_maintenance.TUBE_ANIMATIONS_CSS),
         # Inject track data as complete script tags via computed vars
         rx.html(InteractiveSageState.tracks_script_tag),
+        rx.html(InteractiveSageState.environment_script_tag),
         rx.html(InteractiveSageState.geo_script_tag),
         rx.html(InteractiveSageState.interceptors_script_tag),
         rx.html(InteractiveSageState.sector_grid_script_tag),  # 7x7 sector grid state

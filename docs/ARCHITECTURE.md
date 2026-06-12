@@ -42,6 +42,8 @@ dot-matrix renderer.
 | `modes.py` | `DisplayMode` and display-mode behavior |
 | `scenarios.py` | `Scenario` definitions, `get_scenario`/`list_scenarios`/`load_scenario` |
 | `scenario_events.py` | `EventType`, `ScenarioEvent`, `EventTimeline`, per-scenario timed event scripts |
+| `weather.py` | `WeatherCell`/`WeatherSystem` — drifting precipitation, clutter, track obscuration |
+| `ecm.py` | `Jammer`/`ECMEnvironment` — barrage jamming, carrier-borne ECM, confidence degradation |
 
 ### 4. Hardware Emulation
 

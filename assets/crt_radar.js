@@ -5,7 +5,7 @@
     function executeSAGEScripts() {
         // Data is already injected via script tags with window.__SAGE_* = {...}
         // No eval() needed - just verify data exists for diagnostics
-        var dataVars = ['__SAGE_TRACKS__', '__SAGE_INTERCEPTORS__', '__SAGE_GEO__', '__SAGE_SECTOR_GRID__', '__SAGE_NETWORK_STATIONS__', '__SAGE_SYSTEM_MESSAGES__'];
+        var dataVars = ['__SAGE_TRACKS__', '__SAGE_INTERCEPTORS__', '__SAGE_GEO__', '__SAGE_SECTOR_GRID__', '__SAGE_NETWORK_STATIONS__', '__SAGE_SYSTEM_MESSAGES__', '__SAGE_ENVIRONMENT__'];
         var found = 0;
         dataVars.forEach(function(varName) {
             if (window[varName] !== undefined) {
@@ -56,6 +56,11 @@ class CRTRadarScope {
         this.interceptors = [];
         this.overlays = new Set(['range_rings', 'coastlines']);
         this.geoData = null;
+        // Environment (weather clutter + ECM jamming, advanced scenarios)
+        this.environment = { weather_cells: [], jammers: [] };
+        // Per-refresh display degradation for jammed/obscured tracks
+        // Map<trackId, {visible, jx, jy}> - recomputed each computer refresh
+        this.trackDegradation = new Map();
         this.sweepAngle = 0;
         this.brightness = 0.75;
         this.centerX = this.width / 2;
@@ -187,6 +192,8 @@ class CRTRadarScope {
             
             // Write fresh data to persistence layer (computer refresh)
             this.addSweepToPersistence();
+            this.drawWeatherOnPersistence();
+            this.drawJammingOnPersistence();
             this.drawTracksOnPersistence();
             
             // Reset refresh timer
@@ -464,10 +471,19 @@ class CRTRadarScope {
         }
         
         this.tracks.forEach(track => {
+            // Degraded returns (jamming/weather) flicker out some scans
+            // and wander slightly - rolled per computer refresh
+            const degradation = this.trackDegradation.get(track.id);
+            if (degradation && !degradation.visible) {
+                return;
+            }
+            const jx = degradation ? degradation.jx : 0;
+            const jy = degradation ? degradation.jy : 0;
+
             // Tracks use normalized coordinates (0-1), convert to canvas pixels
-            const x = track.x * this.width;
-            const y = track.y * this.height;
-            
+            const x = (track.x + jx) * this.width;
+            const y = (track.y + jy) * this.height;
+
             // Monochrome P14 orange phosphor (all tracks same color)
             this.persistenceCtx.strokeStyle = this.phosphorSlow;
             this.persistenceCtx.fillStyle = this.phosphorSlow;
@@ -527,6 +543,103 @@ class CRTRadarScope {
         this.persistenceCtx.restore();
     }
     
+    drawWeatherOnPersistence() {
+        // Paint precipitation clutter speckle into the persistence layer.
+        // Each computer refresh rolls fresh speckle, which then decays like
+        // any other phosphor return - authentic rain clutter behavior.
+        // P14 monochrome: same orange phosphor, just dim and randomized.
+        const cells = this.environment && this.environment.weather_cells;
+        if (!cells || !Array.isArray(cells) || cells.length === 0) {
+            return;
+        }
+
+        cells.forEach(cell => {
+            const cx = cell.x * this.width;
+            const cy = cell.y * this.height;
+            const radiusPx = cell.radius * this.width;
+            const intensity = cell.intensity || 0.5;
+
+            // Speckle density scales with cell area and intensity
+            const areaPx = Math.PI * radiusPx * radiusPx;
+            const dotScale = cell.kind === 'storm' ? 0.0030 : 0.0018;
+            const dots = Math.min(500, Math.floor(areaPx * dotScale * intensity));
+
+            for (let i = 0; i < dots; i++) {
+                // Uniform random point inside the circle
+                const r = radiusPx * Math.sqrt(Math.random());
+                const theta = Math.random() * Math.PI * 2;
+                const x = cx + r * Math.cos(theta);
+                const y = cy + r * Math.sin(theta);
+
+                // Dimmer toward the cell edge, random per-dot brightness
+                const edgeFade = 1.0 - (r / radiusPx);
+                const alpha = (0.06 + Math.random() * 0.20) * intensity * (0.4 + 0.6 * edgeFade);
+                this.persistenceCtx.fillStyle = `rgba(255, 180, 100, ${alpha.toFixed(3)})`;
+                const size = Math.random() < 0.15 ? 2 : 1;
+                this.persistenceCtx.fillRect(x, y, size, size);
+            }
+        });
+    }
+
+    drawJammingOnPersistence() {
+        // Paint ECM bearing strobes into the persistence layer.
+        // Barrage noise saturates the receiver on the jammer's bearing:
+        // azimuth is known, range is denied, so the scope shows radial
+        // strobes from center toward the jammer. P14 monochrome.
+        const jammers = this.environment && this.environment.jammers;
+        if (!jammers || !Array.isArray(jammers) || jammers.length === 0) {
+            return;
+        }
+
+        const cx = this.width / 2;
+        const cy = this.height / 2;
+        const scopeRadius = Math.min(this.width, this.height) / 2;
+
+        jammers.forEach(jammer => {
+            const jx = jammer.x * this.width;
+            const jy = jammer.y * this.height;
+            const strength = jammer.strength || 0.5;
+
+            const bearing = Math.atan2(jy - cy, jx - cx);
+            const dist = Math.sqrt((jx - cx) * (jx - cx) + (jy - cy) * (jy - cy));
+            const radiusPx = jammer.radius * this.width;
+
+            // Wedge width: wider when the jammer is close or powerful;
+            // a jammer overhead (dist < radius) floods a wide arc
+            let halfAngle = dist > radiusPx
+                ? Math.asin(Math.min(1.0, radiusPx / dist)) * 0.8
+                : 1.2;
+            halfAngle = Math.max(0.12, Math.min(1.2, halfAngle));
+
+            // Radial noise strobes across the wedge
+            const strobes = 7 + Math.floor(strength * 10);
+            for (let i = 0; i < strobes; i++) {
+                const angle = bearing + (Math.random() * 2 - 1) * halfAngle;
+                const alpha = (0.10 + Math.random() * 0.30) * strength;
+                // Strobes run from near center out to the scope edge,
+                // broken into random dashes (receiver saturation noise)
+                this.persistenceCtx.strokeStyle = `rgba(255, 180, 100, ${alpha.toFixed(3)})`;
+                this.persistenceCtx.lineWidth = Math.random() < 0.2 ? 2 : 1;
+                this.persistenceCtx.setLineDash([
+                    2 + Math.random() * 10,
+                    3 + Math.random() * 14
+                ]);
+                this.persistenceCtx.beginPath();
+                const startR = 10 + Math.random() * 30;
+                this.persistenceCtx.moveTo(
+                    cx + Math.cos(angle) * startR,
+                    cy + Math.sin(angle) * startR
+                );
+                this.persistenceCtx.lineTo(
+                    cx + Math.cos(angle) * scopeRadius,
+                    cy + Math.sin(angle) * scopeRadius
+                );
+                this.persistenceCtx.stroke();
+            }
+            this.persistenceCtx.setLineDash([]);
+        });
+    }
+
     drawTracksBright() {
         // Draw bright track markers on top with history trails (doesn't persist)
         // P14 phosphor: bright orange present position, dimmer orange afterglow history
@@ -543,6 +656,15 @@ class CRTRadarScope {
         const hasTabularDisplay = typeof window.TabularTrackDisplay !== 'undefined';
         
         this.tracks.forEach(track => {
+            // Degraded returns (jamming/weather) drop out some scans entirely;
+            // their dim history trail remains, like a fading real contact
+            const degradation = this.trackDegradation.get(track.id);
+            if (degradation && !degradation.visible) {
+                return;
+            }
+            const jitterX = degradation ? degradation.jx : 0;
+            const jitterY = degradation ? degradation.jy : 0;
+
             // Draw history trail first (dim positions)
             const history = this.trackHistory.get(track.id);
             if (history && history.length > 0) {
@@ -566,10 +688,10 @@ class CRTRadarScope {
                 this.ctx.shadowBlur = 0;
             }
             
-            // Draw present position
-            const x = track.x * this.width;
-            const y = track.y * this.height;
-            
+            // Draw present position (with degradation jitter if jammed/obscured)
+            const x = (track.x + jitterX) * this.width;
+            const y = (track.y + jitterY) * this.height;
+
             // Monochrome P14 phosphor color
             const phosphorColor = this.phosphorFast;   // Bright orange for present position
             
@@ -723,6 +845,30 @@ class CRTRadarScope {
         }
         if (window.__SAGE_INTERCEPTORS__) {
             this.interceptors = window.__SAGE_INTERCEPTORS__;
+        }
+        if (window.__SAGE_ENVIRONMENT__) {
+            this.environment = window.__SAGE_ENVIRONMENT__;
+        }
+        // Roll per-refresh degradation for jammed/obscured tracks.
+        // Computed once per computer refresh (2.5s) so contacts flicker
+        // scan-to-scan like real degraded returns, not at 60fps.
+        this.trackDegradation = new Map();
+        if (Array.isArray(this.tracks)) {
+            this.tracks.forEach(track => {
+                if (track.jammed) {
+                    this.trackDegradation.set(track.id, {
+                        visible: Math.random() > 0.45,
+                        jx: (Math.random() - 0.5) * 0.014,
+                        jy: (Math.random() - 0.5) * 0.014
+                    });
+                } else if (track.weather_obscured) {
+                    this.trackDegradation.set(track.id, {
+                        visible: Math.random() > 0.25,
+                        jx: (Math.random() - 0.5) * 0.007,
+                        jy: (Math.random() - 0.5) * 0.007
+                    });
+                }
+            });
         }
         if (window.__SAGE_OVERLAYS__) {
             this.overlays = new Set(window.__SAGE_OVERLAYS__);

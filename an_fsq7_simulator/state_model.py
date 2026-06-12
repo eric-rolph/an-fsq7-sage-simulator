@@ -37,6 +37,10 @@ class Track:
     selected: bool = False  # Light gun selection state
     trail: List[tuple[float, float]] = field(default_factory=list)  # Position history for trail rendering
     t_minus: Optional[float] = None  # Time to impact (for missiles)
+
+    # Environmental degradation (advanced scenarios)
+    jammed: bool = False  # Inside active ECM jamming - returns unreliable, IFF unreadable
+    weather_obscured: bool = False  # Inside heavy precipitation - returns weakened by clutter
     
     # Correlation state (for system transparency and learning)
     correlation_state: str = "uncorrelated"  # "uncorrelated", "correlating", "correlated"

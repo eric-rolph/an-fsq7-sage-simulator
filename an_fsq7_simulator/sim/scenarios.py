@@ -462,6 +462,181 @@ SCENARIOS = {
             "Achieve intercept before targets reach 200-mile range"
         ]
     ),
+
+    "Scenario 8 - Storm Front": Scenario(
+        name="Scenario 8 - Storm Front",
+        description="A frontal system sweeps the sector; rain clutter obscures contacts and a hostile uses the storm as cover",
+        targets=[
+            # Friendly transport on an airway, will pass through the front
+            RadarTarget(
+                target_id="TGT-8001",
+                x=150, y=550,
+                heading=15,
+                speed=310,
+                altitude=18000,
+                target_type="FRIENDLY",
+                threat_level="LOW"
+            ),
+            # Friendly patrol orbiting on station
+            RadarTarget(
+                target_id="TGT-8002",
+                x=600, y=500,
+                heading=300,
+                speed=420,
+                altitude=28000,
+                target_type="FRIENDLY",
+                threat_level="LOW"
+            ),
+            # Unknown at the storm's leading edge - hard to classify in clutter
+            RadarTarget(
+                target_id="TGT-8003",
+                x=240, y=220,
+                heading=70,
+                speed=440,
+                altitude=26000,
+                target_type="UNKNOWN",
+                threat_level="MEDIUM"
+            ),
+            # Clear-air unknown for contrast (auto-correlates normally)
+            RadarTarget(
+                target_id="TGT-8004",
+                x=650, y=200,
+                heading=200,
+                speed=380,
+                altitude=22000,
+                target_type="UNKNOWN",
+                threat_level="MEDIUM"
+            ),
+        ],
+        learning_objectives=[
+            "Recognize rain clutter on the situation display",
+            "Understand why returns inside precipitation are unreliable",
+            "Practice manual classification when auto-correlation fails in clutter"
+        ],
+        success_criteria="Classify every track, including contacts obscured by the storm front",
+        difficulty="intermediate",
+        objectives=[
+            "Identify the storm cells as weather, not targets",
+            "Manually classify the contact hidden inside the storm",
+            "Keep tracking friendlies as they transit the front"
+        ]
+    ),
+
+    "Scenario 9 - ECM Corridor": Scenario(
+        name="Scenario 9 - ECM Corridor",
+        description="A raid approaches behind a standoff jammer; the picture inside the jam zone is unreliable until the EW carrier is killed",
+        targets=[
+            # EW carrier - the jammer rides this track (see scenario events)
+            RadarTarget(
+                target_id="TGT-9001",
+                x=400, y=80,
+                heading=90,
+                speed=400,
+                altitude=40000,
+                target_type="AIRCRAFT",
+                threat_level="HIGH"
+            ),
+            # Strike aircraft inside the future jam corridor
+            RadarTarget(
+                target_id="TGT-9002",
+                x=300, y=120,
+                heading=80,
+                speed=470,
+                altitude=34000,
+                target_type="AIRCRAFT",
+                threat_level="HIGH"
+            ),
+            RadarTarget(
+                target_id="TGT-9003",
+                x=500, y=130,
+                heading=100,
+                speed=465,
+                altitude=33000,
+                target_type="AIRCRAFT",
+                threat_level="HIGH"
+            ),
+            # Friendly interceptor patrol south of the corridor
+            RadarTarget(
+                target_id="TGT-9004",
+                x=400, y=600,
+                heading=0,
+                speed=450,
+                altitude=30000,
+                target_type="FRIENDLY",
+                threat_level="LOW"
+            ),
+        ],
+        learning_objectives=[
+            "Recognize jamming strobes on the situation display",
+            "Understand how ECM denies IFF and degrades track confidence",
+            "Learn to prioritize the jammer carrier to restore the picture"
+        ],
+        success_criteria="Destroy the EW carrier, then classify and intercept the strike aircraft",
+        difficulty="advanced",
+        objectives=[
+            "Locate the jamming source from the bearing strobes",
+            "Assign an interceptor to the EW carrier (TGT-9001)",
+            "Classify the strike aircraft once jamming clears"
+        ]
+    ),
+
+    "Scenario 10 - Combined Arms": Scenario(
+        name="Scenario 10 - Combined Arms",
+        description="A large raid exploits a storm front and layered jamming; the ultimate test of operating with a degraded picture",
+        targets=[
+            # EW carrier leading the raid from the northwest
+            RadarTarget(
+                target_id="TGT-10001",
+                x=150, y=150,
+                heading=60,
+                speed=410,
+                altitude=41000,
+                target_type="AIRCRAFT",
+                threat_level="HIGH"
+            ),
+            # Lead bombers
+            RadarTarget(
+                target_id="TGT-10002",
+                x=100, y=250,
+                heading=55,
+                speed=450,
+                altitude=36000,
+                target_type="AIRCRAFT",
+                threat_level="CRITICAL"
+            ),
+            RadarTarget(
+                target_id="TGT-10003",
+                x=200, y=100,
+                heading=65,
+                speed=445,
+                altitude=37000,
+                target_type="AIRCRAFT",
+                threat_level="CRITICAL"
+            ),
+            # Unknown loitering near the future storm sector
+            RadarTarget(
+                target_id="TGT-10004",
+                x=620, y=180,
+                heading=180,
+                speed=360,
+                altitude=24000,
+                target_type="UNKNOWN",
+                threat_level="MEDIUM"
+            ),
+        ],
+        learning_objectives=[
+            "Operate with weather clutter and jamming degrading the picture simultaneously",
+            "Prioritize interceptors between the jammer carrier and bombers",
+            "Maintain situational awareness when auto-correlation is unreliable"
+        ],
+        success_criteria="Stop both CRITICAL bombers despite weather and ECM degradation",
+        difficulty="expert",
+        objectives=[
+            "Silence the lead jammer by killing TGT-10001",
+            "Intercept both CRITICAL bombers",
+            "Manually classify contacts emerging from the storm sector"
+        ]
+    ),
 }
 
 

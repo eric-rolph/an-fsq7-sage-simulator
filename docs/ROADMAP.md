@@ -38,24 +38,25 @@
 **Priority:** HIGH for educational value
 **Effort:** Medium (3-4 days)
 **Value:** High
+**Status:** ✅ Core implemented (2026-06-12) — weather + ECM + 3 scenarios
 
 **Features:**
-- **Weather Effects:** Rain clutter, storms affecting radar
-- **ECM/Jamming:** Electronic countermeasures reducing track quality
-- **Multiple Raid Sizes:** Small/Medium/Large bomber formations
-- **Time Pressure:** Limited time to classify tracks before engagement
-- **Scoring Bonuses:** Early detection, efficient fuel use, minimal alerts
+- **Weather Effects:** Rain clutter, storms affecting radar — ✅ `sim/weather.py`
+- **ECM/Jamming:** Electronic countermeasures reducing track quality — ✅ `sim/ecm.py`
+- **Multiple Raid Sizes:** Small/Medium/Large bomber formations — ✅ via wave events
+- **Time Pressure:** Limited time to classify tracks before engagement — ⏳ not yet
+- **Scoring Bonuses:** Early detection, efficient fuel use, minimal alerts — ⏳ not yet
 
-**Files to Create:**
-- `an_fsq7_simulator/sim/weather.py` (NEW)
-- `an_fsq7_simulator/sim/ecm.py` (NEW)
-- Update `sim/scenario_events.py` with new event types
+**Files Created:**
+- `an_fsq7_simulator/sim/weather.py` (drifting cells, clutter, obscuration)
+- `an_fsq7_simulator/sim/ecm.py` (jammers, carrier-borne ECM, confidence degradation)
+- `sim/scenario_events.py`: WEATHER_START/STOP, ECM_START/STOP event types
 
 **Success Criteria:**
-- [ ] 3 new scenarios with weather effects
-- [ ] ECM reduces track confidence levels
+- [x] 3 new scenarios (8 Storm Front, 9 ECM Corridor, 10 Combined Arms)
+- [x] ECM reduces track confidence levels (low while jammed, restored after)
 - [ ] Detailed scoring breakdown in debrief
-- [ ] Visual weather indicators on radar
+- [x] Visual weather indicators on radar (clutter speckle + jam bearing strobes, P14 monochrome)
 
 ---
 
