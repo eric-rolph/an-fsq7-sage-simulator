@@ -1866,8 +1866,6 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     
     def get_geo_json(self) -> str:
         """Serialize geographic data"""
-        from .components_v2 import geographic_overlays
-        
         # Build coastlines data
         coastlines = []
         for coastline in [geographic_overlays.EAST_COAST_OUTLINE, 
