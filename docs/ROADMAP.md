@@ -38,14 +38,14 @@
 **Priority:** HIGH for educational value
 **Effort:** Medium (3-4 days)
 **Value:** High
-**Status:** ✅ Core implemented (2026-06-12) — weather + ECM + 3 scenarios
+**Status:** ✅ Implemented (2026-06-12) — weather + ECM + 3 scenarios + scoring + time pressure
 
 **Features:**
 - **Weather Effects:** Rain clutter, storms affecting radar — ✅ `sim/weather.py`
 - **ECM/Jamming:** Electronic countermeasures reducing track quality — ✅ `sim/ecm.py`
 - **Multiple Raid Sizes:** Small/Medium/Large bomber formations — ✅ via wave events
-- **Time Pressure:** Limited time to classify tracks before engagement — ⏳ not yet
-- **Scoring Bonuses:** Early detection, efficient fuel use, minimal alerts — ⏳ not yet
+- **Time Pressure:** Limited time to classify tracks before engagement — ✅ scenario time limits (7/9/10), countdown, auto-debrief at expiry
+- **Scoring Bonuses:** Adversity bonus for classifying under ECM/weather — ✅ (+3 each, capped +15); fuel/alert bonuses ⏳ not yet
 
 **Files Created:**
 - `an_fsq7_simulator/sim/weather.py` (drifting cells, clutter, obscuration)
@@ -55,7 +55,7 @@
 **Success Criteria:**
 - [x] 3 new scenarios (8 Storm Front, 9 ECM Corridor, 10 Combined Arms)
 - [x] ECM reduces track confidence levels (low while jammed, restored after)
-- [ ] Detailed scoring breakdown in debrief
+- [x] Detailed scoring breakdown in debrief (weighted components, ground-truth classification accuracy, adversity bonus, time status)
 - [x] Visual weather indicators on radar (clutter speckle + jam bearing strobes, P14 monochrome)
 
 ---

@@ -249,18 +249,50 @@ class ScenarioMetrics:
     
     # Learning moments (mistakes/warnings)
     learning_moments: List[Dict[str, str]] = field(default_factory=list)
-    
+
+    # Environmental adversity (classifications made while jammed/obscured)
+    adversity_classifications: int = 0
+    adversity_bonus: float = 0.0  # Computed by calculate_overall_score
+
+    # Time pressure
+    time_limit_seconds: int = 0  # 0 = no limit
+    time_expired: bool = False
+
+    # Component scores (0-100 each, computed by calculate_overall_score)
+    detection_score: float = 0.0
+    classification_score: float = 0.0
+    intercept_score: float = 0.0
+
     # Overall score (0-100)
     overall_score: float = 0.0
-    
+
+    # Bonus per classification made under ECM/weather, and its cap
+    ADVERSITY_BONUS_PER_CLASSIFICATION = 3.0
+    ADVERSITY_BONUS_CAP = 15.0
+
     def calculate_overall_score(self) -> float:
-        """Calculate overall performance score"""
-        detection_score = (self.tracks_detected / self.tracks_total * 100) if self.tracks_total > 0 else 0
-        classification_score = (self.correct_classifications / self.total_classifications * 100) if self.total_classifications > 0 else 0
-        intercept_score = (self.successful_intercepts / self.attempted_intercepts * 100) if self.attempted_intercepts > 0 else 0
-        
+        """Calculate overall performance score.
+
+        Weighted components (30% detection, 40% classification, 30%
+        intercepts) plus a capped bonus for classifications the operator
+        made while the track was jammed or weather-obscured — working a
+        degraded picture is harder and scores accordingly.
+        """
+        self.detection_score = (self.tracks_detected / self.tracks_total * 100) if self.tracks_total > 0 else 0
+        self.classification_score = (self.correct_classifications / self.total_classifications * 100) if self.total_classifications > 0 else 0
+        self.intercept_score = (self.successful_intercepts / self.attempted_intercepts * 100) if self.attempted_intercepts > 0 else 0
+
         # Weighted average: 30% detection, 40% classification, 30% intercepts
-        self.overall_score = (detection_score * 0.3 + classification_score * 0.4 + intercept_score * 0.3)
+        weighted = (self.detection_score * 0.3
+                    + self.classification_score * 0.4
+                    + self.intercept_score * 0.3)
+
+        self.adversity_bonus = min(
+            self.ADVERSITY_BONUS_CAP,
+            self.adversity_classifications * self.ADVERSITY_BONUS_PER_CLASSIFICATION,
+        )
+
+        self.overall_score = min(100.0, weighted + self.adversity_bonus)
         return self.overall_score
     
     def add_learning_moment(self, severity: str, title: str, description: str, tip: str):
@@ -286,8 +318,33 @@ class ScenarioMetrics:
             "completed_objectives": self.completed_objectives,
             "success_criteria": self.success_criteria,
             "learning_moments": self.learning_moments,
+            "adversity_classifications": self.adversity_classifications,
+            "adversity_bonus": self.adversity_bonus,
+            "time_limit_seconds": self.time_limit_seconds,
+            "time_expired": self.time_expired,
+            "detection_score": self.detection_score,
+            "classification_score": self.classification_score,
+            "intercept_score": self.intercept_score,
             "overall_score": self.overall_score
         }
+
+
+def expected_classification(initial_type: str, threat_level: str) -> str:
+    """Ground-truth classification for scoring, from a track's initial state.
+
+    Returns the track_type the operator should end up assigning, or ""
+    when the scenario defines no single right answer (any classification
+    is accepted):
+    - friendly/hostile/missile keep their identity
+    - an aircraft at HIGH/CRITICAL threat is de-facto hostile
+    - anything else (low-threat aircraft, unknowns) is judgment-call
+    """
+    initial_type = (initial_type or "").lower()
+    if initial_type in ("friendly", "hostile", "missile"):
+        return initial_type
+    if initial_type == "aircraft" and threat_level in ("HIGH", "CRITICAL"):
+        return "hostile"
+    return ""
 
 
 # ==========================================

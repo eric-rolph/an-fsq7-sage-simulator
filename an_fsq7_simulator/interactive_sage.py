@@ -85,6 +85,13 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     weather_active: bool = False  # Any weather cell currently on the scope
     ecm_active: bool = False  # Any jammer currently radiating
     environment_json: str = '{"weather_cells": [], "jammers": []}'  # For JS renderer
+
+    # ===== SCORING / TIME PRESSURE STATE =====
+    _true_track_types: Dict[str, str] = {}  # Ground truth for classification scoring ("" = any accepted)
+    _scenario_total_tracks: int = 0  # All tracks that ever appeared this scenario
+    _adversity_classifications: int = 0  # Manual classifications made while jammed/obscured
+    _time_warning_sent: bool = False  # 30-second warning issued
+    scenario_time_limit: int = 0  # Seconds; 0 = no limit
     
     # ===== CPU STATE =====
     current_program: str = ""
@@ -150,6 +157,27 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     scenario_complete: bool = False
     scenario_start_time: float = 0.0
     scenario_metrics: Dict[str, Any] = {}
+
+    # Flat, typed debrief fields for UI binding (set by complete_scenario).
+    # The panel binds these directly instead of digging into the dict above.
+    debrief_score: int = 0
+    debrief_grade: str = "F"
+    debrief_grade_text: str = "UNSATISFACTORY"
+    debrief_detection_pct: int = 0
+    debrief_detection_label: str = ""
+    debrief_detection_points: str = ""
+    debrief_classification_pct: int = 0
+    debrief_classification_label: str = ""
+    debrief_classification_points: str = ""
+    debrief_intercept_pct: int = 0
+    debrief_intercept_label: str = ""
+    debrief_intercept_points: str = ""
+    debrief_duration_label: str = ""
+    debrief_adversity_label: str = ""  # Empty = row hidden
+    debrief_time_label: str = ""  # Empty = row hidden
+    debrief_objectives: List[str] = []
+    debrief_success_criteria: str = ""
+    debrief_learning_moments: List[Dict[str, str]] = []
     
     # ===== SOUND EFFECTS STATE (Priority 5) =====
     ambient_volume: float = 0.3
@@ -250,6 +278,22 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 
                 # Process scenario events (Dynamic scenario system)
                 self.process_scenario_events()
+
+                # Time pressure: warn at 30s remaining, debrief at expiry
+                if self.scenario_time_limit > 0 and not self.scenario_complete:
+                    remaining = self.scenario_time_limit - self.scenario_elapsed_time
+                    if remaining <= 30 and not self._time_warning_sent:
+                        self._time_warning_sent = True
+                        self.add_system_message(
+                            "30 SECONDS REMAINING in engagement window",
+                            category="WARNING",
+                        )
+                    if remaining <= 0:
+                        self.add_system_message(
+                            "TIME EXPIRED - Engagement window closed",
+                            category="WARNING",
+                        )
+                        self.complete_scenario(time_expired=True)
     
     async def tick_loop(self):
         """Legacy main simulation loop - replaced by simulation_tick_loop"""
@@ -705,7 +749,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 time_detected=self.world_time / 1000.0
             )
             self.tracks.append(new_track)
-            
+            self._true_track_types[new_track.id] = state_model.expected_classification(
+                data["track_type"], data["threat_level"])
+            self._scenario_total_tracks += 1
+
             # System message if provided
             if data.get("message"):
                 self.system_messages_log.append(
@@ -830,6 +877,9 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                     time_detected=self.world_time / 1000.0
                 )
                 self.tracks.append(new_track)
+                self._true_track_types[new_track.id] = state_model.expected_classification(
+                    track_data["track_type"], track_data["threat_level"])
+                self._scenario_total_tracks += 1
 
             if data.get("message"):
                 self.system_messages_log.append(
@@ -986,6 +1036,18 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self.weather_active = False
         self.ecm_active = False
         self.environment_json = '{"weather_cells": [], "jammers": []}'
+
+        # Reset scoring state: ground truth from initial track types,
+        # plus counters fed by spawn events and classification handlers
+        self._true_track_types = {
+            rt.target_id: state_model.expected_classification(rt.target_type, rt.threat_level)
+            for rt in scenario.targets
+        }
+        self._scenario_total_tracks = len(scenario.targets)
+        self._adversity_classifications = 0
+        self._time_warning_sent = False
+        self.scenario_time_limit = getattr(scenario, "time_limit_seconds", 0)
+        self.scenario_complete = False
         
         # Log scenario load
         self.system_messages_log.append(
@@ -1254,8 +1316,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self.system_messages_log.append(
             system_messages.SystemMessage(
                 timestamp=datetime.now().strftime("%H:%M:%S"),
-                level="info",
-                category="intercept",
+                category="ACTION",
                 message=f"INTERCEPT LAUNCHED: Target {target.id}",
                 details=f"Interceptor dispatched toward {target.track_type} at {target.altitude} ft"
             )
@@ -1273,6 +1334,8 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         
         track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
         if track:
+            if track.jammed or track.weather_obscured:
+                self._adversity_classifications += 1
             track.track_type = "hostile"
             track.correlation_state = "correlated"
             track.confidence_level = "high"
@@ -1283,8 +1346,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             self.system_messages_log.append(
                 system_messages.SystemMessage(
                     timestamp=datetime.now().strftime("%H:%M:%S"),
-                    level="warning",
-                    category="classification",
+                    category="WARNING",
                     message=f"HOSTILE CLASSIFIED: {track.id}",
                     details=f"Manual classification by operator"
                 )
@@ -1300,6 +1362,8 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         
         track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
         if track:
+            if track.jammed or track.weather_obscured:
+                self._adversity_classifications += 1
             track.track_type = "friendly"
             track.correlation_state = "correlated"
             track.confidence_level = "high"
@@ -1309,8 +1373,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             self.system_messages_log.append(
                 system_messages.SystemMessage(
                     timestamp=datetime.now().strftime("%H:%M:%S"),
-                    level="info",
-                    category="classification",
+                    category="SUCCESS",
                     message=f"FRIENDLY CLASSIFIED: {track.id}",
                     details=f"Manual classification by operator"
                 )
@@ -1326,6 +1389,8 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         
         track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
         if track:
+            if track.jammed or track.weather_obscured:
+                self._adversity_classifications += 1
             track.track_type = "unknown"
             track.correlation_state = "correlated"
             track.confidence_level = "medium"
@@ -1335,8 +1400,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             self.system_messages_log.append(
                 system_messages.SystemMessage(
                     timestamp=datetime.now().strftime("%H:%M:%S"),
-                    level="info",
-                    category="classification",
+                    category="INFO",
                     message=f"UNKNOWN CLASSIFIED: {track.id}",
                     details=f"Manual classification by operator"
                 )
@@ -1360,8 +1424,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self.system_messages_log.append(
             system_messages.SystemMessage(
                 timestamp=datetime.now().strftime("%H:%M:%S"),
-                level="info",
-                category="classification",
+                category="INFO",
                 message=f"TRACK IGNORED: {self.classifying_track_id}",
                 details=f"Track removed from scope by operator"
             )
@@ -1519,44 +1582,68 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self.load_scenario(next_scenario_name)
         self.start_simulation()
     
-    def complete_scenario(self):
-        """Complete current scenario and show debrief"""
-        # Create metrics from current state
+    def end_scenario(self):
+        """Operator ended the scenario (UI button) - score and debrief"""
+        self.complete_scenario()
+
+    def complete_scenario(self, time_expired: bool = False):
+        """Complete current scenario, score it against ground truth, show debrief"""
         from .state_model import ScenarioMetrics
-        
+
         metrics = ScenarioMetrics()
-        metrics.scenario_duration = time.time() - self.scenario_start_time
-        
-        # Track metrics
-        metrics.tracks_detected = len([t for t in self.tracks])
-        metrics.tracks_total = len(self.tracks)  # TODO: Track this from scenario initial state
-        
-        # Classification metrics
-        metrics.total_classifications = len([t for t in self.tracks if t.correlation_state == "correlated"])
-        # Assume correct if correlated (real version would check against ground truth)
-        metrics.correct_classifications = metrics.total_classifications
-        
+        metrics.scenario_duration = self.scenario_elapsed_time
+        metrics.time_limit_seconds = self.scenario_time_limit
+        metrics.time_expired = time_expired
+
+        # Detection: tracks still on scope vs everything that ever appeared
+        # (spawn/wave events incremented the total during the scenario)
+        metrics.tracks_total = max(self._scenario_total_tracks, len(self.tracks))
+        metrics.tracks_detected = len(self.tracks)
+
+        # Classification: score correlated tracks against ground truth
+        # captured at load/spawn time ("" = scenario accepts any judgment)
+        misclassified = []
+        for track in self.tracks:
+            if track.correlation_state != "correlated":
+                continue
+            metrics.total_classifications += 1
+            truth = self._true_track_types.get(track.id, "")
+            if truth == "" or track.track_type == truth:
+                metrics.correct_classifications += 1
+            else:
+                misclassified.append(f"{track.id} (called {track.track_type}, was {truth})")
+
         # Intercept metrics
         metrics.attempted_intercepts = len([i for i in self.interceptors if i.status != "READY"])
         metrics.successful_intercepts = len([i for i in self.interceptors if i.status == "ENGAGING"])
-        
+
+        # Adversity: classifications the operator made while the track was
+        # jammed or weather-obscured (counted by the classify handlers)
+        metrics.adversity_classifications = self._adversity_classifications
+
         # Get objectives from scenario
         scenario = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
         if scenario:
             metrics.objectives = scenario.objectives
             metrics.success_criteria = scenario.success_criteria
-            # Mark all objectives as complete for now (would check actual conditions in real version)
             metrics.completed_objectives = [True] * len(scenario.objectives)
-        
-        # Add learning moments (examples)
-        if metrics.correct_classifications < metrics.tracks_total:
+
+        # Learning moments
+        unclassified = metrics.tracks_total - metrics.total_classifications
+        if unclassified > 0:
             metrics.add_learning_moment(
                 "warning",
                 "Incomplete Classification",
-                f"Only {metrics.correct_classifications}/{metrics.tracks_total} tracks were classified",
+                f"{unclassified} of {metrics.tracks_total} tracks were never classified",
                 "Use light gun to manually classify uncorrelated tracks"
             )
-        
+        if misclassified:
+            metrics.add_learning_moment(
+                "error",
+                "Misclassified Tracks",
+                "; ".join(misclassified[:4]),
+                "Judge speed, altitude and heading before classifying - hostiles fly fast and high toward the sector"
+            )
         if metrics.attempted_intercepts == 0 and metrics.tracks_total > 0:
             metrics.add_learning_moment(
                 "error",
@@ -1564,14 +1651,73 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 "No interceptors were scrambled to engage threats",
                 "Select hostile tracks and click 'ASSIGN TO TARGET' to scramble interceptors"
             )
-        
-        # Calculate overall score
+        if time_expired:
+            metrics.add_learning_moment(
+                "error",
+                "Engagement Window Expired",
+                f"The {metrics.time_limit_seconds}s time limit ran out before you ended the scenario",
+                "Classify and assign interceptors early - threats do not wait"
+            )
+
         metrics.calculate_overall_score()
-        
-        # Set state
+
         self.scenario_metrics = metrics.to_dict()
+        self._populate_debrief_vars(metrics)
         self.scenario_complete = True
         self.stop_simulation()
+
+    def _populate_debrief_vars(self, metrics):
+        """Flatten ScenarioMetrics into typed vars the debrief panel binds to"""
+        score = round(metrics.overall_score)
+        self.debrief_score = score
+        if score >= 90:
+            self.debrief_grade, self.debrief_grade_text = "A", "EXCELLENT"
+        elif score >= 80:
+            self.debrief_grade, self.debrief_grade_text = "B", "GOOD"
+        elif score >= 70:
+            self.debrief_grade, self.debrief_grade_text = "C", "SATISFACTORY"
+        elif score >= 60:
+            self.debrief_grade, self.debrief_grade_text = "D", "NEEDS IMPROVEMENT"
+        else:
+            self.debrief_grade, self.debrief_grade_text = "F", "UNSATISFACTORY"
+
+        self.debrief_detection_pct = round(metrics.detection_score)
+        self.debrief_detection_label = f"{metrics.tracks_detected}/{metrics.tracks_total} tracks"
+        self.debrief_detection_points = f"{metrics.detection_score * 0.3:.1f}/30"
+
+        self.debrief_classification_pct = round(metrics.classification_score)
+        self.debrief_classification_label = (
+            f"{metrics.correct_classifications}/{metrics.total_classifications} correct"
+        )
+        self.debrief_classification_points = f"{metrics.classification_score * 0.4:.1f}/40"
+
+        self.debrief_intercept_pct = round(metrics.intercept_score)
+        self.debrief_intercept_label = (
+            f"{metrics.successful_intercepts}/{metrics.attempted_intercepts} successful"
+        )
+        self.debrief_intercept_points = f"{metrics.intercept_score * 0.3:.1f}/30"
+
+        self.debrief_duration_label = f"{metrics.scenario_duration:.0f} seconds"
+
+        if metrics.adversity_classifications > 0:
+            self.debrief_adversity_label = (
+                f"{metrics.adversity_classifications} classified under ECM/weather: "
+                f"+{metrics.adversity_bonus:.0f} bonus"
+            )
+        else:
+            self.debrief_adversity_label = ""
+
+        if metrics.time_limit_seconds > 0:
+            status = "EXPIRED" if metrics.time_expired else "met"
+            self.debrief_time_label = (
+                f"Time limit {metrics.time_limit_seconds}s - {status}"
+            )
+        else:
+            self.debrief_time_label = ""
+
+        self.debrief_objectives = list(metrics.objectives)
+        self.debrief_success_criteria = metrics.success_criteria
+        self.debrief_learning_moments = list(metrics.learning_moments)
     
     # ========================
     # SOUND EFFECTS HANDLERS (Priority 5)
@@ -2113,6 +2259,13 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     def world_time_seconds(self) -> float:
         """Convert world_time from milliseconds to seconds for UI display"""
         return self.world_time / 1000.0
+
+    @rx.var
+    def scenario_time_remaining(self) -> int:
+        """Seconds left in the engagement window (0 when no limit or expired)"""
+        if self.scenario_time_limit <= 0:
+            return 0
+        return max(0, int(self.scenario_time_limit - self.scenario_elapsed_time))
     
     @rx.var(cache=True)
     def _geo_json_cached(self) -> str:
@@ -2411,7 +2564,10 @@ def index() -> rx.Component:
                         InteractiveSageState.world_time,
                         InteractiveSageState.pause_simulation,
                         InteractiveSageState.resume_simulation,
-                        InteractiveSageState.set_speed_multiplier
+                        InteractiveSageState.set_speed_multiplier,
+                        time_limit=InteractiveSageState.scenario_time_limit,
+                        time_remaining=InteractiveSageState.scenario_time_remaining,
+                        on_end_scenario=InteractiveSageState.end_scenario,
                     ),
                     # Unified Operator Workflow Panel (Requirement #1)
                     # Replaces separate light gun and interceptor panels

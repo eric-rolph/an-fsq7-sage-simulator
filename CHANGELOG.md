@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Mission Debrief Scoring & Time Pressure** (2026-06-12)
+  - Debrief panel now shows real data (was hardcoded placeholders) and
+    is reachable: END SCENARIO button in simulation controls, plus
+    automatic trigger when a timed scenario's engagement window expires
+  - Detailed score breakdown: weighted detection/classification/
+    intercept components, classification accuracy scored against ground
+    truth captured at load/spawn time, adversity bonus (+3 per track
+    classified while jammed/weather-obscured, capped at +15)
+  - Scenario time limits (Scenario 7: 150s, 9: 240s, 10: 210s) with
+    on-scope countdown, 30-second warning, and expiry learning moment
+  - Misclassification learning moments name the tracks you got wrong
+
+### Fixed
+- Manual classification handlers crashed at runtime: five
+  SystemMessage calls passed a nonexistent `level` argument (classify
+  hostile/friendly/unknown, ignore track, launch intercept)
+
+### Added (earlier)
 - **Advanced Scenario Features: Weather & ECM** (2026-06-12)
   - `sim/weather.py`: drifting precipitation cells produce rain clutter;
     tracks inside heavy cells are obscured and require manual classification

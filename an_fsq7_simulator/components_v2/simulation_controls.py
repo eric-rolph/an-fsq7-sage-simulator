@@ -13,11 +13,14 @@ def simulation_control_panel(
     world_time: int,
     on_pause,
     on_resume,
-    on_set_speed
+    on_set_speed,
+    time_limit: int = 0,
+    time_remaining: int = 0,
+    on_end_scenario=None
 ) -> rx.Component:
     """
     Control panel for simulation pause/resume and speed adjustment.
-    
+
     Args:
         is_paused: Whether simulation is currently paused
         speed_multiplier: Current speed multiplier (0.5x, 1x, 2x, 5x)
@@ -25,6 +28,9 @@ def simulation_control_panel(
         on_pause: Callback to pause simulation
         on_resume: Callback to resume simulation
         on_set_speed: Callback to set speed multiplier
+        time_limit: Scenario time limit in seconds (0 = no limit)
+        time_remaining: Seconds left in the engagement window
+        on_end_scenario: Callback to end the scenario and open the debrief
     """
     
     # Calculate world time in seconds for display
@@ -74,6 +80,26 @@ def simulation_control_panel(
                 spacing="4",
                 width="100%",
                 justify="between"
+            ),
+
+            # Engagement window countdown (only for time-limited scenarios)
+            rx.cond(
+                time_limit > 0,
+                rx.hstack(
+                    rx.text("WINDOW:", font_size="12px", color="#88ff88"),
+                    rx.text(
+                        f"{time_remaining}s",
+                        font_size="16px",
+                        # Phosphor-style urgency: dims toward amber under 30s
+                        color=rx.cond(time_remaining > 30, "#00ff00", "#ffaa00"),
+                        font_weight="bold",
+                        aria_live="polite",
+                    ),
+                    rx.text("remaining", font_size="12px", color="#88ff88"),
+                    spacing="2",
+                    width="100%",
+                ),
+                rx.fragment(),
             ),
             
             # Pause/Resume button
@@ -222,7 +248,24 @@ def simulation_control_panel(
                 width="100%",
                 align="start"
             ),
-            
+
+            # End scenario -> opens the mission debrief with scoring.
+            # Python-level conditional: on_end_scenario is a compile-time
+            # callback reference, not a state Var.
+            rx.button(
+                "■ END SCENARIO / DEBRIEF",
+                on_click=on_end_scenario,
+                width="100%",
+                background="#330033",
+                color="#ff88ff",
+                border="1px solid #ff88ff",
+                _hover={"background": "#550055"},
+                cursor="pointer",
+                font_weight="bold",
+                padding="10px",
+                aria_label="End the current scenario and open the mission debrief",
+            ) if on_end_scenario is not None else rx.fragment(),
+
             spacing="3",
             align="start",
             width="100%"

@@ -25,7 +25,8 @@ class Scenario:
         learning_objectives: List[str] = None,
         success_criteria: str = "Complete all objectives",
         difficulty: str = "beginner",  # "beginner", "intermediate", "advanced", "expert"
-        objectives: List[str] = None
+        objectives: List[str] = None,
+        time_limit_seconds: int = 0  # 0 = no time limit; otherwise debrief auto-opens at expiry
     ):
         self.name = name
         self.description = description
@@ -34,6 +35,7 @@ class Scenario:
         self.success_criteria = success_criteria
         self.difficulty = difficulty
         self.objectives = objectives or ["Detect and track all targets", "Classify threats correctly", "Assign interceptors"]
+        self.time_limit_seconds = time_limit_seconds
 
 
 # Pre-defined scenarios
@@ -460,7 +462,9 @@ SCENARIOS = {
             "Assign all 3 available interceptors to CRITICAL targets only",
             "Ignore or defer LOW and MEDIUM threats",
             "Achieve intercept before targets reach 200-mile range"
-        ]
+        ],
+        # Scenario events warn the intercept window closes at ~120s
+        time_limit_seconds=150
     ),
 
     "Scenario 8 - Storm Front": Scenario(
@@ -577,7 +581,8 @@ SCENARIOS = {
             "Locate the jamming source from the bearing strobes",
             "Assign an interceptor to the EW carrier (TGT-9001)",
             "Classify the strike aircraft once jamming clears"
-        ]
+        ],
+        time_limit_seconds=240
     ),
 
     "Scenario 10 - Combined Arms": Scenario(
@@ -635,7 +640,8 @@ SCENARIOS = {
             "Silence the lead jammer by killing TGT-10001",
             "Intercept both CRITICAL bombers",
             "Manually classify contacts emerging from the storm sector"
-        ]
+        ],
+        time_limit_seconds=210
     ),
 }
 
