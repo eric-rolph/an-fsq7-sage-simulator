@@ -10,6 +10,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Project Packaging & CI** (2026-06-12)
+  - `pyproject.toml` with runtime deps and a dev dependency group, plus
+    `uv.lock` — the documented `uv run ...` workflow now actually works
+  - GitHub Actions workflow running the 450-test suite on push/PR
+  - `tests/manual/` README for the standalone HTML visual harnesses
+
+### Changed
+- **Repo Cleanup** (2026-06-12)
+  - Coverage/Hypothesis artifacts untracked; `.gitignore` reorganized
+  - Root docs consolidated into `docs/` and `docs/archive/`
+  - `docs/ARCHITECTURE.md` rewritten to describe the current code layout
+    (old pre-refactor version archived)
+  - `pytest.ini` folded into `pyproject.toml`; bare `pytest` now skips
+    `tests/browser` by default (those need a running dev server)
+  - Manual HTML test harnesses moved to `tests/manual/` with fixed
+    asset paths
+
+### Removed
+- **Dead Code** (2026-06-12): `cpu_core_authentic.py`,
+  `cpu_core_fractional.py`, `sage_programs_authentic.py`, root
+  `scenarios.py`, `demo_sage.py`, `components_v2/performance_test.py`
+  (~2,900 lines with zero live importers; recoverable from git history)
+
+### Added (earlier)
 - **Testing Infrastructure - Week 1 In Progress** (2025-11-17)
   - Pytest configuration with coverage reporting
   - 180 automated tests (76 unit, 73 simulation, 31 design_language)

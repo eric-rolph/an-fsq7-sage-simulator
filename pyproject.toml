@@ -22,3 +22,21 @@ dev = [
 [tool.uv]
 # App project, not a distributable package — uv installs dependencies only.
 package = false
+
+[tool.pytest.ini_options]
+# Default suite: everything except tests/browser (Playwright tests need a
+# running dev server — see pytest-playwright.ini and docs/PLAYWRIGHT_SETUP.md).
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --strict-markers --tb=short --ignore=tests/browser"
+markers = [
+    "unit: Unit tests (fast, isolated)",
+    "sim: Simulation tests (integrated)",
+    "design: Design language contract tests",
+    "integration: End-to-end workflow tests",
+    "slow: Tests that take more than 1 second",
+    "property: Property-based tests using Hypothesis",
+    "browser: Browser-based tests using Playwright",
+]
