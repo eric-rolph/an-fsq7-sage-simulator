@@ -3,30 +3,35 @@
 ## Installation (5 minutes)
 
 ### Prerequisites
-- Python 3.8 or higher installed
+- Python 3.10 or higher installed
 - Internet connection for downloading packages
 
-### Steps
+### Steps (uv — recommended)
 
 1. **Open a terminal in the project directory**
 
-2. **Install Reflex and dependencies**
+2. **Install dependencies and run** ([install uv](https://docs.astral.sh/uv/getting-started/installation/) first if needed)
+   ```bash
+   uv sync
+   uv run reflex run
+   ```
+
+3. **Open your browser**
+   Navigate to: http://localhost:3000
+
+### Steps (pip alternative)
+
+1. **Install Reflex and dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Initialize the Reflex app**
-   ```bash
-   reflex init
-   ```
-   When prompted, press Enter to accept defaults.
-
-4. **Run the simulator**
+2. **Run the simulator**
    ```bash
    reflex run
    ```
 
-5. **Open your browser**
+3. **Open your browser**
    Navigate to: http://localhost:3000
 
 ## First Time Usage
@@ -76,8 +81,8 @@ reflex run --port 8000
 ```
 
 ### App won't start
-1. Check Python version: `python --version` (need 3.8+)
-2. Reinstall dependencies: `pip install -r requirements.txt --force-reinstall`
+1. Check Python version: `python --version` (need 3.10+)
+2. Reinstall dependencies: `uv sync --reinstall` (or `pip install -r requirements.txt --force-reinstall`)
 3. Clear cache: `reflex clean`
 
 ## Next Steps
@@ -85,7 +90,7 @@ reflex run --port 8000
 - Read `README.md` for full feature documentation
 - Check `docs/HISTORY.md` for historical background
 - Review `docs/DESIGN.md` for technical details
-- See `docs/THOUGHTS.md` for implementation discussion
+- See `docs/USER_GUIDE.md` for the comprehensive user manual
 
 ## Quick Tips
 
