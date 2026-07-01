@@ -14,6 +14,7 @@ Features:
 import reflex as rx
 from typing import List, Dict, Optional, TYPE_CHECKING
 from ..state_model import CpuTrace, ExecutionStep, CpuRegisters
+from . import panel_chrome
 
 if TYPE_CHECKING:
     from ..interactive_sage import InteractiveSageState
@@ -26,7 +27,7 @@ def execution_step_row(step: ExecutionStep, index: int) -> rx.Component:
             # Step number
             rx.text(
                 f"#{step.step_number}",  # Fixed: was step_num, correct is step_number
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 color="#D8DCD0",
                 width="40px",
                 font_size="0.9rem",
@@ -34,7 +35,7 @@ def execution_step_row(step: ExecutionStep, index: int) -> rx.Component:
             # Instruction text
             rx.text(
                 step.instruction,  # Fixed: was instruction_text, correct is instruction
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 color="#8B949C",
                 flex="1",
                 font_size="0.9rem",
@@ -46,7 +47,7 @@ def execution_step_row(step: ExecutionStep, index: int) -> rx.Component:
         rx.box(
             rx.text(
                 f"→ {step.description}",  # Fixed: was result_text, correct is description
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 color="#F2D8A0",
                 font_size="0.85rem",
                 padding_left="50px",
@@ -64,14 +65,14 @@ def execution_step_row(step: ExecutionStep, index: int) -> rx.Component:
 def register_view(registers: CpuRegisters) -> rx.Component:
     """Display current register state"""
     return rx.box(
-        rx.heading("REGISTERS", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
+        rx.box(panel_chrome.legend_text("REGISTERS"), margin_bottom="0.5rem"),
         rx.grid(
             # Accumulator
             rx.box(
                 rx.text("A:", font_weight="bold", color="#D8DCD0"),
                 rx.text(
                     f"{registers.A:08X}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                 ),
             ),
@@ -80,7 +81,7 @@ def register_view(registers: CpuRegisters) -> rx.Component:
                 rx.text("B:", font_weight="bold", color="#D8DCD0"),
                 rx.text(
                     f"{registers.B:08X}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                 ),
             ),
@@ -89,7 +90,7 @@ def register_view(registers: CpuRegisters) -> rx.Component:
                 rx.text("PC:", font_weight="bold", color="#D8DCD0"),
                 rx.text(
                     f"{registers.PC:04X}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                 ),
             ),
@@ -98,7 +99,7 @@ def register_view(registers: CpuRegisters) -> rx.Component:
                 rx.text("FLAGS:", font_weight="bold", color="#D8DCD0"),
                 rx.text(
                     f"{registers.FLAGS:02X}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                 ),
             ),
@@ -173,7 +174,7 @@ def program_header(trace: CpuTrace) -> rx.Component:
                     font_size="1.1rem",
                     font_weight="bold",
                     color="#D8DCD0",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                 ),
                 spacing="0",
                 align_items="start",
@@ -215,19 +216,19 @@ def final_result_banner(trace: CpuTrace) -> rx.Component:
     return rx.cond(
         (trace.status == "Done") & (trace.final_result != None),
         rx.box(
-        rx.heading("✓ EXECUTION COMPLETE", size="4", color="#D8DCD0"),
+        panel_chrome.legend_text("✓ EXECUTION COMPLETE"),
         rx.text(
             f"Final result: {trace.final_result}",  # Simplified - .get() not supported on Vars
             font_size="1.2rem",
             color="#F2A93B",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             margin_y="0.5rem",
         ),
         # rx.text(  # Removed - .get('address') not supported on Vars
         #     f"Stored at address: {trace.final_result.get('address', 'N/A')}",
         #     font_size="0.9rem",
         #     color="#88ff88",
-        #     font_family="'Courier New', monospace",
+        #     font_family="'IBM Plex Mono', 'Courier New', monospace",
         # ),
         padding="1.5rem",
         background="#2C353D",
@@ -256,12 +257,9 @@ def execution_trace_panel(trace: CpuTrace, on_set_speed=None) -> rx.Component:
     """
     return rx.box(
         # Panel header
-        rx.heading(
-            "EXECUTION TRACE",
-            size="5",
-            color="#D8DCD0",
+        rx.box(
+            panel_chrome.legend_plate("EXECUTION TRACE"),
             margin_bottom="1rem",
-            font_family="'Courier New', monospace",
         ),
         
         # Program header
@@ -272,7 +270,7 @@ def execution_trace_panel(trace: CpuTrace, on_set_speed=None) -> rx.Component:
         
         # Step list (scrollable)
         rx.box(
-            rx.heading("INSTRUCTION TRACE", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
+            rx.box(panel_chrome.legend_text("INSTRUCTION TRACE"), margin_bottom="0.5rem"),
             rx.box(
                 # Render all steps
                 rx.cond(
@@ -311,7 +309,7 @@ def execution_trace_panel(trace: CpuTrace, on_set_speed=None) -> rx.Component:
         
         # Test button (TODO: Wire to actual CPU execution)
         rx.button(
-            "▶ Run Test Program",
+            "► Run Test Program",
             on_click=lambda: None,  # TODO: Wire to run_cpu_program
             background="#2C353D",
             color="#D8DCD0",
@@ -337,7 +335,7 @@ def execution_trace_panel(trace: CpuTrace, on_set_speed=None) -> rx.Component:
 def execution_trace_panel_compact(trace: CpuTrace) -> rx.Component:
     """Compact version for embedding in main layout"""
     return rx.box(
-        rx.heading("CPU TRACE", size="4", color="#D8DCD0", margin_bottom="0.5rem"),
+        rx.box(panel_chrome.legend_plate("CPU TRACE"), margin_bottom="0.5rem"),
         
         # Status indicator
         rx.hstack(
@@ -372,7 +370,7 @@ def execution_trace_panel_compact(trace: CpuTrace) -> rx.Component:
             rx.text(
                 f"Result: {trace.final_result}",  # Simplified - .get() not supported on Vars
                 color="#F2A93B",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
             ),
             rx.box(),
         ),

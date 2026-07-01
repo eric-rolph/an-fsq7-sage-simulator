@@ -2502,8 +2502,8 @@ def index() -> rx.Component:
                     rx.button(
                         rx.cond(
                             InteractiveSageState.show_network_view,
-                            "📡 RADAR VIEW",
-                            "🌐 NETWORK VIEW"
+                            "RADAR VIEW",
+                            "NETWORK VIEW"
                         ),
                         on_click=InteractiveSageState.toggle_network_view,
                         size="3",
@@ -2516,7 +2516,7 @@ def index() -> rx.Component:
                             ),
                             "color": "#D8DCD0",
                             "border": "2px solid #1F262C",
-                            "font-family": "'Courier New', monospace",
+                            "font-family": "'IBM Plex Mono', 'Courier New', monospace",
                             "cursor": "pointer",
                             "font-weight": "bold"
                         }
@@ -2694,7 +2694,10 @@ def index() -> rx.Component:
 # Create the Reflex app
 app = rx.App(
     stylesheets=[
-        "https://fonts.googleapis.com/css2?family=Courier+New:wght@400;700&display=swap"
+        # Typography per the material system (theme.py): IBM Plex Mono for
+        # teletype/readouts, IBM Plex Sans Condensed for engraved legends.
+        # IBM built the Q-7; the family fits.
+        "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap"
     ],
     head_components=[
         # Priority 8: Authentic SAGE tabular display system

@@ -19,6 +19,8 @@ Aligns with all three personas:
 
 import reflex as rx
 
+from . import panel_chrome
+
 
 def _metric_box(title: str, label, pct, points, bar_color: str) -> rx.Component:
     """One scored component: label, progress bar, percent and weighted points."""
@@ -43,7 +45,7 @@ def _learning_moment_row(moment) -> rx.Component:
     is_warning = moment["severity"] == "warning"
     return rx.box(
         rx.hstack(
-            rx.text(rx.cond(is_warning, "⚠️", "❌"), size="4"),
+            rx.text(rx.cond(is_warning, "⚠", "✗"), size="4"),
             rx.box(
                 rx.text(
                     moment["title"],
@@ -53,7 +55,7 @@ def _learning_moment_row(moment) -> rx.Component:
                 ),
                 rx.text(moment["description"], size="1", color="#D8DCD0"),
                 rx.text(
-                    "💡 Tip: " + moment["tip"],
+                    "TIP: " + moment["tip"],
                     size="1",
                     color="#EFE8D8",
                     font_style="italic",
@@ -91,8 +93,7 @@ def scenario_debrief_panel(state) -> rx.Component:
             # Header
             rx.box(
                 rx.hstack(
-                    rx.text("📋", size="8"),
-                    rx.heading("MISSION DEBRIEF", size="7", color="#6FBF73"),
+                    panel_chrome.legend_plate("MISSION DEBRIEF"),
                     spacing="3",
                 ),
                 padding="20px",
@@ -135,7 +136,7 @@ def scenario_debrief_panel(state) -> rx.Component:
                             width="200px",
                         ),
                         rx.box(
-                            rx.heading("MISSION OBJECTIVES", size="4", color="#EFE8D8"),
+                            panel_chrome.legend_text("MISSION OBJECTIVES"),
                             rx.vstack(
                                 rx.foreach(state.debrief_objectives, _objective_row),
                                 spacing="2",
@@ -156,7 +157,7 @@ def scenario_debrief_panel(state) -> rx.Component:
                     # Right column: score breakdown + learning moments
                     rx.vstack(
                         rx.box(
-                            rx.heading("SCORE BREAKDOWN", size="4", color="#6FBF73"),
+                            panel_chrome.legend_text("SCORE BREAKDOWN"),
                             rx.grid(
                                 _metric_box(
                                     "TRACK DETECTION (30%)",
@@ -205,7 +206,6 @@ def scenario_debrief_panel(state) -> rx.Component:
                                 state.debrief_adversity_label != "",
                                 rx.box(
                                     rx.hstack(
-                                        rx.text("⚡", size="3"),
                                         rx.text(
                                             "ADVERSITY BONUS: " + state.debrief_adversity_label,
                                             size="2",
@@ -229,7 +229,7 @@ def scenario_debrief_panel(state) -> rx.Component:
                             margin_bottom="15px",
                         ),
                         rx.box(
-                            rx.heading("LEARNING MOMENTS", size="4", color="#F2A93B"),
+                            panel_chrome.legend_text("LEARNING MOMENTS"),
                             rx.cond(
                                 state.debrief_learning_moments.length() > 0,
                                 rx.box(

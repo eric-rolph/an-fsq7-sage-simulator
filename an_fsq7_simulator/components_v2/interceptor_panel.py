@@ -12,6 +12,7 @@ Demonstrates:
 import reflex as rx
 from typing import List
 from .. import state_model
+from . import panel_chrome
 
 
 def interceptor_status_badge(status: str) -> rx.Component:
@@ -104,7 +105,7 @@ def interceptor_card(interceptor: state_model.Interceptor, selected_track_id: st
         rx.vstack(
             # Header with ID and status
             rx.hstack(
-                rx.heading(interceptor.id, size="3", weight="bold"),
+                panel_chrome.legend_text(interceptor.id),
                 interceptor_status_badge(interceptor.status),
                 spacing="2",
                 justify="between",
@@ -174,11 +175,7 @@ def interceptor_panel() -> rx.Component:
     return rx.card(
         rx.vstack(
             # Panel header
-            rx.hstack(
-                rx.icon("plane", size=24, color="#EFE8D8"),
-                rx.heading("Interceptor Assignment", size="5", weight="bold"),
-                spacing="2"
-            ),
+            panel_chrome.legend_plate("INTERCEPTOR ASSIGNMENT"),
             
             rx.divider(),
             

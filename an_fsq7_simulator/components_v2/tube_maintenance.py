@@ -15,6 +15,7 @@ This ties maintenance to simulation performance, making it meaningful.
 import reflex as rx
 from typing import List
 from ..state_model import TubeState, MaintenanceState
+from . import panel_chrome
 
 
 def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
@@ -60,7 +61,7 @@ def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
             symbol,
             font_size="1.2rem",
             color=text_color,
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_weight="bold",
         ),
         width="40px",
@@ -112,7 +113,7 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
     
     return rx.box(
         rx.box(
-            rx.heading(f"REPLACE TUBE {tube.id}", size="4", color="#E04438", margin_bottom="1rem"),
+            panel_chrome.legend_plate(f"REPLACE TUBE {tube.id}"),
             
             rx.vstack(
                 # Tube info
@@ -122,7 +123,7 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
                         tube.status.upper(),
                         color="#E04438",
                         font_size="1.2rem",
-                        font_family="'Courier New', monospace",
+                        font_family="'IBM Plex Mono', 'Courier New', monospace",
                     ),
                     rx.text(
                         f"Health: {tube.health * 100}%",
@@ -156,7 +157,7 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
                 # Action buttons
                 rx.hstack(
                     rx.button(
-                        "🔧 REPLACE TUBE",
+                        "REPLACE TUBE",
                         on_click=on_replace if on_replace else lambda: None,
                         background="#2C353D",
                         color="#D8DCD0",
@@ -237,7 +238,7 @@ def performance_gauge(performance: float) -> rx.Component:
     )
     
     return rx.box(
-        rx.heading("SYSTEM PERFORMANCE", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
+        panel_chrome.legend_text("SYSTEM PERFORMANCE"),
         
         # Progress bar
         rx.box(
@@ -261,7 +262,7 @@ def performance_gauge(performance: float) -> rx.Component:
         rx.hstack(
             rx.text(
                 f"{performance * 100:.1f}%",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="1.5rem",
                 color=color,
                 font_weight="bold",
@@ -291,7 +292,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
     total = 25000
     
     return rx.box(
-        rx.heading("TUBE STATUS", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
+        panel_chrome.legend_text("TUBE STATUS"),
         
         rx.grid(
             # OK tubes
@@ -299,7 +300,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
                 rx.text("OPERATIONAL", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{ok_count}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="1.5rem",
                     color="#D8DCD0",
                     font_weight="bold",
@@ -310,7 +311,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
                 rx.text("DEGRADING", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{degrading_count}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="1.5rem",
                     color="#F2A93B",
                     font_weight="bold",
@@ -321,7 +322,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
                 rx.text("FAILED", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{failed_count}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="1.5rem",
                     color="#E04438",
                     font_weight="bold",
@@ -332,7 +333,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
                 rx.text("WARMING UP", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{warming_count}",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="1.5rem",
                     color="#EFE8D8",
                     font_weight="bold",
@@ -392,13 +393,7 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
     Shows grid, statistics, performance, and replacement interface
     """
     return rx.box(
-        rx.heading(
-            "VACUUM TUBE MAINTENANCE",
-            size="5",
-            color="#D8DCD0",
-            margin_bottom="1rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_plate("VACUUM TUBE MAINTENANCE"),
         
         # Performance gauge
         performance_gauge(1.0 - maintenance.performance_penalty),
@@ -412,7 +407,7 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
         
         # Tube rack
         rx.box(
-            rx.heading("TUBE RACK", size="3", color="#D8DCD0", margin_bottom="0.5rem"),
+            panel_chrome.legend_text("TUBE RACK"),
             rx.text(
                 "Click failed or degrading tubes to replace",
                 color="#8B949C",

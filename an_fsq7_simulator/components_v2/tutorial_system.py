@@ -14,6 +14,7 @@ Transforms the simulator into a self-teaching experience.
 import reflex as rx
 from typing import List, Dict, Callable
 from ..state_model import Mission, MissionStep
+from . import panel_chrome
 
 
 # Define 6 training missions
@@ -235,7 +236,7 @@ def mission_step_indicator(step: MissionStep, index: int, is_current: bool, is_c
                 rx.cond(
                     is_current and step.hint,
                     rx.text(
-                        f"💡 Hint: {step.hint}",
+                        f"HINT: {step.hint}",
                         color="#8B949C",
                         font_size="0.8rem",
                         font_style="italic",
@@ -297,12 +298,7 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
     return rx.box(
         # Header
         rx.hstack(
-            rx.heading(
-                f"MISSION {mission.id.split('_')[1]}",
-                size="4",
-                color="#D8DCD0",
-                font_family="'Courier New', monospace",
-            ),
+            panel_chrome.legend_plate(f"MISSION {mission.id.split('_')[1]}"),
             rx.badge(
                 "COMPLETE" if is_complete else "IN PROGRESS",
                 color_scheme="green" if is_complete else "yellow",
@@ -485,13 +481,9 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
     
     return rx.box(
         rx.box(
-            rx.heading(
-                "WELCOME TO AN/FSQ-7 SAGE SIMULATOR",
-                size="5",
-                color="#D8DCD0",
+            rx.box(
+                panel_chrome.legend_plate("WELCOME TO AN/FSQ-7 SAGE SIMULATOR"),
                 margin_bottom="1rem",
-                text_align="center",
-                font_family="'Courier New', monospace",
             ),
             
             rx.text(
@@ -505,7 +497,7 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
             rx.vstack(
                 rx.box(
                     rx.text(
-                        "🎓 RECOMMENDED FOR NEW OPERATORS:",
+                        "RECOMMENDED FOR NEW OPERATORS:",
                         font_weight="bold",
                         color="#F2A93B",
                         margin_bottom="0.5rem",
@@ -534,7 +526,7 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
                 
                 rx.hstack(
                     rx.button(
-                        "▶ START TRAINING MODE",
+                        "► START TRAINING MODE",
                         on_click=on_start if on_start else lambda: None,
                         background="#2C353D",
                         color="#D8DCD0",

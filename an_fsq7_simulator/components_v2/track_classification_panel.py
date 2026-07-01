@@ -14,6 +14,8 @@ Design Principles:
 import reflex as rx
 from typing import Optional
 
+from . import panel_chrome
+
 
 def track_classification_panel(
     track_id: str = "",
@@ -68,12 +70,7 @@ def track_classification_panel(
     return rx.box(
         # Header
         rx.hstack(
-            rx.heading(
-                f"CLASSIFY TRACK {track_id}",
-                size="5",
-                color="#6FBF73",
-                font_family="'Courier New', monospace",
-            ),
+            panel_chrome.legend_plate(f"CLASSIFY TRACK {track_id}"),
             rx.button(
                 "✕",
                 on_click=on_close,
@@ -90,13 +87,7 @@ def track_classification_panel(
         
         # Correlation Status
         rx.vstack(
-            rx.text(
-                "CORRELATION STATUS",
-                font_weight="bold",
-                color="#6FBF73",
-                font_family="'Courier New', monospace",
-                font_size="0.9em",
-            ),
+            panel_chrome.legend_text("CORRELATION STATUS"),
             rx.hstack(
                 rx.box(
                     width="12px",
@@ -116,14 +107,14 @@ def track_classification_panel(
                 rx.text(
                     correlation_state.upper(),
                     color="#F2A93B",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                 ),
                 align_items="center",
             ),
             rx.text(
                 f"Confidence: {confidence_level.upper()}",
                 color="#6FBF73",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="0.85em",
             ),
             align_items="start",
@@ -133,18 +124,14 @@ def track_classification_panel(
         
         # Correlation Issue
         rx.box(
-            rx.text(
-                "WHY AUTO-CORRELATION FAILED:",
-                font_weight="bold",
-                color="#F2A93B",
-                font_family="'Courier New', monospace",
-                font_size="0.9em",
+            rx.box(
+                panel_chrome.legend_text("WHY AUTO-CORRELATION FAILED:"),
                 margin_bottom="0.5em",
             ),
             rx.text(
                 correlation_issue_text,
                 color="#F2A93B",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="0.85em",
                 line_height="1.4",
             ),
@@ -157,22 +144,16 @@ def track_classification_panel(
         
         # Track Data
         rx.vstack(
-            rx.text(
-                "TRACK DATA",
-                font_weight="bold",
-                color="#6FBF73",
-                font_family="'Courier New', monospace",
-                font_size="0.9em",
-            ),
+            panel_chrome.legend_text("TRACK DATA"),
             rx.grid(
-                rx.text("Altitude:", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"{altitude:,} ft", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text("Speed:", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"{speed} kts", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text("Heading:", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"{heading}°", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text("Position:", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"({x}, {y})", color="#6FBF73", font_family="'Courier New', monospace", font_size="0.85em"),
+                rx.text("Altitude:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(f"{altitude:,} ft", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text("Speed:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(f"{speed} kts", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text("Heading:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(f"{heading}°", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text("Position:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(f"({x}, {y})", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 columns="2",
                 spacing="2",
                 width="100%",
@@ -185,12 +166,8 @@ def track_classification_panel(
         
         # Classification Buttons
         rx.vstack(
-            rx.text(
-                "MANUAL CLASSIFICATION",
-                font_weight="bold",
-                color="#6FBF73",
-                font_family="'Courier New', monospace",
-                font_size="0.9em",
+            rx.box(
+                panel_chrome.legend_text("MANUAL CLASSIFICATION"),
                 margin_bottom="0.5em",
             ),
             rx.button(
@@ -200,7 +177,7 @@ def track_classification_panel(
                 background="#3B2724",
                 border="2px solid #E04438",
                 color="#E04438",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold",
                 cursor="pointer",
                 _hover={
@@ -217,7 +194,7 @@ def track_classification_panel(
                 background="#28332A",
                 border="2px solid #6FBF73",
                 color="#6FBF73",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold",
                 cursor="pointer",
                 _hover={
@@ -234,7 +211,7 @@ def track_classification_panel(
                 background="#3B3326",
                 border="2px solid #F2A93B",
                 color="#F2A93B",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold",
                 cursor="pointer",
                 _hover={
@@ -251,7 +228,7 @@ def track_classification_panel(
                 background="rgba(139, 148, 156, 0.2)",
                 border="1px solid #8B949C",
                 color="#8B949C",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 cursor="pointer",
                 _hover={
                     "background": "rgba(139, 148, 156, 0.3)",
@@ -287,16 +264,11 @@ def correlation_help_panel() -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading(
-                "TRACK CORRELATION",
-                size="4",
-                color="#6FBF73",
-                font_family="'Courier New', monospace",
-            ),
+            panel_chrome.legend_plate("TRACK CORRELATION"),
             rx.text(
                 "The SAGE system automatically correlates raw radar returns into classified tracks using:",
                 color="#6FBF73",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="0.9em",
                 line_height="1.6",
             ),
@@ -317,7 +289,7 @@ def correlation_help_panel() -> rx.Component:
                     rx.text(
                         "IFF Response - Identify Friend or Foe transponder signal",
                         color="#6FBF73",
-                        font_family="'Courier New', monospace",
+                        font_family="'IBM Plex Mono', 'Courier New', monospace",
                         font_size="0.85em",
                     ),
                     align_items="center",
@@ -339,7 +311,7 @@ def correlation_help_panel() -> rx.Component:
                     rx.text(
                         "Velocity Profile - Compare speed/altitude to known aircraft",
                         color="#6FBF73",
-                        font_family="'Courier New', monospace",
+                        font_family="'IBM Plex Mono', 'Courier New', monospace",
                         font_size="0.85em",
                     ),
                     align_items="center",
@@ -361,7 +333,7 @@ def correlation_help_panel() -> rx.Component:
                     rx.text(
                         "Flight Plan - Check against filed flight plans",
                         color="#6FBF73",
-                        font_family="'Courier New', monospace",
+                        font_family="'IBM Plex Mono', 'Courier New', monospace",
                         font_size="0.85em",
                     ),
                     align_items="center",
@@ -374,7 +346,7 @@ def correlation_help_panel() -> rx.Component:
             rx.text(
                 "When auto-correlation fails, operators manually classify tracks using radar characteristics and tactical judgment.",
                 color="#F2A93B",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="0.85em",
                 line_height="1.6",
                 padding="1em",

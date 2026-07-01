@@ -265,7 +265,7 @@ function drawGeographicOverlays(ctx, overlays, canvasWidth, canvasHeight, active
     ctx.strokeStyle = 'rgba(255, 180, 100, 0.3)';
     ctx.fillStyle = 'rgba(255, 180, 100, 0.5)';
     ctx.lineWidth = 1.5;
-    ctx.font = '12px Courier New';
+    ctx.font = '12px IBM Plex Mono, Courier New';
     
     // Draw coastlines
     if (activeOverlays.has('coastlines')) {

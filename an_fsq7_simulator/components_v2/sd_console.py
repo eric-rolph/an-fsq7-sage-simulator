@@ -18,6 +18,8 @@ Requirement #3: SD Console Button Semantics
 import reflex as rx
 from typing import List, Set
 
+from . import panel_chrome
+
 
 # NOTE: Import InteractiveSageState from parent when integrating
 # For now, these functions accept State as parameter
@@ -37,7 +39,7 @@ def console_button(
         "color": rx.cond(active, "#D8DCD0", "#3E4953"),
         "border": rx.cond(active, "2px solid #1F262C", "2px solid #2C353D"),
         "size": size,
-        "font_family": "'Courier New', monospace",
+        "font_family": "'IBM Plex Mono', 'Courier New', monospace",
         "font_weight": "bold",
         "_hover": {
             "background": rx.cond(active, "#2F4230", "#2C353D"),
@@ -82,13 +84,7 @@ def category_select_panel(active_filters: Set[str], state_class) -> rx.Component
     ]
     
     return rx.box(
-        rx.heading(
-            "CATEGORY SELECT (S1-S13)",
-            size="3",
-            color="#D8DCD0",
-            margin_bottom="0.5rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_text("CATEGORY SELECT (S1-S13)"),
         rx.text(
             "Filter radar display by track type",
             color="#8B949C",
@@ -137,13 +133,7 @@ def feature_select_panel(active_overlays: Set[str], state_class) -> rx.Component
     ]
     
     return rx.box(
-        rx.heading(
-            "FEATURE SELECT (S20-S24)",
-            size="3",
-            color="#D8DCD0",
-            margin_bottom="0.5rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_text("FEATURE SELECT (S20-S24)"),
         rx.text(
             "Toggle display overlays",
             color="#8B949C",
@@ -202,13 +192,7 @@ def off_centering_controls(state_class) -> rx.Component:
         state_class: State class with sector selection and expansion methods
     """
     return rx.box(
-        rx.heading(
-            "OFF-CENTERING (7×7 SECTORS)",
-            size="3",
-            color="#D8DCD0",
-            margin_bottom="0.5rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_text("OFF-CENTERING (7×7 SECTORS)"),
         
         rx.vstack(
             # Grid toggle
@@ -271,7 +255,7 @@ def off_centering_controls(state_class) -> rx.Component:
             rx.text(
                 state_class.sector_label,
                 color="#D8DCD0",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold",
                 text_align="center",
                 margin_top="0.5rem",
@@ -298,13 +282,7 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
         state_class: State class with set_brightness_percent and set_brightness_preset methods
     """
     return rx.box(
-        rx.heading(
-            "SCOPE BRIGHTNESS",
-            size="3",
-            color="#D8DCD0",
-            margin_bottom="0.5rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_text("SCOPE BRIGHTNESS"),
         
         rx.vstack(
             # Brightness slider
@@ -322,7 +300,7 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
                 f"{brightness * 100:.0f}%",
                 color="#D8DCD0",
                 font_size="1.5rem",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold",
                 text_align="center",
             ),
@@ -411,13 +389,7 @@ def sd_console_master_panel(
         state_class: State class with all event handler methods
     """
     return rx.box(
-        rx.heading(
-            "SD CONSOLE CONTROLS",
-            size="5",
-            color="#D8DCD0",
-            margin_bottom="1rem",
-            font_family="'Courier New', monospace",
-        ),
+        panel_chrome.legend_plate("SD CONSOLE CONTROLS"),
         
         # Status display
         active_filters_display(active_filters, active_overlays),
@@ -456,7 +428,7 @@ def sd_console_compact(
         on_toggle_overlay: Callback when overlay button clicked, receives overlay name (callable or None)
     """
     return rx.box(
-        rx.heading("CONSOLE", size="4", color="#D8DCD0", margin_bottom="0.5rem"),
+        panel_chrome.legend_plate("CONSOLE"),
         
         # Quick filters
         rx.flex(

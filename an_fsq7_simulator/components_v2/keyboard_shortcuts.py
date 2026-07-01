@@ -33,6 +33,8 @@ Screen Reader Support:
 import reflex as rx
 from typing import Optional
 
+from . import panel_chrome
+
 
 # Keyboard shortcut definitions
 KEYBOARD_SHORTCUTS = {
@@ -112,12 +114,7 @@ def keyboard_help_panel(on_close=None) -> rx.Component:
     
     def category_section(category: str, shortcuts: list) -> rx.Component:
         return rx.vstack(
-            rx.heading(
-                category,
-                size="3",
-                color="var(--accent-11)",
-                margin_bottom="8px",
-            ),
+            panel_chrome.legend_text(category),
             *[shortcut_row(key, desc) for key, desc in shortcuts],
             spacing="2",
             width="100%",
@@ -128,11 +125,7 @@ def keyboard_help_panel(on_close=None) -> rx.Component:
         rx.vstack(
             # Header
             rx.hstack(
-                rx.heading(
-                    "⌨️ Keyboard Shortcuts",
-                    size="5",
-                    color="var(--gray-12)",
-                ),
+                panel_chrome.legend_plate("KEYBOARD SHORTCUTS"),
                 rx.icon_button(
                     rx.icon("x"),
                     on_click=on_close if on_close else lambda: None,

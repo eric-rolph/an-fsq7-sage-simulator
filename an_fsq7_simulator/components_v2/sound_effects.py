@@ -25,6 +25,8 @@ import reflex as rx
 from typing import Dict, Optional
 from dataclasses import dataclass
 
+from . import panel_chrome
+
 
 @dataclass
 class SoundEffect:
@@ -338,12 +340,7 @@ def sound_settings_panel(
     """
     return rx.box(
         rx.vstack(
-            rx.heading(
-                "🔊 SOUND SETTINGS",
-                size="4",
-                color="#6FBF73",
-                font_family="Courier New"
-            ),
+            panel_chrome.legend_plate("SOUND SETTINGS"),
             
             rx.divider(border_color="#1F262C"),
             
@@ -358,7 +355,7 @@ def sound_settings_panel(
                     rx.cond(~mute_all, "SOUND ENABLED", "SOUND MUTED"),  # Use rx.cond instead of ternary
                     font_weight="bold",
                     color=rx.cond(~mute_all, "#D8DCD0", "#E04438"),  # Use rx.cond for color
-                    font_family="Courier New"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 spacing="3",
                 align="center"
@@ -423,28 +420,28 @@ def sound_settings_panel(
                     size="1",
                     variant="soft",
                     on_click=lambda: state_class.set_sound_preset("silent"),
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 rx.button(
                     "SUBTLE",
                     size="1",
                     variant="soft",
                     on_click=lambda: state_class.set_sound_preset("subtle"),
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 rx.button(
                     "NORMAL",
                     size="1",
                     variant="soft",
                     on_click=lambda: state_class.set_sound_preset("normal"),
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 rx.button(
                     "IMMERSIVE",
                     size="1",
                     variant="soft",
                     on_click=lambda: state_class.set_sound_preset("immersive"),
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 spacing="2"
             ),
@@ -474,7 +471,7 @@ def volume_slider(
                 rx.spacer(),
                 rx.text(
                     (value * 100).to(str) + "%",  # Convert to string and add %
-                    font_family="Courier New",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_weight="bold",
                     color="#D8DCD0"
                 ),
@@ -505,7 +502,7 @@ def test_sound_button(label: str, sound_id: str, category: str = "effects") -> r
         color_scheme="gray",
         on_click=rx.call_script(f"window.playSound('{sound_id}', '{category}', false)"),
         style={
-            "font_family": "Courier New",
+            "font_family": "'IBM Plex Mono', monospace",
             "font_size": "10px"
         }
     )
@@ -519,7 +516,7 @@ def sound_status_indicator(is_playing: bool, current_sound: Optional[str]) -> rx
         is_playing and current_sound is not None,
         rx.badge(
             rx.hstack(
-                rx.text("🔊", font_size="10px"),
+                rx.text("♪", font_size="10px"),
                 rx.text(current_sound.replace("_", " ").upper(), font_size="9px"),
                 spacing="1"
             ),
@@ -541,11 +538,7 @@ def sound_sources_documentation() -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading(
-                "Authentic SAGE Sound Sources",
-                size="5",
-                color="#D8DCD0"
-            ),
+            panel_chrome.legend_plate("Authentic SAGE Sound Sources"),
             
             rx.text(
                 "For historical accuracy, use sounds from these Creative Commons / Public Domain sources:",
@@ -557,7 +550,7 @@ def sound_sources_documentation() -> rx.Component:
             sound_source_card(
                 title="Freesound.org",
                 url="https://freesound.org",
-                icon="🎵",
+                icon="♪",
                 sounds=[
                     "#371178 - Sonar sweep beep (radar sweep loop)",
                     "#131708 - Radar Blip (track detection)",
@@ -573,7 +566,7 @@ def sound_sources_documentation() -> rx.Component:
             sound_source_card(
                 title="Archive.org",
                 url="https://archive.org",
-                icon="📚",
+                icon="•",
                 sounds=[
                     "Military Electronics Collection (authentic 1950s-60s)",
                     "Cold War Documentary Audio (radar rooms, command centers)",
@@ -584,7 +577,7 @@ def sound_sources_documentation() -> rx.Component:
             # Sound characteristics
             rx.box(
                 rx.vstack(
-                    rx.heading("Period-Appropriate Sound Characteristics", size="4", color="#6FBF73"),
+                    panel_chrome.legend_text("Period-Appropriate Sound Characteristics"),
                     rx.unordered_list(
                         rx.list_item("Vacuum tube electronics (warm, analog tone)"),
                         rx.list_item("Mechanical switches and relays (distinct clicks)"),
@@ -616,7 +609,7 @@ def sound_source_card(title: str, url: str, icon: str, sounds: list) -> rx.Compo
         rx.vstack(
             rx.hstack(
                 rx.text(icon, font_size="24px"),
-                rx.heading(title, size="4", color="#D8DCD0"),
+                panel_chrome.legend_text(title),
                 spacing="3"
             ),
             rx.link(

@@ -11,6 +11,8 @@ New users can understand what they're actually simulating.
 
 import reflex as rx
 
+from . import panel_chrome
+
 
 def sage_loop_documentation() -> rx.Component:
     """
@@ -20,13 +22,7 @@ def sage_loop_documentation() -> rx.Component:
     return rx.box(
         rx.vstack(
             # Header
-            rx.heading(
-                "HOW SAGE WORKS",
-                size="7",
-                color="#D8DCD0",
-                font_family="Courier New",
-                text_align="center"
-            ),
+            panel_chrome.legend_plate("HOW SAGE WORKS"),
             rx.text(
                 "Semi-Automatic Ground Environment Air Defense System",
                 font_size="12px",
@@ -38,18 +34,13 @@ def sage_loop_documentation() -> rx.Component:
             rx.divider(border_color="#1F262C", margin="20px 0"),
             
             # The operational loop
-            rx.heading(
-                "THE OPERATIONAL LOOP",
-                size="5",
-                color="#F2A93B",
-                margin_bottom="15px"
-            ),
+            panel_chrome.legend_text("THE OPERATIONAL LOOP"),
             
             # Step 1: Radar
             sage_loop_step(
                 number="1",
                 title="RADAR DETECTION",
-                icon="📡",
+                icon="◉",
                 color="#D8DCD0",
                 description="""
 Ground-based radar stations scan the skies continuously.
@@ -68,7 +59,7 @@ The radar provides:
             sage_loop_step(
                 number="2",
                 title="TRACK FILE CREATION",
-                icon="📋",
+                icon="▸",
                 color="#6FBF73",
                 description="""
 The AN/FSQ-7 computer processes raw radar data and creates
@@ -92,7 +83,7 @@ revolutionary concept in 1958!
             sage_loop_step(
                 number="3",
                 title="OPERATOR DESIGNATION",
-                icon="👤",
+                icon="●",
                 color="#F2A93B",
                 description="""
 YOU are the operator at the console.
@@ -119,7 +110,7 @@ Decision-making is critical:
             sage_loop_step(
                 number="4",
                 title="WEAPONS ASSIGNMENT",
-                icon="⚡",
+                icon="►",
                 color="#EFE8D8",
                 description="""
 Once you designate a hostile track, the computer:
@@ -164,12 +155,7 @@ SUCCESS: Hostile neutralized, airspace defended.
             rx.divider(border_color="#1F262C", margin="20px 0"),
             
             # Why SAGE Mattered
-            rx.heading(
-                "WHY SAGE MATTERED",
-                size="5",
-                color="#F2A93B",
-                margin_bottom="10px"
-            ),
+            panel_chrome.legend_text("WHY SAGE MATTERED"),
             
             rx.vstack(
                 innovation_point("Real-Time Computing", "First large-scale system to process data as it arrived"),
@@ -235,7 +221,7 @@ Many modern computing concepts trace back to SAGE:
                 width="100%",
                 on_click=lambda: [],  # TODO: Close documentation
                 style={
-                    "font_family": "Courier New",
+                    "font_family": "'IBM Plex Mono', monospace",
                     "font_size": "16px",
                     "font_weight": "bold",
                     "margin_top": "30px"
@@ -270,7 +256,7 @@ def sage_loop_step(number: str, title: str, icon: str, color: str, description: 
                     font_size="32px",
                     font_weight="bold",
                     color=color,
-                    font_family="Courier New"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 width="60px",
                 height="60px",
@@ -286,7 +272,7 @@ def sage_loop_step(number: str, title: str, icon: str, color: str, description: 
             rx.vstack(
                 rx.hstack(
                     rx.text(icon, font_size="24px"),
-                    rx.heading(title, size="4", color=color),
+                    panel_chrome.legend_text(title),
                     spacing="3",
                     align="center"
                 ),
@@ -354,10 +340,10 @@ def sage_loop_quick_reference() -> rx.Component:
                 color="#D8DCD0"
             ),
             rx.vstack(
-                rx.text("1. 📡 Radar", font_size="10px", color="#8B949C"),
-                rx.text("2. 📋 Track File", font_size="10px", color="#8B949C"),
-                rx.text("3. 👤 Designate", font_size="10px", color="#8B949C"),
-                rx.text("4. ⚡ Assign", font_size="10px", color="#8B949C"),
+                rx.text("1. Radar", font_size="10px", color="#8B949C"),
+                rx.text("2. Track File", font_size="10px", color="#8B949C"),
+                rx.text("3. Designate", font_size="10px", color="#8B949C"),
+                rx.text("4. Assign", font_size="10px", color="#8B949C"),
                 rx.text("5. ✓ Confirm", font_size="10px", color="#8B949C"),
                 spacing="1",
                 align_items="start"
@@ -370,7 +356,7 @@ def sage_loop_quick_reference() -> rx.Component:
                 width="100%",
                 on_click=lambda: [],  # TODO: Open full documentation
                 style={
-                    "font_family": "Courier New",
+                    "font_family": "'IBM Plex Mono', monospace",
                     "font_size": "9px",
                     "margin_top": "10px"
                 }
@@ -396,12 +382,7 @@ def first_time_welcome() -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading(
-                "WELCOME TO SAGE",
-                size="8",
-                color="#D8DCD0",
-                text_align="center"
-            ),
+            panel_chrome.legend_plate("WELCOME TO SAGE"),
             
             rx.text(
                 "You are about to operate the AN/FSQ-7 computer",
@@ -421,7 +402,7 @@ def first_time_welcome() -> rx.Component:
             rx.hstack(
                 rx.button(
                     rx.vstack(
-                        rx.text("📚", font_size="32px"),
+                        rx.text("◆", font_size="32px"),
                         rx.text("LEARN ABOUT SAGE", font_size="14px"),
                         rx.text("(Recommended for first-time users)", font_size="10px", color="#8B949C"),
                         spacing="2"
@@ -430,14 +411,14 @@ def first_time_welcome() -> rx.Component:
                     color_scheme="green",
                     on_click=lambda: [],  # TODO: Show documentation
                     style={
-                        "font_family": "Courier New",
+                        "font_family": "'IBM Plex Mono', monospace",
                         "padding": "30px",
                         "flex": 1
                     }
                 ),
                 rx.button(
                     rx.vstack(
-                        rx.text("⚡", font_size="32px"),
+                        rx.text("►", font_size="32px"),
                         rx.text("START OPERATIONS", font_size="14px"),
                         rx.text("(Skip tutorial)", font_size="10px", color="#8B949C"),
                         spacing="2"
@@ -447,7 +428,7 @@ def first_time_welcome() -> rx.Component:
                     color_scheme="gray",
                     on_click=lambda: [],  # TODO: Skip to main screen
                     style={
-                        "font_family": "Courier New",
+                        "font_family": "'IBM Plex Mono', monospace",
                         "padding": "30px",
                         "flex": 1
                     }

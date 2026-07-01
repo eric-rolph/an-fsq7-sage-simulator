@@ -16,6 +16,8 @@ from typing import List, Dict, Optional
 from dataclasses import dataclass
 import reflex as rx
 
+from . import panel_chrome
+
 
 @dataclass
 class RadarStation:
@@ -168,7 +170,7 @@ def network_legend_panel() -> rx.Component:
     """Legend showing station types"""
     return rx.box(
         rx.vstack(
-            rx.heading("SAGE RADAR NETWORK", size="3", color="#D8DCD0"),
+            panel_chrome.legend_plate("SAGE RADAR NETWORK"),
             rx.text("Station Types:", font_size="12px", color="#8B949C", margin_top="10px"),
             
             # DEW Line

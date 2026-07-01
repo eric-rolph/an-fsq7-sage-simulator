@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from typing import List, Dict, Callable
 import random
 
+from . import panel_chrome
+
 
 class ScenarioTier(Enum):
     """Difficulty tiers for scenarios"""
@@ -508,7 +510,7 @@ def scenario_menu() -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading("SELECT SCENARIO", size="6", color="#D8DCD0"),
+            panel_chrome.legend_plate("SELECT SCENARIO"),
             
             # Basic tier
             rx.text("TIER 1: BASIC", color="#6FBF73", font_weight="bold"),
@@ -574,7 +576,7 @@ def scenario_button(scenario: Scenario) -> rx.Component:
         color_scheme="gray",
         on_click=lambda: [],  # TODO: Wire to load_scenario(scenario.id)
         style={
-            "font_family": "Courier New",
+            "font_family": "'IBM Plex Mono', monospace",
             "border": f"1px solid {tier_colors[scenario.tier]}"
         }
     )
@@ -584,13 +586,13 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
     """Display scenario briefing before start"""
     return rx.box(
         rx.vstack(
-            rx.heading(scenario.name, size="7", color="#F2A93B"),
+            panel_chrome.legend_plate(scenario.name),
             rx.badge(f"TIER: {scenario.tier.value.upper()}", size="2", color_scheme="amber"),
             
             rx.text("BRIEFING", color="#6FBF73", font_weight="bold", margin_top="20px"),
             rx.text(
                 scenario.briefing,
-                font_family="Courier New",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="12px",
                 color="#D8DCD0",
                 white_space="pre-wrap"
@@ -609,7 +611,7 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
                     size="3",
                     color_scheme="green",
                     on_click=lambda: [],  # TODO: Wire to start_scenario()
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 rx.button(
                     "CANCEL",
@@ -617,7 +619,7 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
                     variant="soft",
                     color_scheme="gray",
                     on_click=lambda: [],  # TODO: Wire to close_briefing()
-                    style={"font_family": "Courier New"}
+                    style={"font_family": "'IBM Plex Mono', monospace"}
                 ),
                 margin_top="20px",
                 spacing="4"

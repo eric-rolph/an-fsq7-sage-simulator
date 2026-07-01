@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Engraved Chrome: emoji removed, legend plates, IBM Plex** (2026-06-12)
+  - All ~40 pictographic emoji replaced with text legends or the
+    engraved glyph set (`theme.ALLOWED_GLYPHS`); severity marks are now
+    bare text-presentation glyphs (⚠ ✗ ✓), tips/hints are TIP:/HINT:
+  - Panel titles converted to engraved legend plates and section
+    headings to letterspaced legend text via the new
+    `components_v2/panel_chrome.py` helpers (legend_plate, legend_text,
+    lamp_dot)
+  - Typography: IBM Plex Mono replaces Courier New (the old Google
+    Fonts request for "Courier New" never resolved — Google doesn't
+    host it); IBM Plex Sans Condensed for engraved legends; glass keeps
+    the 5×7 dot-matrix character generator
+  - Period copy: PAUSE→HOLD, END SCENARIO→END EXERCISE
+  - New design test bans pictographic glyphs and U+FE0F outside the
+    allowed engraved set
 - **Visual System: Glass / Panel / Lamps / Paper** (2026-06-12)
   - New design-token module (`an_fsq7_simulator/theme.py`) replacing the
     accumulated ~37-color terminal-green chrome with the SAGE console

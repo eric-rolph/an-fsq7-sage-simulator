@@ -14,6 +14,8 @@ Prevents mis-click disasters and accidental engagements.
 
 import reflex as rx
 from dataclasses import dataclass
+
+from . import panel_chrome
 from typing import Optional, Callable
 from datetime import datetime, timedelta
 
@@ -33,7 +35,7 @@ class PendingAction:
 CRITICAL_ACTIONS = {
     "launch_intercept": {
         "title": "LAUNCH INTERCEPTOR",
-        "icon": "⚡",
+        "icon": "►",
         "color": "#E04438",
         "warning": "This will dispatch an interceptor to engage the target.",
         "confirm_text": "CONFIRM LAUNCH",
@@ -53,7 +55,7 @@ CRITICAL_ACTIONS = {
     },
     "clear_all_filters": {
         "title": "CLEAR ALL FILTERS",
-        "icon": "⚙",
+        "icon": "◆",
         "color": "#F2A93B",
         "warning": "This will reset all active filters and show all tracks.",
         "confirm_text": "CONFIRM",
@@ -119,14 +121,10 @@ def confirmation_dialog(
                             color=action_config["color"]
                         ),
                         rx.vstack(
-                            rx.heading(
-                                action_config["title"],
-                                size="6",
-                                color=action_config["color"]
-                            ),
+                            panel_chrome.legend_plate(action_config["title"]),
                             rx.text(
                                 f"Target: {target_id}",
-                                font_family="Courier New",
+                                font_family="'IBM Plex Mono', 'Courier New', monospace",
                                 font_size="14px",
                                 color="#6FBF73"
                             ),
@@ -143,7 +141,7 @@ def confirmation_dialog(
                     rx.box(
                         rx.text(
                             action_config["warning"],
-                            font_family="Courier New",
+                            font_family="'IBM Plex Mono', 'Courier New', monospace",
                             font_size="13px",
                             color="#F2A93B" if action_config["severity"] != "critical" else "#E04438",
                             text_align="center"
@@ -207,7 +205,7 @@ def confirmation_dialog(
                             variant="soft",
                             on_click=on_cancel,
                             style={
-                                "font_family": "Courier New",
+                                "font_family": "'IBM Plex Mono', monospace",
                                 "flex": 1,
                                 "font_size": "16px"
                             }
@@ -218,7 +216,7 @@ def confirmation_dialog(
                             color_scheme="red",
                             on_click=on_confirm,
                             style={
-                                "font_family": "Courier New",
+                                "font_family": "'IBM Plex Mono', monospace",
                                 "flex": 1,
                                 "font_size": "16px"
                             }
@@ -299,7 +297,7 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
                         font_size="18px",
                         font_weight="bold",
                         color="#F2A93B",
-                        font_family="Courier New"
+                        font_family="'IBM Plex Mono', 'Courier New', monospace"
                     ),
                     spacing="0",
                     align_items="center"
@@ -315,7 +313,7 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
                     color_scheme="amber",
                     on_click=on_undo,
                     style={
-                        "font_family": "Courier New",
+                        "font_family": "'IBM Plex Mono', monospace",
                         "font_weight": "bold"
                     }
                 )
@@ -349,12 +347,7 @@ def undo_history_panel(actions: list[PendingAction]) -> rx.Component:
     """
     return rx.box(
         rx.vstack(
-            rx.heading(
-                "ACTION HISTORY",
-                size="4",
-                color="#D8DCD0",
-                font_family="Courier New"
-            ),
+            panel_chrome.legend_plate("ACTION HISTORY"),
             
             rx.divider(border_color="#1F262C"),
             
@@ -395,7 +388,7 @@ def undo_history_row(action: PendingAction) -> rx.Component:
         # Timestamp
         rx.text(
             datetime.fromtimestamp(action.timestamp).strftime("%H:%M:%S"),
-            font_family="Courier New",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_size="10px",
             color="#8B949C",
             width="70px",
@@ -419,7 +412,7 @@ def undo_history_row(action: PendingAction) -> rx.Component:
                 color_scheme="amber",
                 variant="soft",
                 on_click=lambda: [],  # TODO: Wire undo
-                style={"font_family": "Courier New", "font_size": "9px"}
+                style={"font_family": "'IBM Plex Mono', monospace", "font_size": "9px"}
             ),
             rx.text(
                 "—",

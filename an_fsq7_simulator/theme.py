@@ -60,6 +60,20 @@ LAMP_OFF = "#39322C"         # Unlit filament well
 PAPER_STOCK = "#EDE6D6"
 PAPER_INK = "#2A2620"
 
+# ----------------------------------------------------------- typography
+# Three materials, three voices. IBM Plex is the thematically perfect
+# free family — IBM built the AN/FSQ-7. Loaded via Google Fonts in
+# interactive_sage.py (rx.App stylesheets).
+FONT_LEGEND = "'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif"  # engraved panel legends
+FONT_MONO = "'IBM Plex Mono', 'Courier New', monospace"  # teletype / readouts
+# Glass keeps the 5x7 dot-matrix character generator (assets/dot_matrix_font.js)
+
+# Engraved glyphs the chrome may use. Anything pictographic (emoji)
+# breaks the console fiction; these render monochrome text-presentation
+# and read as engraved geometry or period symbols.
+# Enforced by tests/design_language/test_engraved_chrome.py.
+ALLOWED_GLYPHS = set("✓✗✕⚠◉◆►▲▼▸•■●○△▽◇⬟♪→⊕◎⌖")
+
 # Every color the panel chrome may use. The guardrail test normalizes
 # hex literals found in component sources and asserts membership here.
 ALLOWED_COLORS = {

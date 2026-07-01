@@ -13,6 +13,7 @@ This makes the light gun interaction obvious and satisfying.
 import reflex as rx
 from typing import Optional
 from ..state_model import Track, UIState
+from . import panel_chrome
 
 
 def crosshair_cursor() -> rx.Component:
@@ -45,7 +46,7 @@ def track_detail_panel(track: Optional[Track], armed: bool, on_launch=None, on_c
         track != None,
         _track_detail_content(track, armed, on_launch=on_launch, on_clear=on_clear),
         rx.box(
-            rx.heading("TARGET DETAIL", size="4", color="#D8DCD0", margin_bottom="0.5rem"),
+            panel_chrome.legend_plate("TARGET DETAIL"),
             rx.box(
                 rx.text(
                     rx.cond(armed, "LIGHT GUN ARMED - SELECT TARGET", "NO TARGET SELECTED"),
@@ -95,7 +96,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
     return rx.box(
         # Header with track ID
         rx.hstack(
-            rx.heading("TARGET DETAIL", size="4", color="#D8DCD0"),
+            panel_chrome.legend_plate("TARGET DETAIL"),
             rx.badge("SELECTED", color_scheme="green"),
             justify="between",
             width="100%",
@@ -108,7 +109,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 rx.text("ID:", font_weight="bold", color="#D8DCD0", width="60px"),
                 rx.text(
                     track.id,
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#F2A93B",
                     font_size="1.2rem",
                 ),
@@ -134,7 +135,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 rx.text("ALTITUDE", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{track.altitude:,} ft",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                     font_size="1.1rem",
                 ),
@@ -144,7 +145,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 rx.text("SPEED", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{track.speed:.0f} kts",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                     font_size="1.1rem",
                 ),
@@ -154,7 +155,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 rx.text("HEADING", font_size="0.8rem", color="#8B949C"),
                 rx.text(
                     f"{track.heading:.0f}°",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#8B949C",
                     font_size="1.1rem",
                 ),
@@ -183,7 +184,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
             rx.text("POSITION", font_size="0.8rem", color="#8B949C", margin_bottom="0.25rem"),
             rx.text(
                 f"X: {track.x:.3f}  Y: {track.y:.3f}",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 color="#8B949C",
                 font_size="0.9rem",
             ),
@@ -195,7 +196,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
             rx.text("VELOCITY", font_size="0.8rem", color="#8B949C", margin_bottom="0.25rem"),
             rx.text(
                 f"VX: {track.vx:.4f}  VY: {track.vy:.4f}",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 color="#8B949C",
                 font_size="0.9rem",
             ),
@@ -209,7 +210,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 rx.text("TIME TO IMPACT", font_size="0.8rem", color="#E04438", margin_bottom="0.25rem"),
                 rx.text(
                     f"T-{track.t_minus:.1f}s",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     color="#E04438",
                     font_size="1.5rem",
                     font_weight="bold",
@@ -227,7 +228,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
         # Action buttons
         rx.vstack(
             rx.button(
-                "🚀 LAUNCH INTERCEPT",
+                "LAUNCH INTERCEPT",
                 on_click=on_launch if on_launch else lambda: None,
                 background="#2C353D",
                 color="#D8DCD0",
@@ -238,7 +239,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
                 _hover={"background": "#2F4230"},
             ),
             rx.button(
-                "✕ CLEAR SELECTION",
+                "CLEAR SELECTION",
                 on_click=on_clear if on_clear else lambda: None,
                 background="#3B2724",
                 color="#E04438",
@@ -312,12 +313,12 @@ def light_gun_controls(on_arm=None) -> rx.Component:
         on_arm: Callback for ARM LIGHT GUN button
     """
     return rx.box(
-        rx.heading("LIGHT GUN", size="4", color="#D8DCD0", margin_bottom="0.5rem"),
+        panel_chrome.legend_plate("LIGHT GUN"),
         
         rx.vstack(
             # Arm/Disarm button
             rx.button(
-                "🎯 ARM LIGHT GUN (D)",
+                "ARM LIGHT GUN (D)",
                 on_click=on_arm if on_arm else lambda: None,
                 background="#2C353D",
                 color="#D8DCD0",

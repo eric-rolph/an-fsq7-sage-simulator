@@ -6,6 +6,8 @@ Provides pause/resume and speed multiplier controls for the simulation.
 
 import reflex as rx
 
+from . import panel_chrome
+
 
 def simulation_control_panel(
     is_paused: bool,
@@ -39,8 +41,7 @@ def simulation_control_panel(
     return rx.box(
         rx.vstack(
             # Header
-            rx.heading("SIMULATION CONTROLS", size="5", color="#D8DCD0"
-            ),
+            panel_chrome.legend_plate("SIMULATION CONTROLS"),
             
             # Status indicator
             # Status indicators
@@ -106,7 +107,7 @@ def simulation_control_panel(
             rx.cond(
                 is_paused,
                 rx.button(
-                    "▶ RESUME",
+                    "RESUME",
                     on_click=on_resume,
                     width="100%",
                     background="#2F4230",
@@ -121,7 +122,7 @@ def simulation_control_panel(
                     aria_pressed="false",
                 ),
                 rx.button(
-                    "⏸ PAUSE",
+                    "HOLD",
                     on_click=on_pause,
                     width="100%",
                     background="#5C4A22",
@@ -139,7 +140,7 @@ def simulation_control_panel(
             
             # Speed multiplier buttons
             rx.vstack(
-                rx.text("SPEED MULTIPLIER", font_size="12px", color="#8B949C"),
+                panel_chrome.legend_text("SPEED MULTIPLIER", dim=True),
                 rx.hstack(
                     rx.button(
                         "0.5x",
@@ -253,7 +254,7 @@ def simulation_control_panel(
             # Python-level conditional: on_end_scenario is a compile-time
             # callback reference, not a state Var.
             rx.button(
-                "■ END SCENARIO / DEBRIEF",
+                "END EXERCISE",
                 on_click=on_end_scenario,
                 width="100%",
                 background="#4A2622",

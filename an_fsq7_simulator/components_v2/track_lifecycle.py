@@ -84,7 +84,7 @@ TRACK_STATE_STYLES = {
         "color": "#EFE8D8",           # Cyan
         "glow": "0 0 15px #EFE8D8, 0 0 30px #EFE8D8",
         "size": 7,
-        "icon": "⚡",                  # Intercept assigned
+        "icon": "►",                  # Intercept assigned
         "blink": False,
         "pulse_speed": "2s",          # Slow pulse
         "description": "ASSIGNED - Intercept in progress"
@@ -252,7 +252,7 @@ TRACK_LIFECYCLE_CSS = """
     top: -20px;
     left: 50%;
     transform: translateX(-50%);
-    font-family: 'Courier New', monospace;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
     font-size: 10px;
     padding: 2px 6px;
     border-radius: 3px;
@@ -308,7 +308,7 @@ function renderTrackWithState(ctx, track, trackLifecycle) {
     }
     
     // Draw state icon above track
-    ctx.font = '12px Courier New';
+    ctx.font = '12px IBM Plex Mono, Courier New';
     ctx.fillStyle = style.color;
     ctx.globalAlpha = 1.0;
     ctx.textAlign = 'center';

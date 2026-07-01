@@ -12,6 +12,8 @@ Toggle with Shift+I keyboard shortcut
 import reflex as rx
 from typing import List
 
+from . import panel_chrome
+
 
 def inspector_metric_box(
     label: str,
@@ -33,14 +35,14 @@ def inspector_metric_box(
             label,
             color="#8B949C",
             font_size="0.7rem",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             margin_bottom="0.25rem"
         ),
         rx.text(
             f"{value}{unit}" if unit else value,
             color=color,
             font_size="1rem",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_weight="bold"
         ),
         padding="0.5rem",
@@ -70,13 +72,7 @@ def cpu_state_panel(
         instruction_queue_depth: Number of instructions waiting
     """
     return rx.box(
-        rx.heading(
-            "CPU STATE",
-            size="3",
-            color="#D8DCD0",
-            font_family="'Courier New', monospace",
-            margin_bottom="0.75rem"
-        ),
+        panel_chrome.legend_text("CPU STATE"),
         
         # Registers
         rx.grid(
@@ -95,7 +91,7 @@ def cpu_state_panel(
                 current_instruction,
                 color="#F2A93B",
                 font_size="1rem",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold"
             ),
             padding="0.5rem",
@@ -145,7 +141,7 @@ def memory_bank_indicator(
             f"BANK {bank_id}",
             color=rx.cond(active, "#F2A93B", "#8B949C"),
             font_size="0.7rem",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_weight="bold",
             margin_bottom="0.25rem"
         ),
@@ -155,13 +151,13 @@ def memory_bank_indicator(
                 program_name,
                 color="#D8DCD0",
                 font_size="0.6rem",
-                font_family="'Courier New', monospace"
+                font_family="'IBM Plex Mono', 'Courier New', monospace"
             ),
             rx.text(
                 "EMPTY",
                 color="#8B949C",
                 font_size="0.6rem",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_style="italic"
             )
         ),
@@ -171,7 +167,7 @@ def memory_bank_indicator(
                 f"{access_count} ops/s",
                 color="#F2A93B",
                 font_size="0.6rem",
-                font_family="'Courier New', monospace"
+                font_family="'IBM Plex Mono', 'Courier New', monospace"
             ),
             rx.box()
         ),
@@ -193,19 +189,13 @@ def memory_visualization_panel(
         memory_banks: List of memory bank states
     """
     return rx.box(
-        rx.heading(
-            "MEMORY BANKS",
-            size="3",
-            color="#D8DCD0",
-            font_family="'Courier New', monospace",
-            margin_bottom="0.75rem"
-        ),
+        panel_chrome.legend_text("MEMORY BANKS"),
         
         rx.text(
             "16 banks × 4K words each = 64K total",
             color="#8B949C",
             font_size="0.7rem",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
         
@@ -257,7 +247,7 @@ def queue_indicator(
                 queue_name,
                 color="#D8DCD0",
                 font_size="0.8rem",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold"
             ),
             rx.spacer(),
@@ -273,7 +263,7 @@ def queue_indicator(
                     rx.cond(depth > medium_threshold, "#F2A93B", "#D8DCD0")
                 ),
                 font_size="0.8rem",
-                font_family="'Courier New', monospace",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_weight="bold"
             ),
             width="100%",
@@ -308,7 +298,7 @@ def queue_indicator(
             ),
             color="#8B949C",
             font_size="0.65rem",
-            font_family="'Courier New', monospace"
+            font_family="'IBM Plex Mono', 'Courier New', monospace"
         ),
         
         padding="0.75rem",
@@ -338,19 +328,13 @@ def queue_inspector_panel(
         display_processing_rate: Display updates per second
     """
     return rx.box(
-        rx.heading(
-            "PROCESSING QUEUES",
-            size="3",
-            color="#D8DCD0",
-            font_family="'Courier New', monospace",
-            margin_bottom="0.75rem"
-        ),
+        panel_chrome.legend_text("PROCESSING QUEUES"),
         
         rx.text(
             "Monitor system bottlenecks",
             color="#8B949C",
             font_size="0.7rem",
-            font_family="'Courier New', monospace",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             margin_bottom="0.75rem"
         ),
         
@@ -386,14 +370,14 @@ def queue_inspector_panel(
                     "⚠ BOTTLENECK DETECTED",
                     color="#E04438",
                     font_size="0.9rem",
-                    font_family="'Courier New', monospace",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_weight="bold"
                 ),
                 rx.text(
                     "System processing capacity exceeded. Consider reducing simulation speed.",
                     color="#F2A93B",
                     font_size="0.7rem",
-                    font_family="'Courier New', monospace"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 padding="0.75rem",
                 background="#3B2724",
@@ -427,13 +411,7 @@ def simulation_metrics_panel(
         speed_multiplier: Current simulation speed
     """
     return rx.box(
-        rx.heading(
-            "SIMULATION METRICS",
-            size="3",
-            color="#D8DCD0",
-            font_family="'Courier New', monospace",
-            margin_bottom="0.75rem"
-        ),
+        panel_chrome.legend_text("SIMULATION METRICS"),
         
         rx.grid(
             inspector_metric_box("ACTIVE TRACKS", active_tracks.to(str)),
@@ -503,12 +481,7 @@ def system_inspector_overlay(
         rx.box(
             # Header with close button
             rx.hstack(
-                rx.heading(
-                    "🔍 SYSTEM INSPECTOR",
-                    size="4",
-                    color="#D8DCD0",
-                    font_family="'Courier New', monospace"
-                ),
+                panel_chrome.legend_plate("SYSTEM INSPECTOR"),
                 rx.spacer(),
                 rx.button(
                     "✕ CLOSE (Shift+I)",

@@ -14,6 +14,7 @@ import reflex as rx
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass
 from ..state_model import Track
+from . import panel_chrome
 from . import system_messages
 
 # Workflow steps with descriptions
@@ -44,7 +45,7 @@ WORKFLOW_STEPS = {
         "color": "#EFE8D8",
         "instruction": "Click 'LAUNCH INTERCEPT' button",
         "action": "Dispatch interceptor",
-        "icon": "⚡"
+        "icon": "►"
     },
     "confirm": {
         "label": "5. CONFIRM",
@@ -211,7 +212,7 @@ def workflow_step_indicator(step: str, is_current: bool, is_complete: bool) -> r
         # Label
         rx.text(
             step_info["label"],
-            font_family="Courier New",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_size="11px",
             font_weight=rx.cond(is_current, "bold", "normal"),
             color=color,
@@ -316,14 +317,10 @@ def _step_header(step_name: str) -> rx.Component:
             color=info["color"]
         ),
         rx.vstack(
-            rx.heading(
-                info["label"],
-                size="5",
-                color=info["color"]
-            ),
+            panel_chrome.legend_plate(info["label"]),
             rx.text(
                 info["instruction"],
-                font_family="Courier New",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="12px",
                 color="#6FBF73"
             ),
@@ -359,7 +356,7 @@ def detect_content() -> rx.Component:
         rx.box(
             rx.vstack(
                 rx.text("ACTIVE CONTACTS", font_size="10px", color="#8B949C"),
-                rx.text("--", font_size="32px", color="#D8DCD0", font_family="Courier New"),
+                rx.text("--", font_size="32px", color="#D8DCD0", font_family="'IBM Plex Mono', 'Courier New', monospace"),
                 spacing="0"
             ),
             padding="15px",
@@ -415,14 +412,14 @@ def inspect_content(track: Track, state_class) -> rx.Component:
                 track.id,
                 font_size="18px",
                 color="#F2A93B",
-                font_family="Courier New"
+                font_family="'IBM Plex Mono', 'Courier New', monospace"
             ),
             rx.button(
                 "VIEW DETAILS →",
                 size="2",
                 color_scheme="amber",
                 on_click=lambda: state_class.advance_workflow(track.id),
-                style={"font_family": "Courier New"}
+                style={"font_family": "'IBM Plex Mono', monospace"}
             ),
             spacing="2",
             padding="15px",
@@ -464,7 +461,7 @@ def designate_content(track: Track, state_class) -> rx.Component:
                     rx.text(
                         track.id,
                         color="#F2A93B",
-                        font_family="Courier New",
+                        font_family="'IBM Plex Mono', 'Courier New', monospace",
                         font_weight="bold"
                     ),
                     justify="between",
@@ -481,19 +478,19 @@ def designate_content(track: Track, state_class) -> rx.Component:
                 ),
                 rx.hstack(
                     rx.text("ALTITUDE:", color="#8B949C", font_size="11px"),
-                    rx.text(f"{track.altitude} ft", color="#D8DCD0", font_family="Courier New"),
+                    rx.text(f"{track.altitude} ft", color="#D8DCD0", font_family="'IBM Plex Mono', 'Courier New', monospace"),
                     justify="between",
                     width="100%"
                 ),
                 rx.hstack(
                     rx.text("SPEED:", color="#8B949C", font_size="11px"),
-                    rx.text(f"{track.speed} kts", color="#D8DCD0", font_family="Courier New"),
+                    rx.text(f"{track.speed} kts", color="#D8DCD0", font_family="'IBM Plex Mono', 'Courier New', monospace"),
                     justify="between",
                     width="100%"
                 ),
                 rx.hstack(
                     rx.text("HEADING:", color="#8B949C", font_size="11px"),
-                    rx.text(f"{track.heading}°", color="#D8DCD0", font_family="Courier New"),
+                    rx.text(f"{track.heading}°", color="#D8DCD0", font_family="'IBM Plex Mono', 'Courier New', monospace"),
                     justify="between",
                     width="100%"
                 ),
@@ -528,7 +525,7 @@ def designate_content(track: Track, state_class) -> rx.Component:
                 size="3",
                 color_scheme="red",
                 on_click=lambda: state_class.confirm_hostile(track.id),
-                style={"font_family": "Courier New", "flex": 1}
+                style={"font_family": "'IBM Plex Mono', monospace", "flex": 1}
             ),
             rx.button(
                 "✗ CANCEL",
@@ -536,7 +533,7 @@ def designate_content(track: Track, state_class) -> rx.Component:
                 variant="soft",
                 color_scheme="gray",
                 on_click=lambda: state_class.cancel_designation(track.id),
-                style={"font_family": "Courier New", "flex": 1}
+                style={"font_family": "'IBM Plex Mono', monospace", "flex": 1}
             ),
             spacing="3",
             width="100%"
@@ -565,7 +562,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
                     track.id,
                     font_size="24px",
                     color="#E04438",
-                    font_family="Courier New"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 spacing="0"
             ),
@@ -580,7 +577,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
         # Launch button (BIG and obvious)
         rx.button(
             rx.vstack(
-                rx.text("⚡", font_size="48px"),
+                rx.text("⚠", font_size="48px"),
                 rx.text(
                     "LAUNCH INTERCEPT",
                     font_size="18px",
@@ -594,7 +591,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
             padding="30px",
             on_click=lambda: state_class.advance_workflow(track.id), # TODO: Trigger actual launch logic
             style={
-                "font_family": "Courier New",
+                "font_family": "'IBM Plex Mono', monospace",
                 "cursor": "pointer"
             }
         ),
@@ -617,7 +614,7 @@ def assign_content(track: Track, state_class) -> rx.Component:
             color_scheme="gray",
             width="100%",
             on_click=lambda: state_class.cancel_designation(track.id),
-            style={"font_family": "Courier New"}
+            style={"font_family": "'IBM Plex Mono', monospace"}
         ),
         
         align_items="center",
@@ -643,7 +640,7 @@ def confirm_content(track: Track, state_class) -> rx.Component:
                     track.workflow_interceptor_id, # This needs to be set during assign
                     font_size="20px",
                     color="#EFE8D8",
-                    font_family="Courier New"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 rx.text("→", font_size="24px", color="#8B949C"),
                 rx.text("TARGET", font_size="10px", color="#8B949C"),
@@ -651,7 +648,7 @@ def confirm_content(track: Track, state_class) -> rx.Component:
                     track.id,
                     font_size="20px",
                     color="#E04438",
-                    font_family="Courier New"
+                    font_family="'IBM Plex Mono', 'Courier New', monospace"
                 ),
                 spacing="2"
             ),
@@ -682,7 +679,7 @@ def confirm_content(track: Track, state_class) -> rx.Component:
         rx.box(
             rx.vstack(
                 rx.text("TIME TO INTERCEPT", font_size="10px", color="#8B949C"),
-                rx.text("00:45", font_size="32px", color="#EFE8D8", font_family="Courier New"),
+                rx.text("00:45", font_size="32px", color="#EFE8D8", font_family="'IBM Plex Mono', 'Courier New', monospace"),
                 spacing="0"
             ),
             padding="15px",
@@ -701,7 +698,7 @@ def confirm_content(track: Track, state_class) -> rx.Component:
             color_scheme="green",
             width="100%",
             on_click=lambda: state_class.reset_workflow(track.id),
-            style={"font_family": "Courier New"},
+            style={"font_family": "'IBM Plex Mono', monospace"},
             margin_top="20px"
         ),
         

@@ -532,7 +532,7 @@ class CRTRadarScope {
             
             // Question mark for uncorrelated tracks
             if (track.correlation_state === 'uncorrelated') {
-                this.persistenceCtx.font = '14px "Courier New", monospace';
+                this.persistenceCtx.font = '14px "IBM Plex Mono", "Courier New", monospace';
                 this.persistenceCtx.textAlign = 'center';
                 this.persistenceCtx.textBaseline = 'middle';
                 this.persistenceCtx.fillText('?', x + 12, y - 10);
@@ -823,7 +823,7 @@ class CRTRadarScope {
             // Add ID label if active
             if (interceptor.status === 'AIRBORNE' || interceptor.status === 'ENGAGING') {
                 this.ctx.fillStyle = 'rgba(255, 180, 100, 0.9)';  // P14 orange monochrome
-                this.ctx.font = '10px "Courier New", monospace';
+                this.ctx.font = '10px "IBM Plex Mono", "Courier New", monospace';
                 this.ctx.textAlign = 'left';
                 this.ctx.textBaseline = 'middle';
                 this.ctx.fillText(interceptor.id, x + 12, y);

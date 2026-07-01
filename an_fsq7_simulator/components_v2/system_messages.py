@@ -19,6 +19,8 @@ from typing import List
 from datetime import datetime
 from dataclasses import dataclass
 
+from . import panel_chrome
+
 
 @dataclass
 class SystemMessage:
@@ -31,15 +33,15 @@ class SystemMessage:
 
 # Message categories with colors
 MESSAGE_STYLES = {
-    "INFO": {"color": "#D8DCD0", "icon": "ℹ"},
+    "INFO": {"color": "#D8DCD0", "icon": "•"},
     "ACTION": {"color": "#EFE8D8", "icon": "▶"},
     "WARNING": {"color": "#F2A93B", "icon": "⚠"},
     "ERROR": {"color": "#E04438", "icon": "✗"},
     "SUCCESS": {"color": "#6FBF73", "icon": "✓"},
     "TRACK": {"color": "#EFE8D8", "icon": "◉"},
-    "INTERCEPT": {"color": "#E8B0A8", "icon": "⚡"},
-    "FILTER": {"color": "#F2A93B", "icon": "⚙"},
-    "CPU": {"color": "#EFE8D8", "icon": "⚙"},
+    "INTERCEPT": {"color": "#E8B0A8", "icon": "►"},
+    "FILTER": {"color": "#F2A93B", "icon": "◆"},
+    "CPU": {"color": "#EFE8D8", "icon": "◆"},
 }
 
 
@@ -56,7 +58,7 @@ def message_row(msg: SystemMessage) -> rx.Component:
         # Timestamp
         rx.text(
             msg.timestamp,
-            font_family="Courier New",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_size="10px",
             color="#8B949C",
             width="80px",
@@ -88,7 +90,7 @@ def message_row(msg: SystemMessage) -> rx.Component:
         # Message text
         rx.text(
             msg.message,
-            font_family="Courier New",
+            font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_size="11px",
             color="#D8DCD0",
             flex_grow="1"
@@ -99,7 +101,7 @@ def message_row(msg: SystemMessage) -> rx.Component:
             msg.details != "",
             rx.text(
                 msg.details,
-                font_family="Courier New",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="10px",
                 color="#8B949C",
                 font_style="italic"
@@ -129,12 +131,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
         rx.vstack(
             # Header
             rx.hstack(
-                rx.heading(
-                    "SYSTEM MESSAGES",
-                    size="4",
-                    color="#D8DCD0",
-                    font_family="Courier New"
-                ),
+                panel_chrome.legend_plate("SYSTEM MESSAGES"),
                 rx.badge(
                     messages.length().to(str) + " entries",
                     color_scheme="green",
@@ -148,7 +145,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                     color_scheme="red",
                     on_click=on_clear if on_clear else lambda: None,
                     style={
-                        "font_family": "Courier New",
+                        "font_family": "'IBM Plex Mono', monospace",
                         "font_size": "10px"
                     }
                 ),
@@ -185,14 +182,14 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
                         "Last update: " + messages[-1].timestamp,
                         "Last update: --:--:--"
                     ),
-                    font_family="Courier New",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="10px",
                     color="#8B949C"
                 ),
                 rx.spacer(),
                 rx.text(
                     "Auto-scroll: ON",
-                    font_family="Courier New",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
                     font_size="10px",
                     color="#6FBF73"
                 ),
@@ -222,7 +219,7 @@ def system_messages_compact(messages: List[SystemMessage], max_entries: int = 5)
         rx.vstack(
             rx.text(
                 "RECENT ACTIVITY",
-                font_family="Courier New",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
                 font_size="11px",
                 font_weight="bold",
                 color="#D8DCD0",

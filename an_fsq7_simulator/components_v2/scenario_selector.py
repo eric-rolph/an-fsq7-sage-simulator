@@ -8,6 +8,8 @@ for testing and demonstration purposes.
 import reflex as rx
 from an_fsq7_simulator.sim import scenarios as sim_scenarios
 
+from . import panel_chrome
+
 
 def scenario_selector_panel(
     current_scenario: str,
@@ -29,7 +31,7 @@ def scenario_selector_panel(
     
     return rx.box(
         rx.vstack(
-            rx.heading("SCENARIO SELECTOR", size="6", color="#D8DCD0"),
+            panel_chrome.legend_plate("SCENARIO SELECTOR"),
             rx.hstack(
                 rx.select(
                     scenarios,
@@ -41,7 +43,7 @@ def scenario_selector_panel(
                         "background": "#46535E",
                         "border": "1px solid #1F262C",
                         "color": "#D8DCD0",
-                        "font-family": "'Courier New', monospace",
+                        "font-family": "'IBM Plex Mono', 'Courier New', monospace",
                     },
                     aria_label="Select simulation scenario. Keyboard shortcut: 1-7 for quick selection",
                     role="combobox",
