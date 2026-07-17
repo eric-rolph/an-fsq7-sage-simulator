@@ -61,3 +61,7 @@ Thumbs.db
 BROWSER_TEST_SCRIPT.js
 RECONCILE_DIRECTORIES.ps1
 fix_sd_console.py
+
+# Play-test reports live outside the repo (in-repo writes trigger reflex
+# dev-watcher recompiles that reset backend state mid-playthrough)
+playtest/reports/
