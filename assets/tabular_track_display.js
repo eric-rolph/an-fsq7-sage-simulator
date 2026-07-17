@@ -116,63 +116,36 @@ function drawEFeature(ctx, x, y, color, alpha) {
  * Returns {A: {x,y}, B: {x,y}, C: {x,y}, D: {x,y}}
  */
 function calculateFeaturePositions(centerX, centerY, features, positionMode, charDims) {
+    // C702-416L-ST figure 4-8: the format is a compact THREE-ROW grid beside
+    // the E (point) feature, with the middle row aligned to the point:
+    //     row 1:      A1 A2 A3 A4
+    //     row 2:  E   D1 D2 B1 B2      (manual: E | D1 D2 A5 A6)
+    //     row 3:      C1 C2 C3 C4
+    // The block sits left or right of E; the vector's direction decides which
+    // (so the vector can never sweep across the characters).
     const positions = {};
-    const featureHeight = charDims.height + FEATURE_SPACING;
-    const margin = 12;  // Distance from E feature to start of format
-    
-    switch (positionMode) {
-        case POSITION_MODES.RIGHT:
-            // Format to right: E | A
-            //                    | B
-            //                    | D
-            //                    | C
-            positions.A = { x: centerX + margin, y: centerY - featureHeight * 1.5 };
-            positions.B = { x: centerX + margin, y: centerY - featureHeight * 0.5 };
-            positions.D = { x: centerX + margin, y: centerY + featureHeight * 0.5 };
-            positions.C = { x: centerX + margin, y: centerY + featureHeight * 1.5 };
-            break;
-            
-        case POSITION_MODES.LEFT:
-            // Format to left: A | E
-            //                 B |
-            //                 D |
-            //                 C |
-            const maxWidth = Math.max(
-                features.A ? window.DotMatrixFont.getStringWidth(features.A, CHAR_SPACING) : 0,
-                features.B ? window.DotMatrixFont.getStringWidth(features.B, CHAR_SPACING) : 0,
-                features.C ? window.DotMatrixFont.getStringWidth(features.C, CHAR_SPACING) : 0,
-                features.D ? window.DotMatrixFont.getStringWidth(features.D, CHAR_SPACING) : 0
-            );
-            positions.A = { x: centerX - margin - maxWidth, y: centerY - featureHeight * 1.5 };
-            positions.B = { x: centerX - margin - maxWidth, y: centerY - featureHeight * 0.5 };
-            positions.D = { x: centerX - margin - maxWidth, y: centerY + featureHeight * 0.5 };
-            positions.C = { x: centerX - margin - maxWidth, y: centerY + featureHeight * 1.5 };
-            break;
-            
-        case POSITION_MODES.ABOVE:
-            // Format above: A B D
-            //               C
-            //               E
-            const aWidth = features.A ? window.DotMatrixFont.getStringWidth(features.A, CHAR_SPACING) : 0;
-            positions.A = { x: centerX - aWidth / 2, y: centerY - margin - featureHeight * 2 };
-            positions.B = { x: centerX - aWidth / 2, y: centerY - margin - featureHeight };
-            positions.D = { x: centerX - aWidth / 2, y: centerY - margin - featureHeight };
-            positions.C = { x: centerX - aWidth / 2, y: centerY - margin };
-            break;
-            
-        case POSITION_MODES.BELOW:
-            // Format below: E
-            //               A
-            //               B D
-            //               C
-            const bWidth = features.B ? window.DotMatrixFont.getStringWidth(features.B, CHAR_SPACING) : 0;
-            positions.A = { x: centerX - bWidth / 2, y: centerY + margin };
-            positions.B = { x: centerX - bWidth / 2, y: centerY + margin + featureHeight };
-            positions.D = { x: centerX - bWidth / 2, y: centerY + margin + featureHeight };
-            positions.C = { x: centerX - bWidth / 2, y: centerY + margin + featureHeight * 2 };
-            break;
-    }
-    
+    const rowHeight = charDims.height + FEATURE_SPACING;
+    const margin = 10;  // Distance from E feature to the block
+
+    const blockWidth = Math.max(
+        features.A ? window.DotMatrixFont.getStringWidth(features.A, CHAR_SPACING) : 0,
+        window.DotMatrixFont.getStringWidth(
+            (features.D || '') + (features.B || ''), CHAR_SPACING),
+        features.C ? window.DotMatrixFont.getStringWidth(features.C, CHAR_SPACING) : 0
+    );
+
+    const onLeft = (positionMode === POSITION_MODES.LEFT);
+    const blockX = onLeft ? (centerX - margin - blockWidth) : (centerX + margin);
+
+    // Middle row vertically centered on the point feature
+    const row2Y = centerY - charDims.height / 2;
+    positions.A = { x: blockX, y: row2Y - rowHeight };
+    // Row 2 holds D then B, side by side
+    positions.D = { x: blockX, y: row2Y };
+    positions.B = { x: blockX + window.DotMatrixFont.getStringWidth(features.D || '', CHAR_SPACING)
+                        + CHAR_SPACING, y: row2Y };
+    positions.C = { x: blockX, y: row2Y + rowHeight };
+
     return positions;
 }
 

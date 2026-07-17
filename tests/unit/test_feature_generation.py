@@ -84,57 +84,37 @@ class TestFeatureGeneration:
         
         assert result == "X   "
 
-    def test_feature_b_altitude_and_speed_slow(self):
-        """Verify feature B formats altitude and slow speed."""
+    def test_feature_b_low_altitude(self):
+        """Feature B is the 2-char altitude code (speed lives in the vector,
+        per C702 fig 4-9; block layout per fig 4-8)."""
         track = Track(
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=250, altitude=8000,
             track_type="unknown"
         )
-        
-        result = generate_feature_b(track)
-        
-        assert result == " 8SL"
 
-    def test_feature_b_medium_speed(self):
-        """Verify feature B identifies medium speed."""
+        assert generate_feature_b(track) == " 8"
+
+    def test_feature_b_mid_altitude(self):
         track = Track(
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=450, altitude=35000,
             track_type="unknown"
         )
-        
-        result = generate_feature_b(track)
-        
-        assert result == "35MD"
 
-    def test_feature_b_fast_speed(self):
-        """Verify feature B identifies fast speed."""
-        track = Track(
-            id="TEST",
-            x=0.5, y=0.5,
-            heading=0, speed=700, altitude=42000,
-            track_type="unknown"
-        )
-        
-        result = generate_feature_b(track)
-        
-        assert result == "42FS"
+        assert generate_feature_b(track) == "35"
 
-    def test_feature_b_supersonic_speed(self):
-        """Verify feature B identifies supersonic speed."""
+    def test_feature_b_high_altitude(self):
         track = Track(
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=1200, altitude=50000,
             track_type="unknown"
         )
-        
-        result = generate_feature_b(track)
-        
-        assert result == "50SS"
+
+        assert generate_feature_b(track) == "50"
 
     def test_feature_c_friendly_low(self):
         """Verify feature C formats friendly low threat."""

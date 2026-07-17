@@ -3122,6 +3122,7 @@ def index() -> rx.Component:
                 "data-overlays": InteractiveSageState.overlays_json_var,
                 "data-selected-track": InteractiveSageState.selected_track_id,
                 "data-lightgun-armed": InteractiveSageState.lightgun_armed_flag,
+                "data-brightness": InteractiveSageState.brightness,
             },
             style={"display": "none"},
         ),

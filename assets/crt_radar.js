@@ -29,6 +29,9 @@ function readSAGEDataBridge() {
     if (overlays !== undefined) window.__SAGE_OVERLAYS__ = overlays;
     window.__SAGE_SELECTED_TRACK__ = bridge.dataset.selectedTrack || '';
     window.__SAGE_LIGHTGUN_ARMED__ = bridge.dataset.lightgunArmed === '1';
+    if (bridge.dataset.brightness !== undefined) {
+        window.__SAGE_BRIGHTNESS__ = parseFloat(bridge.dataset.brightness);
+    }
     return true;
 }
 
@@ -68,42 +71,49 @@ class CRTRadarScope {
         // Per-refresh display degradation for jammed/obscured tracks
         // Map<trackId, {visible, jx, jy}> - recomputed each computer refresh
         this.trackDegradation = new Map();
-        this.sweepAngle = 0;
-        this.brightness = 0.75;
         this.centerX = this.width / 2;
         this.centerY = this.height / 2;
-        
-        // Track history for bright/dim trail rendering (Priority 8 - Task 4)
-        // Map<trackId, Array<{x, y, timestamp}>>
-        // Stores last 7 positions per track for P14 phosphor history effect
-        this.trackHistory = new Map();
-        this.historyMaxLength = 7;
-        this.historyUpdateInterval = 500; // milliseconds between history snapshots
-        this.lastHistoryUpdate = Date.now();
-        
+
+        // Master intensity (wired to the console BRIGHTNESS controls via the
+        // data bridge; C702 p.93 describes the master intensity control R2)
+        this.masterIntensity = 0.95;
+
         // 7x7 Sector Grid State (IBM DSP authentic feature)
         this.show_sector_grid = false;
         this.expansion_level = 1;  // 1x, 2x, 4x, 8x
         this.selected_sector_row = 3;  // 0-6 (center = 3)
         this.selected_sector_col = 3;  // 0-6 (center = 3)
-        
-        // Phosphor persistence decay alpha (how much to fade each frame)
-        // P14 phosphor has ~2-3 second visible persistence (orange afterglow)
-        // At 60fps, need ~0.008-0.010 for proper P14 decay rate
-        this.persistenceDecay = 0.009;  // Gives ~2.5 second trails (matches 2.5s refresh)
-        
-        // SAGE 2.5-second computer refresh cycle (Priority 7 - Phase 3)
-        this.lastComputerRefresh = Date.now();
-        this.refreshInterval = 2500; // milliseconds (historically accurate)
-        this.enableRefreshCycle = true; // Toggle for A/B comparison
-        
+
+        // P14 phosphor (C702-416L-ST pp.40-41): a two-layer cascade screen.
+        // "During excitation ... purple fluorescence of short persistence.
+        //  After excitation ... an orange phosphorescence which persists a
+        //  little over a minute."
+        // We model the excitation flash explicitly (paintMode 'flash') and
+        // give the orange afterglow a ~10s half-life - shorter than the real
+        // minute for legibility, long enough that moving targets drag their
+        // authentic comet-tail of past positions across refresh cycles.
+        this.persistenceDecay = 0.002;       // per frame at ~60fps (~5s half-life)
+        this.flashDurationMs = 420;          // violet excitation flash fade
+        this.paintMode = 'afterglow';        // 'afterglow' | 'flash'
+        this.flashFade = 1.0;
+
+        // Display regeneration: the SDGE reads the TD and RD drums
+        // "approximately every 2.6 seconds" (C702 p.5). There is NO rotating
+        // sweep on an SD console - the whole picture repaints each cycle.
+        this.lastComputerRefresh = 0;        // 0 = paint immediately on start
+        this.refreshInterval = 2600;
+        this.enableRefreshCycle = true;
+
+        // Light gun (C702 ch.V): a photomultiplier that catches the repaint
+        // flash of the symbol under the muzzle - so selection resolves at the
+        // NEXT regeneration, not instantly.
+        this.pendingLightGun = null;         // {trackId, x, y, clickTime}
+
         // Animation
         this.lastFrameTime = Date.now();
-        this.sweepSpeed = 6.0; // degrees per second
-        
-        console.log('[CRT] Initialized with P14 phosphor simulation (monochrome orange - historically accurate)');
-        console.log('[CRT] Persistence decay:', this.persistenceDecay);
-        console.log('[CRT] Computer refresh cycle:', this.enableRefreshCycle ? '2.5 seconds (authentic)' : 'continuous (modern)');
+
+        console.log('[CRT] Initialized: P14 two-stage phosphor (violet flash, long orange afterglow)');
+        console.log('[CRT] Regeneration cycle: 2.6s from display drums, no sweep (SD console authentic)');
         console.log('[CRT] Overlays:', Array.from(this.overlays));
         
         // Light gun click handler
@@ -149,23 +159,41 @@ class CRTRadarScope {
         }
         
         if (nearestTrack) {
-            // Deselect all tracks first
-            this.tracks.forEach(t => t.selected = false);
-            // Select the clicked track
-            nearestTrack.selected = true;
-
-            // Call callback if set
-            if (this.onTrackClick) {
-                this.onTrackClick(nearestTrack);
-            }
-            if (typeof window.playSound === 'function') {
-                window.playSound('lightgun_select', 'effects');
-            }
-
-            console.log('[CRT] Track selected:', nearestTrack.id, 'at distance:', nearestDist.toFixed(3));
+            // The real Model B light gun is a photomultiplier: it fires when
+            // the symbol under the muzzle is next PAINTED (C702 ch.V). So the
+            // selection resolves at the next 2.6s regeneration - the trigger
+            // pull just arms the gun against that symbol.
+            this.pendingLightGun = {
+                trackId: nearestTrack.id,
+                x: nearestTrack.x,
+                y: nearestTrack.y,
+                clickTime: Date.now(),
+            };
+            console.log('[CRT] Light gun held on', nearestTrack.id, '- awaiting next repaint');
         } else {
             console.log('[CRT] No track found near click (tracks:', this.tracks ? this.tracks.length : 0, ')');
         }
+    }
+
+    resolvePendingLightGun() {
+        // Called at each regeneration: the gun catches the repaint flash
+        if (!this.pendingLightGun) return;
+        const pending = this.pendingLightGun;
+        this.pendingLightGun = null;
+        const track = (this.tracks || []).find(t => t.id === pending.trackId);
+        if (!track) {
+            console.log('[CRT] Light gun target', pending.trackId, 'gone before repaint');
+            return;
+        }
+        this.tracks.forEach(t => t.selected = false);
+        track.selected = true;
+        if (this.onTrackClick) {
+            this.onTrackClick(track);
+        }
+        if (typeof window.playSound === 'function') {
+            window.playSound('lightgun_select', 'effects');
+        }
+        console.log('[CRT] Light gun caught repaint of', track.id);
     }
     
     render() {
@@ -178,100 +206,173 @@ class CRTRadarScope {
         }
         
         const now = Date.now();
-        const dt = (now - this.lastFrameTime) / 1000;
         this.lastFrameTime = now;
-        
-        // Update sweep angle
-        this.sweepAngle = (this.sweepAngle + this.sweepSpeed * dt) % 360;
-        
-        // Apply phosphor persistence decay to fade old content (always at 60fps)
+
+        // Slow P14 afterglow decay (~10s half-life; the real orange
+        // phosphorescence persisted over a minute - C702 p.41)
         this.persistenceCtx.globalCompositeOperation = 'source-over';
         this.persistenceCtx.fillStyle = `rgba(0, 0, 0, ${this.persistenceDecay})`;
         this.persistenceCtx.fillRect(0, 0, this.width, this.height);
-        
-        // SAGE 2.5-second computer refresh cycle (Phase 3)
-        // Computer updates display drum every 2.5 seconds, phosphor decays continuously
+
+        // Display regeneration: every 2.6s the SDGE re-reads the drums and
+        // repaints EVERYTHING (C702 p.5). Between regenerations nothing is
+        // painted - the picture just decays. This rhythm - flash, breathe,
+        // flash - is the authentic "aliveness" of an SD console. No sweep.
         const timeSinceRefresh = now - this.lastComputerRefresh;
-        const shouldRefresh = this.enableRefreshCycle 
+        const shouldRefresh = this.enableRefreshCycle
             ? (timeSinceRefresh >= this.refreshInterval)
-            : true; // Always refresh if cycle disabled (modern continuous mode)
-        
+            : true;
+
         if (shouldRefresh) {
-            // Fetch updated track data from window globals
             this.updateTrackData();
-            
-            // Write fresh data to persistence layer (computer refresh)
-            this.addSweepToPersistence();
+            // Clutter speckle rolls fresh each regeneration
             this.drawWeatherOnPersistence();
             this.drawJammingOnPersistence();
-            this.drawTracksOnPersistence();
-            
-            // Reset refresh timer
-            if (this.enableRefreshCycle) {
-                this.lastComputerRefresh = now;
-            }
-        } else {
-            // Between refreshes: only add sweep trail, don't redraw tracks
-            // This simulates phosphor persistence while waiting for next computer update
-            this.addSweepToPersistence();
+            // Stamp POINT features into the afterglow layer: successive
+            // regenerations of a moving target leave the authentic comet
+            // tail of past positions. (Stamping the full character blocks
+            // too smears text into soup - real P14 did exactly that, which
+            // is partly why the displays were so dim/fuzzy; we trade that
+            // last bit of realism for legible labels.)
+            this.stampPointsToPersistence();
+            this.lastComputerRefresh = now;
+            // The light gun catches the repaint of its held symbol
+            this.resolvePendingLightGun();
         }
-        
-        // Now composite everything to main display canvas
+
+        // Composite to the visible canvas
         this.ctx.fillStyle = '#000';
         this.ctx.fillRect(0, 0, this.width, this.height);
-        
-        // Save context state before zoom transformation
         this.ctx.save();
-        
-        // Apply circular CRT mask (19" P14 tube boundary - IBM DSP 1 Figure 9.2)
-        // Prevents rendering outside scope circle for historical accuracy
+
+        // Circular CRT mask (19" tube face - C702 fig 2-4)
         const scopeRadius = Math.min(this.width, this.height) / 2;
-        const scopeCenterX = this.width / 2;
-        const scopeCenterY = this.height / 2;
         this.ctx.beginPath();
-        this.ctx.arc(scopeCenterX, scopeCenterY, scopeRadius, 0, Math.PI * 2);
+        this.ctx.arc(this.width / 2, this.height / 2, scopeRadius, 0, Math.PI * 2);
         this.ctx.clip();
-        
-        // Apply sector zoom if expansion > 1x
+
+        // Sector zoom applies to the composite (stamps are stored unzoomed)
         if (this.expansion_level > 1) {
             this.applySectorZoom();
         }
-        
-        // Draw persistence layer (faded trails)
+
+        // Afterglow layer: the fading comet-tails of past point positions.
+        // Master intensity implements the console BRIGHTNESS control.
+        this.ctx.globalAlpha = this.masterIntensity;
         this.ctx.drawImage(this.persistenceCanvas, 0, 0);
-        
-        // NOTE: Range rings removed for historical authenticity
-        // SD (Situation Display) consoles showed computer-processed tracks from 28 radar stations.
-        // Range rings belong on PPI (Plan Position Indicator) displays at actual radar stations,
-        // not on Direction Center SD consoles where "range from where?" is ambiguous.
-        
-        // Draw 7x7 sector grid (IBM DSP authentic feature)
+
+        // Current frame in steady orange phosphorescence. Track positions
+        // only change when the drums are re-read, so the picture still
+        // jumps in the authentic 2.6s rhythm.
+        this.paintFrame(this.ctx, 'afterglow');
+
+        // Violet excitation flash: for ~0.4s after a regeneration, overpaint
+        // the frame bright in the P14 fluorescence color, fading as the
+        // orange takes over (C702 p.41: "purple fluorescence of short
+        // persistence ... then an orange phosphorescence")
+        const flashAge = now - this.lastComputerRefresh;
+        if (flashAge < this.flashDurationMs) {
+            const fade = 1 - flashAge / this.flashDurationMs;
+            this.ctx.globalAlpha = this.masterIntensity * fade;
+            this.paintFrame(this.ctx, 'flash', fade);
+        }
+        this.ctx.globalAlpha = 1;
+
+        // Operator-facing affordances stay steady (these are OUR UI, not
+        // phosphor): sector grid, selection ring, held light-gun reticle
         if (this.show_sector_grid) {
             this.drawSectorGrid();
         }
+        this.drawSelectionRings();
 
-        // Geography: coastlines + defended cities. Cities are load-bearing
-        // gameplay UI - a hostile reaching one is the fail state.
-        this.drawGeoOverlays();
-
-        // Draw network stations overlay (Priority 6) if available
-        if (this.networkStations && Array.isArray(this.networkStations) && this.networkStations.length > 0) {
-            this.drawNetworkStations();
-        }
-        
-        // Draw bright sweep leading edge on top
-        this.drawSweepBright();
-        
-        // Draw bright track markers on top
-        this.drawTracksBright();
-        
-        // Draw interceptors on top (blue triangles with vectors)
-        this.drawInterceptors();
-        
-        // Restore context state (undo zoom transformation)
         this.ctx.restore();
-        
+
         this.animationId = requestAnimationFrame(() => this.render());
+    }
+
+    stampPointsToPersistence() {
+        // Past positions live in the phosphor: a small point per track (and
+        // airborne interceptor) per regeneration, decaying over ~2-3 cycles
+        const ctx = this.persistenceCtx;
+        ctx.fillStyle = 'rgba(255, 180, 100, 0.55)';
+        (this.tracks || []).forEach(track => {
+            const degradation = this.trackDegradation.get(track.id);
+            if (degradation && !degradation.visible) return;
+            const jx = degradation ? degradation.jx : 0;
+            const jy = degradation ? degradation.jy : 0;
+            ctx.beginPath();
+            ctx.arc((track.x + jx) * this.width, (track.y + jy) * this.height, 2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        (this.interceptors || []).forEach(i => {
+            if (i.status === 'READY' || i.status === 'REFUELING') return;
+            ctx.beginPath();
+            ctx.arc(i.x * this.width, i.y * this.height, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    paintFrame(target, mode, fade = 1.0) {
+        // Paint one full display frame (geography, stations, tracks with
+        // their formats and vectors, interceptors) to the given context in
+        // the given phosphor mode. Used twice per regeneration: once into
+        // the afterglow layer, then per-frame as the fading violet flash.
+        const savedCtx = this.ctx;
+        this.ctx = target;
+        this.paintMode = mode;
+        this.flashFade = fade;
+        try {
+            this.drawGeoOverlays();
+            if (this.networkStations && Array.isArray(this.networkStations) && this.networkStations.length > 0) {
+                this.drawNetworkStations();
+            }
+            this.drawTracksBright();
+            this.drawInterceptors();
+        } finally {
+            this.ctx = savedCtx;
+            this.paintMode = 'afterglow';
+            this.flashFade = 1.0;
+        }
+    }
+
+    paintColor(alpha = 1.0) {
+        // P14 phosphor colors (C702 pp.40-41): violet-white at the moment of
+        // excitation, orange for the persisting phosphorescence.
+        if (this.paintMode === 'flash') {
+            return `rgba(226, 204, 250, ${alpha})`;
+        }
+        return `rgba(255, 180, 100, ${alpha * 0.82})`;
+    }
+
+    drawSelectionRings() {
+        // Light-gun designation ring on the selected track, and a small
+        // reticle where the gun is being held awaiting the next repaint
+        if (Array.isArray(this.tracks)) {
+            this.tracks.forEach(track => {
+                if (!(track.selected || track.id === window.__SAGE_SELECTED_TRACK__)) return;
+                const x = track.x * this.width;
+                const y = track.y * this.height;
+                const pulse = 0.5 + 0.35 * Math.sin(Date.now() / 250);
+                this.ctx.strokeStyle = `rgba(255, 220, 150, ${pulse})`;
+                this.ctx.lineWidth = 1.5;
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 14, 0, Math.PI * 2);
+                this.ctx.stroke();
+            });
+        }
+        if (this.pendingLightGun) {
+            const x = this.pendingLightGun.x * this.width;
+            const y = this.pendingLightGun.y * this.height;
+            this.ctx.strokeStyle = 'rgba(255, 220, 150, 0.8)';
+            this.ctx.lineWidth = 1;
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, 10, 0, Math.PI * 2);
+            this.ctx.moveTo(x - 14, y); this.ctx.lineTo(x - 6, y);
+            this.ctx.moveTo(x + 6, y); this.ctx.lineTo(x + 14, y);
+            this.ctx.moveTo(x, y - 14); this.ctx.lineTo(x, y - 6);
+            this.ctx.moveTo(x, y + 6); this.ctx.lineTo(x, y + 14);
+            this.ctx.stroke();
+        }
     }
     
     /**
@@ -421,141 +522,10 @@ class CRTRadarScope {
     }
     */
     
-    addSweepToPersistence() {
-        // Add sweep trail to persistence layer (will fade over time)
-        const sweepLength = 350;
-        const angleRad = (this.sweepAngle * Math.PI) / 180;
-        
-        this.persistenceCtx.save();
-        this.persistenceCtx.translate(this.centerX, this.centerY);
-        this.persistenceCtx.rotate(angleRad);
-        this.persistenceCtx.strokeStyle = this.phosphorPersistence;
-        this.persistenceCtx.lineWidth = 2;
-        this.persistenceCtx.beginPath();
-        this.persistenceCtx.moveTo(0, 0);
-        this.persistenceCtx.lineTo(sweepLength, 0);
-        this.persistenceCtx.stroke();
-        this.persistenceCtx.restore();
-    }
-    
-    drawSweepBright() {
-        // Draw bright leading edge of sweep (doesn't persist)
-        const sweepLength = 350;
-        const angleRad = (this.sweepAngle * Math.PI) / 180;
-        
-        // Create radial gradient for sweep
-        const gradient = this.ctx.createRadialGradient(
-            this.centerX, this.centerY, 0,
-            this.centerX, this.centerY, sweepLength
-        );
-        gradient.addColorStop(0, this.phosphorFast);
-        gradient.addColorStop(0.7, this.phosphorSlow);
-        gradient.addColorStop(1, 'rgba(255, 180, 100, 0)');  // P14 orange transparent
-        
-        this.ctx.save();
-        this.ctx.translate(this.centerX, this.centerY);
-        this.ctx.rotate(angleRad);
-        
-        // Draw bright sweep line with glow
-        this.ctx.strokeStyle = gradient;
-        this.ctx.lineWidth = 3;
-        this.ctx.shadowBlur = 20;
-        this.ctx.shadowColor = this.phosphorSlow;
-        this.ctx.beginPath();
-        this.ctx.moveTo(0, 0);
-        this.ctx.lineTo(sweepLength, 0);
-        this.ctx.stroke();
-        
-        this.ctx.restore();
-    }
-    
-    drawTracksOnPersistence() {
-        // Draw tracks to persistence layer (will fade over time)
-        // SAGE authentic: Monochrome P14 phosphor, symbol SHAPES indicate track type
-        if (!this.tracks || !Array.isArray(this.tracks)) {
-            return;
-        }
-        
-        // Save persistence context state
-        this.persistenceCtx.save();
-        
-        // Apply sector zoom if expansion > 1x
-        if (this.expansion_level > 1) {
-            this.applySectorZoomToPersistence();
-        }
-        
-        this.tracks.forEach(track => {
-            // Degraded returns (jamming/weather) flicker out some scans
-            // and wander slightly - rolled per computer refresh
-            const degradation = this.trackDegradation.get(track.id);
-            if (degradation && !degradation.visible) {
-                return;
-            }
-            const jx = degradation ? degradation.jx : 0;
-            const jy = degradation ? degradation.jy : 0;
+    // (Rotating sweep removed: SD consoles were regenerated character/vector
+    // displays with no antenna-synchronized sweep - see
+    // docs/SCOPE_FIDELITY_AUDIT.md and C702-416L-ST pp.24/42/61.)
 
-            // Tracks use normalized coordinates (0-1), convert to canvas pixels
-            const x = (track.x + jx) * this.width;
-            const y = (track.y + jy) * this.height;
-
-            // Monochrome P14 orange phosphor (all tracks same color)
-            this.persistenceCtx.strokeStyle = this.phosphorSlow;
-            this.persistenceCtx.fillStyle = this.phosphorSlow;
-            this.persistenceCtx.lineWidth = 2;
-            
-            // Correlation state: dashed outline for uncorrelated
-            if (track.correlation_state === 'uncorrelated') {
-                this.persistenceCtx.setLineDash([3, 3]);
-            } else {
-                this.persistenceCtx.setLineDash([]);
-            }
-            
-            // Track type determines SYMBOL SHAPE (not color)
-            // Based on historical SAGE symbology
-            const trackType = track.track_type || 'unknown';
-            
-            if (trackType === 'friendly') {
-                // Circle for friendly
-                this.persistenceCtx.beginPath();
-                this.persistenceCtx.arc(x, y, 6, 0, Math.PI * 2);
-                this.persistenceCtx.stroke();
-            } else if (trackType === 'hostile' || trackType === 'bomber' || trackType === 'fighter') {
-                // Square for hostile
-                this.persistenceCtx.strokeRect(x - 6, y - 6, 12, 12);
-            } else if (trackType === 'missile') {
-                // Triangle pointing up for missile
-                this.persistenceCtx.beginPath();
-                this.persistenceCtx.moveTo(x, y - 8);
-                this.persistenceCtx.lineTo(x + 7, y + 6);
-                this.persistenceCtx.lineTo(x - 7, y + 6);
-                this.persistenceCtx.closePath();
-                this.persistenceCtx.stroke();
-            } else {
-                // Diamond for unknown
-                this.persistenceCtx.beginPath();
-                this.persistenceCtx.moveTo(x, y - 8);
-                this.persistenceCtx.lineTo(x + 8, y);
-                this.persistenceCtx.lineTo(x, y + 8);
-                this.persistenceCtx.lineTo(x - 8, y);
-                this.persistenceCtx.closePath();
-                this.persistenceCtx.stroke();
-            }
-            
-            // Reset line dash
-            this.persistenceCtx.setLineDash([]);
-            
-            // Question mark for uncorrelated tracks
-            if (track.correlation_state === 'uncorrelated') {
-                this.persistenceCtx.font = '14px "IBM Plex Mono", "Courier New", monospace';
-                this.persistenceCtx.textAlign = 'center';
-                this.persistenceCtx.textBaseline = 'middle';
-                this.persistenceCtx.fillText('?', x + 12, y - 10);
-            }
-        });
-        
-        // Restore persistence context state
-        this.persistenceCtx.restore();
-    }
     
     drawWeatherOnPersistence() {
         // Paint precipitation clutter speckle into the persistence layer.
@@ -655,23 +625,20 @@ class CRTRadarScope {
     }
 
     drawTracksBright() {
-        // Draw bright track markers on top with history trails (doesn't persist)
-        // P14 phosphor: bright orange present position, dimmer orange afterglow history
-        // IBM DSP monochrome display - all symbology same orange phosphor color
-        // Priority 8: Authentic tabular display with 5-feature format (A/B/C/D/E)
+        // Paint every track message for this regeneration, in the current
+        // phosphor mode (violet flash or orange afterglow stamp).
+        // Uncorrelated contacts paint as bare point returns - the format
+        // block only appears once the computer has a correlated track,
+        // like the real TD message pipeline.
         if (!this.tracks || !Array.isArray(this.tracks)) {
             return;
         }
-        
-        // Alpha values for history trail (7 positions, progressively dimmer)
-        const historyAlpha = [0.85, 0.7, 0.55, 0.4, 0.3, 0.2, 0.15];
-        
-        // Check if tabular display system is available
+
         const hasTabularDisplay = typeof window.TabularTrackDisplay !== 'undefined';
-        
+
         this.tracks.forEach(track => {
             // Degraded returns (jamming/weather) drop out some scans entirely;
-            // their dim history trail remains, like a fading real contact
+            // their phosphor afterglow lingers, like a fading real contact
             const degradation = this.trackDegradation.get(track.id);
             if (degradation && !degradation.visible) {
                 return;
@@ -679,39 +646,15 @@ class CRTRadarScope {
             const jitterX = degradation ? degradation.jx : 0;
             const jitterY = degradation ? degradation.jy : 0;
 
-            // Draw history trail first (dim positions)
-            const history = this.trackHistory.get(track.id);
-            if (history && history.length > 0) {
-                // Draw from oldest to newest (so newest overlaps oldest)
-                for (let i = 0; i < history.length; i++) {
-                    const pos = history[i];
-                    const x = pos.x * this.width;
-                    const y = pos.y * this.height;
-                    const alpha = historyAlpha[i] || 0.1;
-                    
-                    // Use orange phosphor for history (P14 afterglow)
-                    const historyColor = `rgba(255, 180, 100, ${alpha})`;
-                    
-                    this.ctx.fillStyle = historyColor;
-                    this.ctx.shadowColor = historyColor;
-                    this.ctx.shadowBlur = 8;
-                    this.ctx.beginPath();
-                    this.ctx.arc(x, y, 2, 0, Math.PI * 2);
-                    this.ctx.fill();
-                }
-                this.ctx.shadowBlur = 0;
-            }
-            
-            // Draw present position (with degradation jitter if jammed/obscured)
             const x = (track.x + jitterX) * this.width;
             const y = (track.y + jitterY) * this.height;
+            const phosphorColor = this.paintColor(1.0);
 
-            // Monochrome P14 phosphor color
-            const phosphorColor = this.phosphorFast;   // Bright orange for present position
-            
-            // Priority 8: Use authentic tabular display if track has features
-            if (hasTabularDisplay && track.feature_a && track.feature_b && track.feature_c && track.feature_d) {
-                // Transform track data to TabularTrackDisplay format
+            const correlated = track.correlation_state === 'correlated'
+                || track.track_type === 'hostile' || track.track_type === 'friendly';
+
+            if (correlated && hasTabularDisplay
+                && track.feature_a && track.feature_c && track.feature_d) {
                 const tabularTrack = {
                     features: {
                         A: track.feature_a,
@@ -721,52 +664,30 @@ class CRTRadarScope {
                     },
                     heading: track.heading,
                     speed: track.speed,
-                    positionMode: 0  // Default: RIGHT
+                    positionMode: 0
                 };
-                
-                // Render authentic 5-feature tabular format (A/B/C/D/E)
                 try {
                     window.TabularTrackDisplay.renderTrack(
-                        this.ctx,
-                        tabularTrack,
-                        x,
-                        y,
-                        phosphorColor,
-                        1.0  // Full brightness for present position
+                        this.ctx, tabularTrack, x, y, phosphorColor, 1.0
                     );
                 } catch (err) {
                     console.error('[CRT] Tabular display error:', err);
-                    // Fallback to simple dot
                     this.ctx.fillStyle = phosphorColor;
-                    this.ctx.shadowColor = this.phosphorSlow;
-                    this.ctx.shadowBlur = 15;
-                    this.ctx.beginPath();
-                    this.ctx.arc(x, y, 3, 0, Math.PI * 2);
-                    this.ctx.fill();
-                    this.ctx.shadowBlur = 0;
+                    this.ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
                 }
             } else {
-                // Fallback: Legacy geometric symbols (circles/squares) for tracks without features
+                // Bare point return (RD-plot look) with a '?' for contacts
+                // still awaiting identification work
                 this.ctx.fillStyle = phosphorColor;
-                this.ctx.shadowColor = this.phosphorSlow;
-                this.ctx.shadowBlur = 15;
                 this.ctx.beginPath();
-                this.ctx.arc(x, y, 3, 0, Math.PI * 2);
+                this.ctx.arc(x, y, 2.5, 0, Math.PI * 2);
                 this.ctx.fill();
-                this.ctx.shadowBlur = 0;
-            }
-
-            // Light gun designation ring: pulsing circle around the selected track
-            if (track.selected || track.id === window.__SAGE_SELECTED_TRACK__) {
-                const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 250);
-                this.ctx.strokeStyle = `rgba(255, 220, 150, ${pulse})`;
-                this.ctx.lineWidth = 1.5;
-                this.ctx.shadowColor = this.phosphorSlow;
-                this.ctx.shadowBlur = 10;
-                this.ctx.beginPath();
-                this.ctx.arc(x, y, 14, 0, Math.PI * 2);
-                this.ctx.stroke();
-                this.ctx.shadowBlur = 0;
+                if (!correlated) {
+                    this.ctx.font = '11px "IBM Plex Mono", "Courier New", monospace';
+                    this.ctx.textAlign = 'left';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.fillText('?', x + 8, y - 8);
+                }
             }
         });
     }
@@ -794,7 +715,7 @@ class CRTRadarScope {
                     const targetX = target.x * this.width;
                     const targetY = target.y * this.height;
                     
-                    this.ctx.strokeStyle = 'rgba(0, 150, 255, 0.6)';
+                    this.ctx.strokeStyle = this.paintColor(0.55);  // monochrome - nothing was blue on a P14 tube
                     this.ctx.lineWidth = 1;
                     this.ctx.setLineDash([5, 5]);
                     this.ctx.beginPath();
@@ -826,7 +747,7 @@ class CRTRadarScope {
                 lineDash = [3, 3];  // Dashed outline
             }
             
-            const color = `rgba(255, 180, 100, ${alpha})`;  // P14 orange monochrome
+            const color = this.paintColor(alpha);
             
             // Draw triangle
             this.ctx.fillStyle = color;
@@ -849,7 +770,7 @@ class CRTRadarScope {
             
             // Add ID label if active
             if (interceptor.status === 'AIRBORNE' || interceptor.status === 'ENGAGING') {
-                this.ctx.fillStyle = 'rgba(255, 180, 100, 0.9)';  // P14 orange monochrome
+                this.ctx.fillStyle = this.paintColor(0.9);
                 this.ctx.font = '10px "IBM Plex Mono", "Courier New", monospace';
                 this.ctx.textAlign = 'left';
                 this.ctx.textBaseline = 'middle';
@@ -868,15 +789,13 @@ class CRTRadarScope {
             this.canvas.style.cursor = window.__SAGE_LIGHTGUN_ARMED__ ? 'crosshair' : 'default';
         }
 
+        // Console BRIGHTNESS control -> master intensity (0..100 -> 0.45..1.15)
+        if (window.__SAGE_BRIGHTNESS__ !== undefined) {
+            this.masterIntensity = 0.45 + 0.7 * (window.__SAGE_BRIGHTNESS__ / 100);
+        }
+
         if (window.__SAGE_TRACKS__) {
             this.tracks = window.__SAGE_TRACKS__;
-            
-            // Update track history for bright/dim trail rendering
-            const now = Date.now();
-            if (now - this.lastHistoryUpdate >= this.historyUpdateInterval) {
-                this.updateTrackHistory(now);
-                this.lastHistoryUpdate = now;
-            }
         }
         if (window.__SAGE_INTERCEPTORS__) {
             this.interceptors = window.__SAGE_INTERCEPTORS__;
@@ -1001,7 +920,7 @@ class CRTRadarScope {
 
         if (this.overlays && this.overlays.has('coastlines') && Array.isArray(geo.coastlines)) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(255, 180, 100, 0.25)';
+            ctx.strokeStyle = this.paintColor(0.3);
             ctx.lineWidth = 1;
             geo.coastlines.forEach(line => {
                 if (!Array.isArray(line.points) || line.points.length < 2) return;
@@ -1022,10 +941,10 @@ class CRTRadarScope {
                 const x = city.x * this.width;
                 const y = city.y * this.height;
                 // Small hollow square: ground installation symbol
-                ctx.strokeStyle = 'rgba(255, 200, 130, 0.7)';
+                ctx.strokeStyle = this.paintColor(0.75);
                 ctx.lineWidth = 1.2;
                 ctx.strokeRect(x - 4, y - 4, 8, 8);
-                ctx.fillStyle = 'rgba(255, 200, 130, 0.65)';
+                ctx.fillStyle = this.paintColor(0.7);
                 ctx.font = '9px "IBM Plex Mono", "Courier New", monospace';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';

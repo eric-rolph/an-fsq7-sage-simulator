@@ -418,38 +418,17 @@ def generate_feature_a(track: Track) -> str:
 
 def generate_feature_b(track: Track) -> str:
     """
-    Feature B: Altitude and speed data
-    Format: 4 characters
-    
-    Encoding:
-    - First 2 chars: Altitude in thousands of feet (e.g., "35" = 35,000ft)
-    - Last 2 chars: Speed category
-      * "SL" = Slow (< 300 knots)
-      * "MD" = Medium (300-600 knots)
-      * "FS" = Fast (600-800 knots)
-      * "SS" = Supersonic (> 800 knots)
-    
-    Examples:
-    - "35MD" = 35,000 feet, medium speed
-    - "42FS" = 42,000 feet, fast
-    - " 8SL" = 8,000 feet, slow
+    Feature B: Altitude in thousands of feet - 2 characters.
+
+    On the real display, speed lived in the VECTOR (its length is
+    proportional to speed - C702 fig 4-9), so the old 2-char speed
+    category here was redundant. The block now matches the manual's
+    compact 3-row grid: A1-A4 / E D1-D2 B1-B2 / C1-C4 (fig 4-8).
+
+    Examples: "35" = 35,000 feet; " 8" = 8,000 feet.
     """
-    # Altitude in thousands of feet
     alt_thousands = track.altitude // 1000
-    alt_str = str(alt_thousands).rjust(2)[:2]  # Right-justify, max 2 chars
-    
-    # Speed category
-    speed = track.speed
-    if speed < 300:
-        speed_cat = "SL"
-    elif speed < 600:
-        speed_cat = "MD"
-    elif speed < 800:
-        speed_cat = "FS"
-    else:
-        speed_cat = "SS"
-    
-    return alt_str + speed_cat
+    return str(alt_thousands).rjust(2)[:2]
 
 
 def generate_feature_c(track: Track) -> str:

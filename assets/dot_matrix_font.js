@@ -412,32 +412,32 @@ function renderDotMatrixChar(ctx, char, x, y, color = 'rgba(0, 255, 100, 1.0)', 
         return;
     }
     
-    const dotSpacing = DOT_SIZE * 2 + DOT_SPACING;
-    
-    // Draw each row
+    // Charactron rendering: the real SD CRT extruded the beam through a
+    // stencil matrix, painting SOLID whole glyphs - never separate dots
+    // (C702-416L-ST p.18: 63 characters cut through a metal disk). We keep
+    // the 5x7 skeletons but paint each cell as a contiguous square, and
+    // merge horizontal runs into single strokes so glyphs read as solid.
+    const cell = DOT_SIZE * 2 + DOT_SPACING;
+    ctx.fillStyle = color.replace(/[\d.]+\)$/, ` ${alpha})`);
+
     for (let row = 0; row < CHAR_HEIGHT; row++) {
         const rowBits = pattern[row];
-        
-        // Draw each column (right to left in bit order)
-        for (let col = 0; col < CHAR_WIDTH; col++) {
-            const bitMask = 1 << col;
-            if (rowBits & bitMask) {
-                // Dot is illuminated
-                const dotX = x + (CHAR_WIDTH - 1 - col) * dotSpacing;
-                const dotY = y + row * dotSpacing;
-                
-                ctx.fillStyle = color.replace(/[\d.]+\)$/,` ${alpha})`);  // Adjust alpha
-                ctx.beginPath();
-                ctx.arc(dotX, dotY, DOT_SIZE, 0, Math.PI * 2);
-                ctx.fill();
-                
-                // Optional: Add slight glow for CRT effect
-                if (alpha > 0.8) {
-                    ctx.fillStyle = color.replace(/[\d.]+\)$/, ` ${alpha * 0.3})`);
-                    ctx.beginPath();
-                    ctx.arc(dotX, dotY, DOT_SIZE * 1.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
+        let runStart = -1;
+        for (let col = 0; col <= CHAR_WIDTH; col++) {
+            const on = col < CHAR_WIDTH && (rowBits & (1 << col));
+            if (on && runStart < 0) {
+                runStart = col;
+            } else if (!on && runStart >= 0) {
+                // bit order is right-to-left: convert to screen columns
+                const screenColEnd = CHAR_WIDTH - runStart;      // exclusive
+                const screenColStart = CHAR_WIDTH - col;         // inclusive
+                ctx.fillRect(
+                    x + screenColStart * cell,
+                    y + row * cell,
+                    (screenColEnd - screenColStart) * cell,
+                    cell
+                );
+                runStart = -1;
             }
         }
     }

@@ -62,7 +62,9 @@ def run() -> int:
             p.log.note("OBSERVE", f"after ARM button click: server lightgun_armed={armed}")
         gate("light gun can be armed (D key or ARM button)", bool(armed))
         target = p.click_track(index=0)
-        p.wait_sim(1.5)
+        # The light gun resolves at the next display regeneration (up to 2.6s
+        # - authentic photomultiplier behavior), plus a server round trip
+        p.wait_sim(4, "await light-gun repaint capture")
         body = p.body_text()
         sel = p.scope_state()
         server = sel.get("server") or {}
