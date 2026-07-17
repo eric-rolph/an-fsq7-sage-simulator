@@ -1,0 +1,213 @@
+{
+ "entries": [
+  {
+   "t": 1784270111.2409937,
+   "kind": "SESSION",
+   "text": "start demo-playthrough -> http://localhost:3000"
+  },
+  {
+   "t": 1784270115.055742,
+   "kind": "WAIT",
+   "text": "2s let page settle"
+  },
+  {
+   "t": 1784270117.3696945,
+   "kind": "SNAPSHOT",
+   "text": "01-landing.png first impression, top of page"
+  },
+  {
+   "t": 1784270117.377705,
+   "kind": "OBSERVE",
+   "text": "buttons on page: Demo 1 - Three Inbound, S1 ALL, S2 FRIENDLY, S3 UNKNOWN, S4 HOSTILE, S5 MISSILE, S6 BOMBER, S7 FIGHTER, S8 ALT<10K, S9 ALT 10K-30K, S10 ALT>30K, S11 INBOUND, S12 OUTBOUND, S13 LOITERING, S20 FLIGHT PATHS, S21 INTERCEPTS, S23 CALLSIGNS, S24 COASTLINES, SHOW GRID, 1, 2, 3, 4, 5, 6, 7, A, B, C, D, E, F, G, 1X, 2X, 4X, 8X, DIM, MED, BRIGHT"
+  },
+  {
+   "t": 1784270117.3807065,
+   "kind": "OBSERVE",
+   "text": "scope tracks at start: [{'id': 'TGT-1001', 'x': 0.125, 'y': 0.125, 'classification': None, 'threat': None, 'selected': False, 'callsign': None}, {'id': 'TGT-1002', 'x': 0.875, 'y': 0.125, 'classification': None, 'threat': None, 'selected': False, 'callsign': None}, {'id': 'TGT-1003', 'x': 0.5, 'y': 0.625, 'classification': None, 'threat': None, 'selected': False, 'callsign': None}]"
+  },
+  {
+   "t": 1784270117.396384,
+   "kind": "KEY",
+   "text": "d arm light gun"
+  },
+  {
+   "t": 1784270117.9986212,
+   "kind": "SNAPSHOT",
+   "text": "02-lightgun-armed.png after pressing D"
+  },
+  {
+   "t": 1784270118.1009302,
+   "kind": "LIGHTGUN",
+   "text": "clicked track TGT-1001 at (0.12,0.12)"
+  },
+  {
+   "t": 1784270118.9033117,
+   "kind": "SNAPSHOT",
+   "text": "03-track-0-selected.png clicked track TGT-1001"
+  },
+  {
+   "t": 1784270118.9083133,
+   "kind": "OBSERVE",
+   "text": "system messages:\nSCENARIO SELECTOR\n\nDemo 1 - Three Inbound\n\nCurrent: Demo 1 - Three Inbound\n\nSelect a scenario to test different track configurations\n\nSD CONSOLE CONTROLS\n\nACTIVE FILTERS:\n\nACTIVE OVERLAYS:\n\nCOASTLINES\nFLIGHT PATHS\nRANGE RINGS\n\nCATEGORY SELECT (S1-S13)\n\nFilter radar display by track type\n\nS1 ALL\nS2 FRIENDLY\nS3 UNKNOWN\nS4 HOSTILE\nS5 MISSILE\nS6 BOMBER\nS7 FIGHTER\nS8 ALT<10K\nS9 ALT 10K-30K\nS10 ALT>30K\nS11 INBOUND\nS12 OUTBOUND\nS13 LOITERING\n\nFEATURE SELECT (S20-S24)\n\nToggle display overlays\n\nS20 FLIGHT PATHS\n\nShow trailing paths behind targets\n\nS21 INTERCEPTS\n\nShow intercept missile vectors\n\nS23 CALLSIGNS\n\nShow track ID labels\n\nS24 COASTLINES\n\nShow geographic coastline overlay\n\nOFF-CENTERING (7\u00d77 SECTORS)\n\nSHOW GRID\n\nSELECT ROW:\n\n1\n2\n3\n4\n5\n6\n7\n\nSELECT COLUMN:\n\nA\nB\nC\nD\nE\nF\nG\n\nMAGNIFICATION:\n\n1X\n2X\n4X\n8X\n\nSECTOR 4-D | 1X\n\nSCOPE BRIGHTNESS\n\n75%\n\nDIM\nMED\nBRIGHT\n\nVACUUM TUBE MAINTENANCE\n\nSYSTEM PERFORMANCE\n\n100.0%\n\nOPTIMAL\n\nTUBE STATUS\n\nOPERATIONAL\n\n25000\n\nDEGRADING\n\n0\n\nFAILED\n\n0\n\nWARMING UP\n\n0\n\nTUBE RACK\n\nClick failed or degrading tubes to replace\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\nOK\n\n\u2592\n\nDegrading\n\n\u2717\n\nFailed\n\n\u25cc\n\nWarming\n\nSOUND SETTINGS\n\nSOUND ENABLED\n\nAMBIENT (radar sweep, computer hum)\n\n30%\n\nEFFECTS (button clicks, selections)\n\n70%\n\nALERTS (warnings, hostiles, intercepts)\n\n80%\n\nTEST SOUNDS\n\nRadar Ping\nButton Click\nLight Gun\nHostile Alert\nIntercept\nError Tone\n\nPRESETS\n\nSILENT\nSUBTLE\nNORMAL\nIMMERSIVE\nNETWORK VIEW\n\n\u2295\n\n1. DETECT\n\n\u25ce\n\n2. INSPECT\n\n\u25c9\n\n3. DESIGNATE\n\n\u25ba\n\n4. ASSIGN INTERCEPT\n\n\u2713\n\n5. CONFIRM\n\nSIMULATION CONTROLS\n\nSTATUS:\n\nRUNNING\n\nSPEED:\n\n1x\n\nTIME:\n\n3s\n\nHOLD\n\nSPEED MULTIPLIER\n\n0.5x\n1x\n2x\n5x\nEND EXERCISE\n\n\u2295\n\n1. DETECT\n\nWatch radar scope for new contacts (pulsing white)\n\nRADAR MONITORING\n\nNew contacts appear as pulsing white dots.\n\nWait for track correlation...\n\nACTIVE CONTACTS\n\n--\n\nPress 'D' key when ready to inspect a contact.\n\nLIGHT GUN\n\nARM LIGHT GUN (D)\n\nINSTRUCTIONS:\n\n1. Press 'D' or click ARM button\n\n2. Crosshair appears over scope\n\n3. Click on radar target\n\n4. Target info"
+  },
+  {
+   "t": 1784270118.9513133,
+   "kind": "LIGHTGUN",
+   "text": "clicked track TGT-1002 at (0.88,0.12)"
+  },
+  {
+   "t": 1784270119.8700187,
+   "kind": "SNAPSHOT",
+   "text": "04-track-1-selected.png clicked track TGT-1002"
+  },
+  {
+   "t": 1784270119.8865347,
+   "kind": "OBSERVE",
+   "text": "system messages:\nSCENARIO SELECTOR\n\nDemo 1 - Three Inbound\n\nCurrent: Demo 1 - Three Inbound\n\nSelect a scenario to test different track configurations\n\nSD CONSOLE CONTROLS\n\nACTIVE FILTERS:\n\nACTIVE OVERLAYS:\n\nCOASTLINES\nFLIGHT PATHS\nRANGE RINGS\n\nCATEGORY SELECT (S1-S13)\n\nFilter radar display by track type\n\nS1 ALL\nS2 FRIENDLY\nS3 UNKNOWN\nS4 HOSTILE\nS5 MISSILE\nS6 BOMBER\nS7 FIGHTER\nS8 ALT<10K\nS9 ALT 10K-30K\nS10 ALT>30K\nS11 INBOUND\nS12 OUTBOUND\nS13 LOITERING\n\nFEATURE SELECT (S20-S24)\n\nToggle display overlays\n\nS20 FLIGHT PATHS\n\nShow trailing paths behind targets\n\nS21 INTERCEPTS\n\nShow intercept missile vectors\n\nS23 CALLSIGNS\n\nShow track ID labels\n\nS24 COASTLINES\n\nShow geographic coastline overlay\n\nOFF-CENTERING (7\u00d77 SECTORS)\n\nSHOW GRID\n\nSELECT ROW:\n\n1\n2\n3\n4\n5\n6\n7\n\nSELECT COLUMN:\n\nA\nB\nC\nD\nE\nF\nG\n\nMAGNIFICATION:\n\n1X\n2X\n4X\n8X\n\nSECTOR 4-D | 1X\n\nSCOPE BRIGHTNESS\n\n75%\n\nDIM\nMED\nBRIGHT\n\nVACUUM TUBE MAINTENANCE\n\nSYSTEM PERFORMANCE\n\n100.0%\n\nOPTIMAL\n\nTUBE STATUS\n\nOPERATIONAL\n\n25000\n\nDEGRADING\n\n0\n\nFAILED\n\n0\n\nWARMING UP\n\n0\n\nTUBE RACK\n\nClick failed or degrading tubes to replace\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\nOK\n\n\u2592\n\nDegrading\n\n\u2717\n\nFailed\n\n\u25cc\n\nWarming\n\nSOUND SETTINGS\n\nSOUND ENABLED\n\nAMBIENT (radar sweep, computer hum)\n\n30%\n\nEFFECTS (button clicks, selections)\n\n70%\n\nALERTS (warnings, hostiles, intercepts)\n\n80%\n\nTEST SOUNDS\n\nRadar Ping\nButton Click\nLight Gun\nHostile Alert\nIntercept\nError Tone\n\nPRESETS\n\nSILENT\nSUBTLE\nNORMAL\nIMMERSIVE\nNETWORK VIEW\n\n\u2295\n\n1. DETECT\n\n\u25ce\n\n2. INSPECT\n\n\u25c9\n\n3. DESIGNATE\n\n\u25ba\n\n4. ASSIGN INTERCEPT\n\n\u2713\n\n5. CONFIRM\n\nSIMULATION CONTROLS\n\nSTATUS:\n\nRUNNING\n\nSPEED:\n\n1x\n\nTIME:\n\n4s\n\nHOLD\n\nSPEED MULTIPLIER\n\n0.5x\n1x\n2x\n5x\nEND EXERCISE\n\n\u2295\n\n1. DETECT\n\nWatch radar scope for new contacts (pulsing white)\n\nRADAR MONITORING\n\nNew contacts appear as pulsing white dots.\n\nWait for track correlation...\n\nACTIVE CONTACTS\n\n--\n\nPress 'D' key when ready to inspect a contact.\n\nLIGHT GUN\n\nARM LIGHT GUN (D)\n\nINSTRUCTIONS:\n\n1. Press 'D' or click ARM button\n\n2. Crosshair appears over scope\n\n3. Click on radar target\n\n4. Target info"
+  },
+  {
+   "t": 1784270119.969056,
+   "kind": "LIGHTGUN",
+   "text": "clicked track TGT-1003 at (0.50,0.62)"
+  },
+  {
+   "t": 1784270120.8893275,
+   "kind": "SNAPSHOT",
+   "text": "05-track-2-selected.png clicked track TGT-1003"
+  },
+  {
+   "t": 1784270120.8953283,
+   "kind": "OBSERVE",
+   "text": "system messages:\nSCENARIO SELECTOR\n\nDemo 1 - Three Inbound\n\nCurrent: Demo 1 - Three Inbound\n\nSelect a scenario to test different track configurations\n\nSD CONSOLE CONTROLS\n\nACTIVE FILTERS:\n\nACTIVE OVERLAYS:\n\nCOASTLINES\nFLIGHT PATHS\nRANGE RINGS\n\nCATEGORY SELECT (S1-S13)\n\nFilter radar display by track type\n\nS1 ALL\nS2 FRIENDLY\nS3 UNKNOWN\nS4 HOSTILE\nS5 MISSILE\nS6 BOMBER\nS7 FIGHTER\nS8 ALT<10K\nS9 ALT 10K-30K\nS10 ALT>30K\nS11 INBOUND\nS12 OUTBOUND\nS13 LOITERING\n\nFEATURE SELECT (S20-S24)\n\nToggle display overlays\n\nS20 FLIGHT PATHS\n\nShow trailing paths behind targets\n\nS21 INTERCEPTS\n\nShow intercept missile vectors\n\nS23 CALLSIGNS\n\nShow track ID labels\n\nS24 COASTLINES\n\nShow geographic coastline overlay\n\nOFF-CENTERING (7\u00d77 SECTORS)\n\nSHOW GRID\n\nSELECT ROW:\n\n1\n2\n3\n4\n5\n6\n7\n\nSELECT COLUMN:\n\nA\nB\nC\nD\nE\nF\nG\n\nMAGNIFICATION:\n\n1X\n2X\n4X\n8X\n\nSECTOR 4-D | 1X\n\nSCOPE BRIGHTNESS\n\n75%\n\nDIM\nMED\nBRIGHT\n\nVACUUM TUBE MAINTENANCE\n\nSYSTEM PERFORMANCE\n\n100.0%\n\nOPTIMAL\n\nTUBE STATUS\n\nOPERATIONAL\n\n25000\n\nDEGRADING\n\n0\n\nFAILED\n\n0\n\nWARMING UP\n\n0\n\nTUBE RACK\n\nClick failed or degrading tubes to replace\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\nOK\n\n\u2592\n\nDegrading\n\n\u2717\n\nFailed\n\n\u25cc\n\nWarming\n\nSOUND SETTINGS\n\nSOUND ENABLED\n\nAMBIENT (radar sweep, computer hum)\n\n30%\n\nEFFECTS (button clicks, selections)\n\n70%\n\nALERTS (warnings, hostiles, intercepts)\n\n80%\n\nTEST SOUNDS\n\nRadar Ping\nButton Click\nLight Gun\nHostile Alert\nIntercept\nError Tone\n\nPRESETS\n\nSILENT\nSUBTLE\nNORMAL\nIMMERSIVE\nNETWORK VIEW\n\n\u2295\n\n1. DETECT\n\n\u25ce\n\n2. INSPECT\n\n\u25c9\n\n3. DESIGNATE\n\n\u25ba\n\n4. ASSIGN INTERCEPT\n\n\u2713\n\n5. CONFIRM\n\nSIMULATION CONTROLS\n\nSTATUS:\n\nRUNNING\n\nSPEED:\n\n1x\n\nTIME:\n\n5s\n\nHOLD\n\nSPEED MULTIPLIER\n\n0.5x\n1x\n2x\n5x\nEND EXERCISE\n\n\u2295\n\n1. DETECT\n\nWatch radar scope for new contacts (pulsing white)\n\nRADAR MONITORING\n\nNew contacts appear as pulsing white dots.\n\nWait for track correlation...\n\nACTIVE CONTACTS\n\n--\n\nPress 'D' key when ready to inspect a contact.\n\nLIGHT GUN\n\nARM LIGHT GUN (D)\n\nINSTRUCTIONS:\n\n1. Press 'D' or click ARM button\n\n2. Crosshair appears over scope\n\n3. Click on radar target\n\n4. Target info"
+  },
+  {
+   "t": 1784270121.0803936,
+   "kind": "CLICK",
+   "text": "button 'HOSTILE'"
+  },
+  {
+   "t": 1784270121.8945608,
+   "kind": "SNAPSHOT",
+   "text": "06-after-classify-hostile.png clicked HOSTILE=True"
+  },
+  {
+   "t": 1784270124.901593,
+   "kind": "FINDING",
+   "text": "[major] button 'ASSIGN TO TARGET' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784270127.9143841,
+   "kind": "FINDING",
+   "text": "[major] button 'LAUNCH INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784270130.923174,
+   "kind": "FINDING",
+   "text": "[major] button 'CONFIRM' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784270131.2686179,
+   "kind": "SNAPSHOT",
+   "text": "07-after-intercept-attempt.png tried assign/launch/confirm chain"
+  },
+  {
+   "t": 1784270131.285125,
+   "kind": "OBSERVE",
+   "text": "interceptors now: [{'id': 'INT-001', 'x': 0.85, 'y': 0.25, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-002', 'x': 0.82, 'y': 0.3, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-003', 'x': 0.75, 'y': 0.15, 'status': 'REFUELING', 'assigned_target_id': None}]"
+  },
+  {
+   "t": 1784270131.4971948,
+   "kind": "CLICK",
+   "text": "button 'Set simulation speed to five times speed'"
+  },
+  {
+   "t": 1784270132.0023255,
+   "kind": "WAIT",
+   "text": "20s watch world evolve at 5x"
+  },
+  {
+   "t": 1784270152.2156024,
+   "kind": "SNAPSHOT",
+   "text": "08-after-5x-run.png did intercepts resolve? did bombers arrive?"
+  },
+  {
+   "t": 1784270152.2336366,
+   "kind": "OBSERVE",
+   "text": "tracks after 5x run: [{'id': 'TGT-1001', 'x': 0.125, 'y': 0.125, 'classification': None, 'threat': None, 'selected': False, 'callsign': None}, {'id': 'TGT-1002', 'x': 0.875, 'y': 0.125, 'classification': None, 'threat': None, 'selected': False, 'callsign': None}, {'id': 'TGT-1003', 'x': 0.5, 'y': 0.625, 'classification': None, 'threat': None, 'selected': True, 'callsign': None}]"
+  },
+  {
+   "t": 1784270152.2336366,
+   "kind": "OBSERVE",
+   "text": "interceptors after 5x run: [{'id': 'INT-001', 'x': 0.85, 'y': 0.25, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-002', 'x': 0.82, 'y': 0.3, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-003', 'x': 0.75, 'y': 0.15, 'status': 'REFUELING', 'assigned_target_id': None}]"
+  },
+  {
+   "t": 1784270152.2496367,
+   "kind": "OBSERVE",
+   "text": "system messages:\nSCENARIO SELECTOR\n\nDemo 1 - Three Inbound\n\nCurrent: Demo 1 - Three Inbound\n\nSelect a scenario to test different track configurations\n\nSD CONSOLE CONTROLS\n\nACTIVE FILTERS:\n\nHOSTILE\n\nACTIVE OVERLAYS:\n\nCOASTLINES\nFLIGHT PATHS\nRANGE RINGS\n\nCATEGORY SELECT (S1-S13)\n\nFilter radar display by track type\n\nS1 ALL\nS2 FRIENDLY\nS3 UNKNOWN\nS4 HOSTILE\nS5 MISSILE\nS6 BOMBER\nS7 FIGHTER\nS8 ALT<10K\nS9 ALT 10K-30K\nS10 ALT>30K\nS11 INBOUND\nS12 OUTBOUND\nS13 LOITERING\n\nFEATURE SELECT (S20-S24)\n\nToggle display overlays\n\nS20 FLIGHT PATHS\n\nShow trailing paths behind targets\n\nS21 INTERCEPTS\n\nShow intercept missile vectors\n\nS23 CALLSIGNS\n\nShow track ID labels\n\nS24 COASTLINES\n\nShow geographic coastline overlay\n\nOFF-CENTERING (7\u00d77 SECTORS)\n\nSHOW GRID\n\nSELECT ROW:\n\n1\n2\n3\n4\n5\n6\n7\n\nSELECT COLUMN:\n\nA\nB\nC\nD\nE\nF\nG\n\nMAGNIFICATION:\n\n1X\n2X\n4X\n8X\n\nSECTOR 4-D | 1X\n\nSCOPE BRIGHTNESS\n\n75%\n\nDIM\nMED\nBRIGHT\n\nVACUUM TUBE MAINTENANCE\n\nSYSTEM PERFORMANCE\n\n100.0%\n\nOPTIMAL\n\nTUBE STATUS\n\nOPERATIONAL\n\n25000\n\nDEGRADING\n\n0\n\nFAILED\n\n0\n\nWARMING UP\n\n0\n\nTUBE RACK\n\nClick failed or degrading tubes to replace\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\nOK\n\n\u2592\n\nDegrading\n\n\u2717\n\nFailed\n\n\u25cc\n\nWarming\n\nSOUND SETTINGS\n\nSOUND ENABLED\n\nAMBIENT (radar sweep, computer hum)\n\n30%\n\nEFFECTS (button clicks, selections)\n\n70%\n\nALERTS (warnings, hostiles, intercepts)\n\n80%\n\nTEST SOUNDS\n\nRadar Ping\nButton Click\nLight Gun\nHostile Alert\nIntercept\nError Tone\n\nPRESETS\n\nSILENT\nSUBTLE\nNORMAL\nIMMERSIVE\nNETWORK VIEW\n\n\u2295\n\n1. DETECT\n\n\u25ce\n\n2. INSPECT\n\n\u25c9\n\n3. DESIGNATE\n\n\u25ba\n\n4. ASSIGN INTERCEPT\n\n\u2713\n\n5. CONFIRM\n\nSIMULATION CONTROLS\n\nSTATUS:\n\nRUNNING\n\nSPEED:\n\n5x\n\nTIME:\n\n116s\n\nHOLD\n\nSPEED MULTIPLIER\n\n0.5x\n1x\n2x\n5x\nEND EXERCISE\n\n\u2295\n\n1. DETECT\n\nWatch radar scope for new contacts (pulsing white)\n\nRADAR MONITORING\n\nNew contacts appear as pulsing white dots.\n\nWait for track correlation...\n\nACTIVE CONTACTS\n\n--\n\nPress 'D' key when ready to inspect a contact.\n\nLIGHT GUN\n\nARM LIGHT GUN (D)\n\nINSTRUCTIONS:\n\n1. Press 'D' or click ARM button\n\n2. Crosshair appears over scope\n\n3. Click on radar target\n\n4. "
+  },
+  {
+   "t": 1784270152.5572312,
+   "kind": "CLICK",
+   "text": "button 'End the current scenario and open the mission debrief'"
+  },
+  {
+   "t": 1784270153.0774176,
+   "kind": "WAIT",
+   "text": "2s"
+  },
+  {
+   "t": 1784270155.2813652,
+   "kind": "SNAPSHOT",
+   "text": "09-debrief.png the scoring screen"
+  },
+  {
+   "t": 1784270155.2833648,
+   "kind": "OBSERVE",
+   "text": "debrief text:\nSkip to main content\nAN/FSQ-7 SAGE Simulator\n\nInteractive Cold War Air Defense System\n\nSCENARIO SELECTOR\n\nDemo 1 - Three Inbound\n\nCurrent: Demo 1 - Three Inbound\n\nSelect a scenario to test different track configurations\n\nSD CONSOLE CONTROLS\n\nACTIVE FILTERS:\n\nHOSTILE\n\nACTIVE OVERLAYS:\n\nCOASTLINES\nFLIGHT PATHS\nRANGE RINGS\n\nCATEGORY SELECT (S1-S13)\n\nFilter radar display by track type\n\nS1 ALL\nS2 FRIENDLY\nS3 UNKNOWN\nS4 HOSTILE\nS5 MISSILE\nS6 BOMBER\nS7 FIGHTER\nS8 ALT<10K\nS9 ALT 10K-30K\nS10 ALT>30K\nS11 INBOUND\nS12 OUTBOUND\nS13 LOITERING\n\nFEATURE SELECT (S20-S24)\n\nToggle display overlays\n\nS20 FLIGHT PATHS\n\nShow trailing paths behind targets\n\nS21 INTERCEPTS\n\nShow intercept missile vectors\n\nS23 CALLSIGNS\n\nShow track ID labels\n\nS24 COASTLINES\n\nShow geographic coastline overlay\n\nOFF-CENTERING (7\u00d77 SECTORS)\n\nSHOW GRID\n\nSELECT ROW:\n\n1\n2\n3\n4\n5\n6\n7\n\nSELECT COLUMN:\n\nA\nB\nC\nD\nE\nF\nG\n\nMAGNIFICATION:\n\n1X\n2X\n4X\n8X\n\nSECTOR 4-D | 1X\n\nSCOPE BRIGHTNESS\n\n75%\n\nDIM\nMED\nBRIGHT\n\nVACUUM TUBE MAINTENANCE\n\nSYSTEM PERFORMANCE\n\n100.0%\n\nOPTIMAL\n\nTUBE STATUS\n\nOPERATIONAL\n\n25000\n\nDEGRADING\n\n0\n\nFAILED\n\n0\n\nWARMING UP\n\n0\n\nTUBE RACK\n\nClick failed or degrading tubes to replace\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\n\u2593\n\nOK\n\n\u2592\n\nDegrading\n\n\u2717\n\nFailed\n\n\u25cc\n\nWarming\n\nSOUND SETTINGS\n\nSOUND ENABLED\n\nAMBIENT (radar sweep, computer hum)\n\n30%\n\nEFFECTS (button clicks, selections)\n\n70%\n\nALERTS (warnings, hostiles, intercepts)\n\n80%\n\nTEST SOUNDS\n\nRadar Ping\nButton Click\nLight Gun\nHostile Alert\nIntercept\nError Tone\n\nPRESETS\n\nSILENT\nSUBTLE\nNORMAL\nIMMERSIVE\nNETWORK VIEW\n\n\u2295\n\n1. DETECT\n\n\u25ce\n\n2. INSPECT\n\n\u25c9\n\n3. DESIGNATE\n\n\u25ba\n\n4. ASSIGN INTERCEPT\n\n\u2713\n\n5. CONFIRM\n\nSIMULATION CONTROLS\n\nSTATUS:\n\nRUNNING\n\nSPEED:\n\n5x\n\nTIME:\n\n131s\n\nHOLD\n\nSPEED MULTIPLIER\n\n0.5x\n1x\n2x\n5x\nEND EXERCISE\n\n\u2295\n\n1. DETECT\n\nWatch radar scope for new contacts (pulsing white)\n\nRADAR MONITORING\n\nNew contacts appear as pulsing white dots.\n\nWait for track correlation...\n\nACTIVE CONTACTS\n\n--\n\nPress 'D' key when ready to inspect a contact.\n\nLIGHT GUN\n\nARM LIGHT GUN (D)\n\nINSTRUCTIONS:\n\n1. Press 'D' or click ARM button\n\n2. Crosshair appears over scope\n\n3. Click on radar target\n\n4. Target info displays below\n\nSYSTEM MESSAGES\n\n4 entries\nCLEAR LOG\n\n00:35:14\n\n\u2022\n\nSCENARIO\n\nLoaded: Demo 1 - Three Inbound\n\n3 tracks, 3 interceptors\n\n00:35:15\n\n\u2022\n\nSCENARIO\n\nLoaded: Demo 1 - Three Inbound\n\n3 tracks, 3 interceptors\n\n00:35:21\n\n\u2022\n\nFILTER\n\nFilter ENABLED\n\nCategory: HOSTILE\n\n00:35:31\n\n\u2022\n\nSIMULATION\n\nSpeed set to 5x\n\nLast update: 00:35:31\n\nAuto-scroll: ON\n\nCPU TRACE\n\nStatus:\n\nIdle\n\nMISSION DEBRIEF\n\nMISSION GRADE\n\nF\n\nUNSATISFACTORY\n\n57/100\n\nMISSION OBJECTIVES\n\n\u25b8\n\nDetect all 3 inbound tracks\n\n\u25b8\n\nClassify each track by threat level\n\n\u25b8\n\nAssign interceptors to HIGH threats first\n\nSUCCESS CRITERIA\n\nDetect all 3 tracks and correctly identify threat levels\n\nSCORE BREAKDOWN\n\nTRACK DETECTION (30%)\n\n3/3 tracks\n\n100%\n\n30.0/30\n\nCLASSIFICATION (40%)\n\n2/3 correct\n\n67%\n\n26.7/40\n\nINTERCEPTS (30%)\n\n0/1 successful\n\n0%\n\n0.0/30\n\nMISSION DURATION\n\n116 seconds\n\nLEARNING MOMENTS\n\n\u2717\n\nMisclassified Tracks\n\nTGT-1001 (ca"
+  },
+  {
+   "t": 1784270155.858687,
+   "kind": "SCENARIO",
+   "text": "selected 'Storm Front'"
+  },
+  {
+   "t": 1784270156.661212,
+   "kind": "WAIT",
+   "text": "3s"
+  },
+  {
+   "t": 1784270160.0627196,
+   "kind": "SNAPSHOT",
+   "text": "10-storm-front.png scenario 8 with weather"
+  },
+  {
+   "t": 1784270160.0667205,
+   "kind": "KEY",
+   "text": "d arm light gun again"
+  },
+  {
+   "t": 1784270160.5148516,
+   "kind": "LIGHTGUN",
+   "text": "clicked track TGT-1001 at (0.12,0.12)"
+  },
+  {
+   "t": 1784270161.3310382,
+   "kind": "SNAPSHOT",
+   "text": "11-storm-track-selected.png"
+  }
+ ],
+ "findings": [
+  {
+   "severity": "major",
+   "text": "button 'ASSIGN TO TARGET' not clickable: TimeoutError"
+  },
+  {
+   "severity": "major",
+   "text": "button 'LAUNCH INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "severity": "major",
+   "text": "button 'CONFIRM' not clickable: TimeoutError"
+  }
+ ]
+}

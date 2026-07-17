@@ -1,0 +1,143 @@
+{
+ "entries": [
+  {
+   "t": 1784271931.9458146,
+   "kind": "SESSION",
+   "text": "start verify-core-loop -> http://localhost:3000"
+  },
+  {
+   "t": 1784271934.2645125,
+   "kind": "WAIT",
+   "text": "3s let page settle and sim start"
+  },
+  {
+   "t": 1784271937.3207455,
+   "kind": "WAIT",
+   "text": "6s watch for movement"
+  },
+  {
+   "t": 1784271943.5816717,
+   "kind": "SNAPSHOT",
+   "text": "01-world-alive.png"
+  },
+  {
+   "t": 1784271943.5856712,
+   "kind": "KEY",
+   "text": "d arm light gun"
+  },
+  {
+   "t": 1784271944.061824,
+   "kind": "LIGHTGUN",
+   "text": "clicked track TGT-1001 at (0.28,0.28)"
+  },
+  {
+   "t": 1784271944.6690357,
+   "kind": "WAIT",
+   "text": "1.5s"
+  },
+  {
+   "t": 1784271946.7865229,
+   "kind": "SNAPSHOT",
+   "text": "02-after-lightgun-select.png"
+  },
+  {
+   "t": 1784271949.795813,
+   "kind": "FINDING",
+   "text": "[major] button 'ASSIGN TO TARGET' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784271952.805291,
+   "kind": "FINDING",
+   "text": "[major] button 'LAUNCH INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784271955.8116405,
+   "kind": "FINDING",
+   "text": "[major] button 'ASSIGN INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "t": 1784271955.8116405,
+   "kind": "WAIT",
+   "text": "2s"
+  },
+  {
+   "t": 1784271957.9638598,
+   "kind": "SNAPSHOT",
+   "text": "03-interceptor-out.png"
+  },
+  {
+   "t": 1784271958.041374,
+   "kind": "CLICK",
+   "text": "button 'Set simulation speed to five times speed'"
+  },
+  {
+   "t": 1784271958.5512009,
+   "kind": "WAIT",
+   "text": "25s engagement at 5x"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "SNAPSHOT",
+   "text": "04-after-engagement.png"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "FINDING",
+   "text": "[critical] FAIL: light gun click selects track SERVER-side - clicked TGT-1001, server selected_track=''"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "FINDING",
+   "text": "[critical] FAIL: classification panel opens on selecting uncorrelated track"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "FINDING",
+   "text": "[critical] FAIL: HOSTILE classification sticks to the track - panel never opened"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "FINDING",
+   "text": "[critical] FAIL: an interceptor can be assigned/launched - interceptors: [{'id': 'INT-001', 'x': 0.85, 'y': 0.25, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-002', 'x': 0.82, 'y': 0.3, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-003', 'x': 0.75, 'y': 0.15, 'status': 'REFUELING', 'assigned_target_id': None}]"
+  },
+  {
+   "t": 1784271983.9955232,
+   "kind": "FINDING",
+   "text": "[critical] FAIL: engagement resolves visibly (ENGAGING/SPLASH in messages)"
+  }
+ ],
+ "findings": [
+  {
+   "severity": "major",
+   "text": "button 'ASSIGN TO TARGET' not clickable: TimeoutError"
+  },
+  {
+   "severity": "major",
+   "text": "button 'LAUNCH INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "severity": "major",
+   "text": "button 'ASSIGN INTERCEPT' not clickable: TimeoutError"
+  },
+  {
+   "severity": "critical",
+   "text": "FAIL: light gun click selects track SERVER-side - clicked TGT-1001, server selected_track=''"
+  },
+  {
+   "severity": "critical",
+   "text": "FAIL: classification panel opens on selecting uncorrelated track"
+  },
+  {
+   "severity": "critical",
+   "text": "FAIL: HOSTILE classification sticks to the track - panel never opened"
+  },
+  {
+   "severity": "critical",
+   "text": "FAIL: an interceptor can be assigned/launched - interceptors: [{'id': 'INT-001', 'x': 0.85, 'y': 0.25, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-002', 'x': 0.82, 'y': 0.3, 'status': 'READY', 'assigned_target_id': None}, {'id': 'INT-003', 'x': 0.75, 'y': 0.15, 'status': 'REFUELING', 'assigned_target_id': None}]"
+  },
+  {
+   "severity": "critical",
+   "text": "FAIL: engagement resolves visibly (ENGAGING/SPLASH in messages)"
+  }
+ ]
+}
