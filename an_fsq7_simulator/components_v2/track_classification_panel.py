@@ -31,7 +31,9 @@ def track_classification_panel(
     on_classify_friendly = None,
     on_classify_unknown = None,
     on_ignore = None,
-    on_close = None
+    on_close = None,
+    iff_status: str = "unchallenged",
+    on_challenge_iff = None,
 ) -> rx.Component:
     """
     Track classification panel for manual correlation override.
@@ -164,6 +166,65 @@ def track_classification_panel(
             border_top="1px solid rgba(111,191,115,0.2)",
         ),
         
+        # IFF interrogation: identification evidence, with real latency.
+        # Real weapons directors challenged IFF before declaring - skipping
+        # this step is how airliners get shot down.
+        rx.vstack(
+            panel_chrome.legend_text("IFF/SIF INTERROGATION"),
+            rx.hstack(
+                rx.text(
+                    rx.match(
+                        iff_status,
+                        ("unchallenged", "NOT CHALLENGED"),
+                        ("challenging", "INTERROGATING..."),
+                        ("valid", "SQUAWKING VALID - FRIENDLY TRANSPONDER"),
+                        ("invalid", "INVALID RESPONSE - WRONG CODES"),
+                        ("no_response", "NO RESPONSE"),
+                        ("denied_jamming", "DENIED - JAMMING ON BEARING"),
+                        iff_status,
+                    ),
+                    color=rx.match(
+                        iff_status,
+                        ("valid", "#6FBF73"),
+                        ("invalid", "#E04438"),
+                        ("no_response", "#F2A93B"),
+                        ("denied_jamming", "#E04438"),
+                        ("challenging", "#F2D8A0"),
+                        "#8B949C",
+                    ),
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    font_size="0.85rem",
+                    font_weight="bold",
+                ),
+                rx.button(
+                    "CHALLENGE IFF",
+                    id="classify-iff-btn",
+                    on_click=on_challenge_iff,
+                    size="1",
+                    background="#2C353D",
+                    color="#D8DCD0",
+                    border="1px solid #1F262C",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    cursor="pointer",
+                    disabled=(iff_status == "challenging"),
+                ),
+                justify="between",
+                width="100%",
+                align="center",
+            ),
+            rx.text(
+                "Response takes 3-5 seconds. The contact keeps flying while you wait.",
+                color="#8B949C",
+                font_size="0.7rem",
+                font_style="italic",
+            ),
+            align_items="start",
+            spacing="1",
+            width="100%",
+            padding_y="0.75em",
+            border_top="1px solid rgba(111,191,115,0.2)",
+        ),
+
         # Classification Buttons
         rx.vstack(
             rx.box(

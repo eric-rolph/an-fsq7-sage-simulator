@@ -153,12 +153,15 @@ class CRTRadarScope {
             this.tracks.forEach(t => t.selected = false);
             // Select the clicked track
             nearestTrack.selected = true;
-            
+
             // Call callback if set
             if (this.onTrackClick) {
                 this.onTrackClick(nearestTrack);
             }
-            
+            if (typeof window.playSound === 'function') {
+                window.playSound('lightgun_select', 'effects');
+            }
+
             console.log('[CRT] Track selected:', nearestTrack.id, 'at distance:', nearestDist.toFixed(3));
         } else {
             console.log('[CRT] No track found near click (tracks:', this.tracks ? this.tracks.length : 0, ')');
@@ -1116,6 +1119,37 @@ setInterval(function() {
     // Refresh state snapshot from the data bridge so the 1s updater below
     // (and anything else reading window.__SAGE_*) sees live data.
     readSAGEDataBridge();
+
+    // AUDIO FEEDBACK: play sounds for new system messages. The server is the
+    // source of truth for game events; mapping its message stream to tones
+    // keeps every event audible with zero extra wiring.
+    if (Array.isArray(window.__SAGE_SYSTEM_MESSAGES__) && typeof window.playSound === 'function') {
+        const msgs = window.__SAGE_SYSTEM_MESSAGES__;
+        if (window.__SAGE_SOUND_MSG_COUNT__ === undefined) {
+            // First observation: don't replay the backlog on page load
+            window.__SAGE_SOUND_MSG_COUNT__ = msgs.length;
+        }
+        const SOUND_MAP = [
+            ['DEFENSE FAILED', 'defense_failed', 'alerts'],
+            ['BLUE ON BLUE', 'defense_failed', 'alerts'],
+            ['SPLASH ONE', 'engagement_success', 'alerts'],
+            ['WEAPON MISS', 'engagement_fail', 'effects'],
+            ['HOSTILE CLASSIFIED', 'hostile_alert', 'alerts'],
+            ['FRIENDLY CLASSIFIED', 'track_correlated', 'effects'],
+            ['INTERCEPTOR ASSIGNED', 'intercept_assign', 'effects'],
+            ['AIRBORNE', 'intercept_launch', 'effects'],
+            ['IFF CHALLENGE', 'keyboard_type', 'effects'],
+            ['IFF:', 'track_correlated', 'effects'],
+            ['CONTACTS DETECTED', 'track_detected', 'effects'],
+            ['TIME EXPIRED', 'error_tone', 'alerts'],
+        ];
+        for (let i = window.__SAGE_SOUND_MSG_COUNT__; i < msgs.length; i++) {
+            const text = (msgs[i].message || '');
+            const hit = SOUND_MAP.find(([needle]) => text.includes(needle));
+            if (hit) window.playSound(hit[1], hit[2]);
+        }
+        window.__SAGE_SOUND_MSG_COUNT__ = msgs.length;
+    }
 
     if (window.crtRadarScope) {
         // Read track data from global variable injected by Python state

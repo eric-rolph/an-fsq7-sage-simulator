@@ -673,35 +673,80 @@ class SAGESoundPlayer {
     
     play(soundId, category = 'effects', loop = false) {
         if (this.muted) return;
-        
+
         const buffer = this.sounds.get(soundId);
         if (!buffer) {
-            console.warn(`Sound not loaded: ${soundId}`);
+            // No audio assets ship with the app: synthesize the sound.
+            // Pure oscillator tones are period-appropriate for a 1958 console.
+            this.synthesize(soundId, category);
             return;
         }
-        
+
         const source = this.context.createBufferSource();
         const gainNode = this.context.createGain();
-        
+
         source.buffer = buffer;
         source.loop = loop;
-        
+
         const categoryVolume = this.volumes[category] || 0.5;
         gainNode.gain.value = categoryVolume * this.volumes.master;
-        
+
         source.connect(gainNode);
         gainNode.connect(this.context.destination);
-        
+
         source.start(0);
-        
+
         if (loop && category === 'ambient') {
             if (this.currentAmbient) {
                 this.currentAmbient.stop();
             }
             this.currentAmbient = source;
         }
-        
+
         return source;
+    }
+
+    synthesize(soundId, category = 'effects') {
+        // Each sound is a sequence of tone segments:
+        // [wave, startHz, endHz, durSec, gain, delaySec]
+        const DEFS = {
+            track_detected:     [['sine', 820, 820, 0.12, 0.5, 0]],
+            track_correlated:   [['sine', 980, 980, 0.07, 0.35, 0], ['sine', 1240, 1240, 0.09, 0.35, 0.09]],
+            track_lost:         [['sine', 600, 280, 0.35, 0.4, 0]],
+            lightgun_select:    [['square', 620, 620, 0.05, 0.4, 0], ['square', 930, 930, 0.07, 0.4, 0.06]],
+            button_press:       [['square', 1800, 1800, 0.025, 0.3, 0]],
+            button_release:     [['square', 1400, 1400, 0.02, 0.2, 0]],
+            keyboard_type:      [['square', 2100, 2100, 0.02, 0.25, 0]],
+            hostile_alert:      [['square', 420, 420, 0.14, 0.5, 0], ['square', 520, 520, 0.14, 0.5, 0.16],
+                                 ['square', 420, 420, 0.14, 0.5, 0.32], ['square', 520, 520, 0.14, 0.5, 0.48]],
+            intercept_assign:   [['sine', 500, 700, 0.18, 0.4, 0], ['sine', 700, 700, 0.1, 0.35, 0.2]],
+            intercept_launch:   [['sawtooth', 300, 720, 0.45, 0.35, 0]],
+            engagement_success: [['sine', 880, 880, 0.1, 0.5, 0], ['sine', 1100, 1100, 0.1, 0.5, 0.12],
+                                 ['sine', 1320, 1320, 0.2, 0.5, 0.24]],
+            engagement_fail:    [['sine', 440, 380, 0.25, 0.45, 0], ['sine', 380, 300, 0.3, 0.45, 0.28]],
+            defense_failed:     [['sine', 392, 392, 0.5, 0.55, 0], ['sine', 311, 311, 0.5, 0.55, 0.55],
+                                 ['sine', 233, 233, 0.9, 0.55, 1.1]],
+            error_tone:         [['square', 220, 220, 0.28, 0.4, 0]],
+        };
+        const def = DEFS[soundId];
+        if (!def) return;
+        const ctx = this.context;
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+        const catVol = (this.volumes[category] || 0.5) * this.volumes.master;
+        const t0 = ctx.currentTime;
+        def.forEach(([wave, f0, f1, dur, gain, delay]) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(f0, t0 + delay);
+            if (f1 !== f0) osc.frequency.linearRampToValueAtTime(f1, t0 + delay + dur);
+            g.gain.setValueAtTime(gain * catVol, t0 + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + delay + dur);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(t0 + delay);
+            osc.stop(t0 + delay + dur + 0.02);
+        });
     }
     
     setVolume(category, value) {

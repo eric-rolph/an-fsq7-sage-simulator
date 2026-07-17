@@ -41,6 +41,11 @@ class Track:
     # Environmental degradation (advanced scenarios)
     jammed: bool = False  # Inside active ECM jamming - returns unreliable, IFF unreadable
     weather_obscured: bool = False  # Inside heavy precipitation - returns weakened by clutter
+
+    # IFF interrogation (the operator's identification evidence)
+    # unchallenged -> challenging -> valid | invalid | no_response | denied_jamming
+    iff_status: str = "unchallenged"
+    iff_challenge_started: Optional[float] = None  # sim seconds when challenge sent
     
     # Correlation state (for system transparency and learning)
     correlation_state: str = "uncorrelated"  # "uncorrelated", "correlating", "correlated"

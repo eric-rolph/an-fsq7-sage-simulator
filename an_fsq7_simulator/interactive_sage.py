@@ -58,6 +58,15 @@ from .components_v2.operator_workflow import unified_action_panel, workflow_prog
 from .components_v2.radar_scope_native import radar_scope_with_init
 
 
+# World pacing: knots -> normalized screen units per sim-second, for tracks
+# and interceptors alike (ratios between aircraft stay honest). This is THE
+# game-feel knob: at 0.000025, a 450kt bomber crosses corner-to-center in
+# ~40 sim-seconds - enough time to run identification and scramble at 1x,
+# tight enough to lose if you dawdle. (0.00005 gave the player ~20 seconds
+# before the first city hit: unlearnable.)
+KNOTS_TO_SCREEN = 0.000025
+
+
 class InteractiveSageState(rx.State):
     """
     Main state container for the interactive SAGE simulator
@@ -172,6 +181,9 @@ class InteractiveSageState(rx.State):
     debrief_score: int = 0
     debrief_grade: str = "F"
     debrief_grade_text: str = "UNSATISFACTORY"
+    debrief_history_title: str = ""
+    debrief_history_text: str = ""
+    _history_note_index: int = 0
     debrief_detection_pct: int = 0
     debrief_detection_label: str = ""
     debrief_detection_points: str = ""
@@ -286,6 +298,9 @@ class InteractiveSageState(rx.State):
 
                 # Process track correlation
                 self.process_track_correlation(dt=dt)
+
+                # Resolve in-flight IFF interrogations
+                self._resolve_iff_challenges()
                 
                 # Check tube degradation periodically
                 if self.world_time % 10000 == 0:  # Every 10 seconds
@@ -296,6 +311,28 @@ class InteractiveSageState(rx.State):
                 
                 # Process scenario events (Dynamic scenario system)
                 self.process_scenario_events()
+
+                # Raid resolved: every ground-truth hostile splashed or leaked
+                # (and no more scripted events pending) -> auto-debrief. The
+                # player shouldn't have to guess that the exercise is over.
+                if (not self.scenario_complete
+                        and self._scenario_total_tracks > 0
+                        and (self._splashed_hostiles or self._leaked_hostiles)):
+                    hostiles_left = any(
+                        self._true_track_types.get(t.id) in ("hostile", "missile")
+                        for t in self.tracks
+                    )
+                    events_pending = (
+                        self._event_timeline is not None
+                        and any(not e.triggered for e in self._event_timeline.events)
+                    )
+                    if not hostiles_left and not events_pending:
+                        self.add_system_message(
+                            "RAID RESOLVED - all hostile tracks accounted for. Stand by for debrief.",
+                            category="SCENARIO",
+                        )
+                        self.complete_scenario()
+                        continue
 
                 # Time pressure: warn at 30s remaining, debrief at expiry
                 if self.scenario_time_limit > 0 and not self.scenario_complete:
@@ -495,11 +532,11 @@ class InteractiveSageState(rx.State):
                 # Update heading
                 interceptor.heading = int(math.degrees(math.atan2(dy, dx)))
 
-                # Same knots->normalized scale tracks use (0.00005/kt): an
-                # F-106 at 1200kt closes on a 450kt bomber at ~2.7x, which is
-                # both honest and playable. The old /600 divisor made fighters
-                # cross the whole scope every tick and overshoot forever.
-                speed_factor = min(interceptor.current_speed * 0.00005 * dt, distance)
+                # Same knots->normalized scale tracks use (KNOTS_TO_SCREEN):
+                # an F-106 at 1200kt closes on a 450kt bomber at ~2.7x, which
+                # is both honest and playable. The old /600 divisor made
+                # fighters cross the whole scope every tick and overshoot.
+                speed_factor = min(interceptor.current_speed * KNOTS_TO_SCREEN * dt, distance)
 
                 # Move toward target (never past it)
                 heading_rad = math.radians(interceptor.heading)
@@ -604,7 +641,7 @@ class InteractiveSageState(rx.State):
                     # Fly home (same knots->normalized scale as outbound)
                     heading_rad = math.atan2(dy, dx)
                     interceptor.heading = int(math.degrees(heading_rad))
-                    speed_factor = min(interceptor.current_speed * 0.00005 * dt, distance)
+                    speed_factor = min(interceptor.current_speed * KNOTS_TO_SCREEN * dt, distance)
                     interceptor.x += math.cos(heading_rad) * speed_factor
                     interceptor.y += math.sin(heading_rad) * speed_factor
 
@@ -808,7 +845,7 @@ class InteractiveSageState(rx.State):
             # Spawn new track
             data = event.data
             heading_rad = math.radians(data["heading"])
-            speed_scale = 0.00005
+            speed_scale = KNOTS_TO_SCREEN
             vx = math.cos(heading_rad) * data["speed"] * speed_scale
             vy = math.sin(heading_rad) * data["speed"] * speed_scale
             
@@ -847,7 +884,7 @@ class InteractiveSageState(rx.State):
             if track:
                 if data.get("new_heading") is not None:
                     heading_rad = math.radians(data["new_heading"])
-                    speed_scale = 0.00005
+                    speed_scale = KNOTS_TO_SCREEN
                     speed = data.get("new_speed", track.speed)
                     track.vx = math.cos(heading_rad) * speed * speed_scale
                     track.vy = math.sin(heading_rad) * speed * speed_scale
@@ -857,7 +894,7 @@ class InteractiveSageState(rx.State):
                     track.speed = int(data["new_speed"])
                     # Recalculate velocity with new speed
                     heading_rad = math.radians(track.heading)
-                    speed_scale = 0.00005
+                    speed_scale = KNOTS_TO_SCREEN
                     track.vx = math.cos(heading_rad) * track.speed * speed_scale
                     track.vy = math.sin(heading_rad) * track.speed * speed_scale
                 
@@ -936,7 +973,7 @@ class InteractiveSageState(rx.State):
             data = event.data
             for track_data in data["tracks"]:
                 heading_rad = math.radians(track_data["heading"])
-                speed_scale = 0.00005
+                speed_scale = KNOTS_TO_SCREEN
                 vx = math.cos(heading_rad) * track_data["speed"] * speed_scale
                 vy = math.sin(heading_rad) * track_data["speed"] * speed_scale
                 
@@ -1039,9 +1076,9 @@ class InteractiveSageState(rx.State):
             # Convert to normalized screen units per second
             import math
             heading_rad = math.radians(rt.heading)
-            # Scale factor: knots to normalized coords/sec (tuned for visual effect)
-            # 1 knot ≈ 0.00005 normalized units/sec for reasonable on-screen movement
-            speed_scale = 0.00005
+            # Scale factor: knots to normalized coords/sec (game-feel knob,
+            # see KNOTS_TO_SCREEN at module top)
+            speed_scale = KNOTS_TO_SCREEN
             vx = math.cos(heading_rad) * rt.speed * speed_scale
             vy = math.sin(heading_rad) * rt.speed * speed_scale
             
@@ -1197,9 +1234,10 @@ class InteractiveSageState(rx.State):
     
     def on_page_load(self):
         """Called when the page loads - initialize demo scenario"""
-        self.load_scenario("Demo 1 - Three Inbound")
-        # Start the simulation tick loop only if not already running
+        # React strict-mode double-mounts fire this twice: don't reload the
+        # scenario (and double every 'Loaded:' message) on the second call
         if not self._background_task_started:
+            self.load_scenario("Demo 1 - Three Inbound")
             self._background_task_started = True
             return InteractiveSageState.simulation_tick_loop
         return None
@@ -1369,6 +1407,82 @@ class InteractiveSageState(rx.State):
             )
         )
     
+    # ========================
+    # IFF INTERROGATION (identification evidence with latency and denial)
+    # ========================
+
+    def challenge_iff(self):
+        """Send an IFF/SIF interrogation at the track being classified.
+
+        The response arrives seconds later through the tick loop - real
+        interrogations were round-trips, and the bomber keeps flying while
+        you wait. Jamming denies the interrogation entirely.
+        """
+        track_id = self.classifying_track_id or self.selected_track_id
+        track = next((t for t in self.tracks if t.id == track_id), None)
+        if not track:
+            return
+        if track.iff_status == "challenging":
+            return  # interrogation already in flight
+        track.iff_status = "challenging"
+        track.iff_challenge_started = self.world_time / 1000.0
+        self.tracks = list(self.tracks)
+        self.add_system_message(
+            f"IFF CHALLENGE: interrogating {track.id} - awaiting transponder response",
+            category="IFF",
+        )
+
+    def _resolve_iff_challenges(self):
+        """Resolve in-flight IFF interrogations after a 3-5s round trip."""
+        import random
+        now = self.world_time / 1000.0
+        changed = False
+        for track in self.tracks:
+            if track.iff_status != "challenging" or track.iff_challenge_started is None:
+                continue
+            if now - track.iff_challenge_started < 3.0 + random.random() * 2.0:
+                continue
+            changed = True
+            if track.jammed:
+                track.iff_status = "denied_jamming"
+                self.add_system_message(
+                    f"IFF: {track.id} interrogation DENIED - active jamming on that bearing",
+                    category="IFF",
+                )
+                continue
+            truth = self._true_track_types.get(track.id, "")
+            roll = random.random()
+            if truth == "friendly":
+                # 8% transponder failure: the honest false positive that made
+                # real identification a judgment call, not a lookup
+                track.iff_status = "valid" if roll < 0.92 else "no_response"
+            elif truth in ("hostile", "missile"):
+                track.iff_status = "invalid" if roll < 0.2 else "no_response"
+            else:
+                # Judgment-call tracks: LOW threat mostly squawks, MEDIUM is a coin flip
+                if track.threat_level == "LOW":
+                    track.iff_status = "valid" if roll < 0.8 else "no_response"
+                else:
+                    track.iff_status = "valid" if roll < 0.5 else "no_response"
+            label = {
+                "valid": "SQUAWKING VALID MODE 3 - friendly transponder",
+                "invalid": "INVALID RESPONSE - wrong codes",
+                "no_response": "NO RESPONSE",
+            }[track.iff_status]
+            self.add_system_message(
+                f"IFF: {track.id} {label}",
+                category="IFF",
+            )
+        if changed:
+            self.tracks = list(self.tracks)
+
+    @rx.var
+    def classifying_iff_status(self) -> str:
+        for track in self.tracks:
+            if track.id == self.classifying_track_id:
+                return track.iff_status
+        return "unchallenged"
+
     # ========================
     # OPERATOR WORKFLOW (per-track detect->inspect->designate->assign->confirm)
     # These must live on this class: on an rx.State "mixin" base, Reflex ran
@@ -1647,8 +1761,12 @@ class InteractiveSageState(rx.State):
     
     def toggle_filter(self, filter_name: str):
         """Toggle a category filter (S1-S13 buttons)"""
-        #  Known issue: Reflex passes event dict, needs investigation
-        if filter_name in self.active_filters:
+        # S1 ALL means "show everything": it clears the filter set rather
+        # than adding a (previously meaningless) 'all' key that hid nothing
+        if filter_name == "all":
+            self.active_filters = set()
+            action = "cleared - showing all tracks"
+        elif filter_name in self.active_filters:
             self.active_filters.remove(filter_name)
             action = "disabled"
         else:
@@ -1889,6 +2007,69 @@ class InteractiveSageState(rx.State):
         self.scenario_complete = True
         self.stop_simulation()
 
+    # One true story per debrief - what SAGE was and what it gave the world.
+    # Facts vetted against the research in docs/EVALUATION_2026-07.md §6.
+    HISTORICAL_NOTES = [
+        ("The night networked computing was born",
+         "In September 1950, engineers fed live radar data from Hanscom Field "
+         "over an ordinary telephone line into MIT's Whirlwind computer, which "
+         "plotted the aircraft on a CRT in real time. That one demo - radar, "
+         "phone line, computer, screen - became SAGE, and with it, real-time "
+         "networked computing itself."),
+        ("49,000 vacuum tubes, 99% uptime",
+         "Each AN/FSQ-7 ran about 49,000 vacuum tubes (60,000 counting the "
+         "whole installation). Tubes fail constantly - so SAGE ran 'marginal "
+         "checking': deliberately lowering supply voltages to make weak tubes "
+         "fail during maintenance windows instead of during a raid. Result: "
+         "better than 99% availability from the least reliable component ever "
+         "built at scale."),
+        ("The duplex machine",
+         "Every direction center held TWO complete computers, one active and "
+         "one on hot standby, able to switch over mid-crisis. High-availability "
+         "design - the thing that keeps banks and airlines running today - was "
+         "invented so this screen would never go dark."),
+        ("Your mouse started as a gun",
+         "The light gun you just used descends from the Whirlwind light pen. "
+         "Point at a thing on a screen and the computer knows which thing you "
+         "mean: SAGE operators did it decades before the mouse. The lineage "
+         "runs light gun, light pen, Sketchpad, GUI. There was also a "
+         "cigarette lighter and an ashtray built into the console."),
+        ("Your modem was born here",
+         "SAGE direction centers exchanged radar data over ordinary phone "
+         "lines using the first production modems - technology Bell released "
+         "commercially as the Bell 101 in 1958. Every network connection you "
+         "have ever used traces back to this air defense system."),
+        ("The largest software project on Earth",
+         "SAGE's programs ran to roughly half a million lines - unthinkable in "
+         "the 1950s. The System Development Corporation trained thousands of "
+         "programmers to write it; at one point roughly half the programmers "
+         "in America worked on SAGE. Software engineering as a profession "
+         "was invented to build what you are playing."),
+        ("Obsolete on arrival, ran for 25 years",
+         "The first direction center opened in June 1958 - eight months after "
+         "Sputnik proved the threat would be missiles, which SAGE could not "
+         "stop. It ran anyway, guarding against bombers until 1983. Its real "
+         "payoff wasn't intercepts: it was IBM's rise, core memory, SABRE "
+         "airline reservations, and air traffic control."),
+        ("Geese, moonrise, and a 46-cent chip",
+         "Real operators fought false alarms constantly: flocks of geese, the "
+         "Moon rising through a radar beam over Thule in 1960, and later a "
+         "failed 46-cent chip that put 'Soviet missiles inbound' on screens "
+         "in 1980. The judgment you just exercised - is this real? - was the "
+         "job, every shift."),
+        ("More expensive than the Manhattan Project",
+         "SAGE cost several times the Manhattan Project - on the order of "
+         "$8-12 billion 1950s dollars. Twenty-plus concrete blockhouses, each "
+         "with its 275-ton duplex computer, dim blue operations rooms, and "
+         "crews on watch around the clock for a raid that never came."),
+        ("The blinking panels never died",
+         "When the last AN/FSQ-7s were demolished in 1983-84, their consoles "
+         "and blinking panels went to Hollywood: they appear in WarGames, "
+         "Independence Day, and dozens of films as 'what a computer looks "
+         "like.' You have seen this machine your whole life without knowing "
+         "its name."),
+    ]
+
     def _evaluate_objective(self, objective: str, metrics) -> bool:
         """Judge a free-text objective against actual play outcomes.
 
@@ -1914,6 +2095,11 @@ class InteractiveSageState(rx.State):
         """Flatten ScenarioMetrics into typed vars the debrief panel binds to"""
         score = round(metrics.overall_score)
         self.debrief_score = score
+
+        # Rotate through the historical notes, one per debrief
+        note = self.HISTORICAL_NOTES[self._history_note_index % len(self.HISTORICAL_NOTES)]
+        self._history_note_index += 1
+        self.debrief_history_title, self.debrief_history_text = note
         if score >= 90:
             self.debrief_grade, self.debrief_grade_text = "A", "EXCELLENT"
         elif score >= 80:
@@ -2374,6 +2560,8 @@ class InteractiveSageState(rx.State):
             # Environmental degradation (weather/ECM)
             "jammed": getattr(t, 'jammed', False),
             "weather_obscured": getattr(t, 'weather_obscured', False),
+            # IFF interrogation state (identification evidence)
+            "iff_status": getattr(t, 'iff_status', 'unchallenged'),
             # Tabular display features (A/B/C/D) - Priority 8
             "feature_a": getattr(t, 'feature_a', ''),
             "feature_b": getattr(t, 'feature_b', ''),
@@ -2439,7 +2627,22 @@ class InteractiveSageState(rx.State):
                 continue
             if "alt_high" in self.active_filters and track.altitude < 30000:
                 continue
-            
+            # S6/S7: airframe categories (previously placebo buttons)
+            if "bomber" in self.active_filters and track.track_type not in ("bomber", "hostile"):
+                continue
+            if "fighter" in self.active_filters and track.track_type != "fighter":
+                continue
+            # S11/S12: radial motion relative to sector center (0.5, 0.5)
+            if "inbound" in self.active_filters or "outbound" in self.active_filters:
+                radial = (track.x - 0.5) * track.vx + (track.y - 0.5) * track.vy
+                if "inbound" in self.active_filters and radial >= 0:
+                    continue
+                if "outbound" in self.active_filters and radial <= 0:
+                    continue
+            # S13: loitering = slow movers
+            if "loitering" in self.active_filters and track.speed >= 200:
+                continue
+
             filtered.append(track)
         
         return filtered
@@ -2859,7 +3062,9 @@ def index() -> rx.Component:
                 on_classify_friendly=InteractiveSageState.classify_track_friendly,
                 on_classify_unknown=InteractiveSageState.classify_track_unknown,
                 on_ignore=InteractiveSageState.ignore_track,
-                on_close=InteractiveSageState.close_classification_panel
+                on_close=InteractiveSageState.close_classification_panel,
+                iff_status=InteractiveSageState.classifying_iff_status,
+                on_challenge_iff=InteractiveSageState.challenge_iff,
             )
         ),
         

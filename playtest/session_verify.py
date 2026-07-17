@@ -45,6 +45,10 @@ def run() -> int:
              f"{len(s1.get('tracks', []))} tracks observed")
         p.snapshot("world-alive")
 
+        # Slow the world down while we work identification - the bomber does
+        # not wait, and at 1x it reaches Chicago during a scripted IFF wait.
+        p.click_button("Set simulation speed to half speed")
+
         # Gate 2+3: light gun selects, classification panel opens ----------
         p.press("d", "arm light gun")
         p.wait_sim(1.5)
@@ -68,6 +72,21 @@ def run() -> int:
         classify_open = "CLASSIFY TRACK" in body
         gate("classification panel opens on selecting uncorrelated track", classify_open)
         p.snapshot("after-lightgun-select")
+
+        # Gate 4a: IFF interrogation resolves with evidence ------------------
+        if classify_open:
+            p.click_by_id("classify-iff-btn")
+            # 3-5 SIM seconds; at 0.5x world speed that's up to ~11 real seconds
+            p.wait_sim(13, "IFF round trip at half speed")
+            st = p.scope_state()
+            server_tracks = (st.get("server") or {}).get("tracks") or []
+            tgt = next((t for t in server_tracks if t["id"] == target["id"]), None)
+            iff = tgt.get("iff_status") if tgt else None
+            gate("IFF challenge resolves to evidence",
+                 iff in ("valid", "invalid", "no_response", "denied_jamming"),
+                 f"iff_status={iff!r}")
+        else:
+            gate("IFF challenge resolves to evidence", False, "panel never opened")
 
         # Gate 4: classify hostile -----------------------------------------
         if classify_open:
@@ -114,12 +133,16 @@ def run() -> int:
              msgs[-200:] if msgs else "no messages")
         p.snapshot("after-engagement")
 
-        # Gate 7: the debrief scores outcomes, not scope residue ------------
-        p.click_button("End the current scenario and open the mission debrief")
-        p.wait_sim(2)
+        # Gate 7: a scored debrief appears (auto on raid-resolved, or via
+        # END EXERCISE as fallback) and carries the historical interstitial
         body = p.body_text()
-        debrief_up = ("DEBRIEF" in body.upper()) or ("OVERALL" in body.upper()) or ("GRADE" in body.upper())
-        gate("END EXERCISE opens a scored debrief", debrief_up)
+        if "MISSION DEBRIEF" not in body.upper():
+            p.click_button("End the current scenario and open the mission debrief")
+            p.wait_sim(2)
+            body = p.body_text()
+        debrief_up = "MISSION DEBRIEF" in body.upper() or "MISSION GRADE" in body.upper()
+        gate("a scored debrief appears", debrief_up)
+        gate("debrief teaches history (FROM THE RECORD)", "FROM THE RECORD" in body.upper())
         p.snapshot("debrief")
 
         for f in failures:
