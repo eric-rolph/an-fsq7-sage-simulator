@@ -1,9 +1,14 @@
 # Quick Start Guide
 
+You are a weapons director at a SAGE Direction Center. Hostile bombers are
+inbound toward the cities marked on your scope. Find them, identify them, and
+scramble interceptors before they get through. A hostile that reaches a city
+has beaten you.
+
 ## Installation (5 minutes)
 
 ### Prerequisites
-- Python 3.10 or higher installed
+- Python 3.10 or higher
 - Internet connection for downloading packages
 
 ### Steps (uv — recommended)
@@ -16,87 +21,78 @@
    uv run reflex run
    ```
 
-3. **Open your browser**
-   Navigate to: http://localhost:3000
+3. **Open your browser** at http://localhost:3000
 
 ### Steps (pip alternative)
 
-1. **Install Reflex and dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt
+reflex run
+```
 
-2. **Run the simulator**
-   ```bash
-   reflex run
-   ```
+## How to Play
 
-3. **Open your browser**
-   Navigate to: http://localhost:3000
+The scenario loads and runs automatically. Read the **MISSION BRIEFING**
+panel (left column) — it states your objectives before you start.
 
-## First Time Usage
+The operator's cycle, same as the real one in 1958:
 
-### Starting the System
+1. **DETECT** — Watch the scope. Contacts appear with their tabular data
+   blocks (track ID, altitude/speed code, classification, heading).
+2. **SELECT** — Press **D** (or click **ARM LIGHT GUN**), then click a
+   contact on the scope. The cursor becomes a crosshair while armed. A
+   pulsing ring marks your selected track.
+3. **IDENTIFY** — The classification panel opens for any track you haven't
+   identified. Judge it: speed, altitude, heading, origin. Call it
+   **HOSTILE**, **FRIENDLY**, or **UNKNOWN**. Identification is *your* job —
+   the computer only correlates radar returns into stable tracks.
+   Misidentify a friendly as hostile and shoot it down, and you'll answer
+   for it in the debrief.
+4. **COMMIT** — For a declared hostile, click **LAUNCH INTERCEPT**. The best
+   available interceptor scrambles (F-106 / F-102 / F-89, each with real
+   speed, fuel, and weapons differences), flies out, engages, and either
+   splashes the target or misses and re-engages. Interceptors return to
+   base to refuel and rearm — you have a finite force.
+5. **WATCH THE CLOCK** — Bombers keep flying while you deliberate. The
+   defended cities (BOS, NYC, PHL, DC, CHI, CLE, BUF, DET) are marked on
+   the scope. `DEFENSE FAILED` in the message log means one got through.
 
-1. Look for the **Control Panel** on the left side
-2. Click the green **POWER ON** button
-3. Watch the vacuum tubes warm up (progress bar)
-4. Wait for "OPERATIONAL" badge to appear
+End the exercise with **END EXERCISE** (or let the engagement window expire
+in timed scenarios) to get your scored debrief: identification accuracy,
+intercept results, cities lost, friendly-fire incidents.
 
-### Exploring the Display
+## Controls Reference
 
-1. **Display Modes** - Click buttons below the CRT:
-   - RADAR - Primary radar scope
-   - TACTICAL - Tactical overview
-   - STATUS - System diagnostics
-   - MEMORY - Memory visualization
+| Control | Effect |
+|---|---|
+| **D** | Arm/disarm the light gun |
+| Click on scope | Select track (light gun must be armed) |
+| **P** | Pause / resume |
+| 0.5x / 1x / 2x / 5x | Simulation speed |
+| S1–S13 buttons | Category filters (show only hostile/friendly/altitude bands...) |
+| S20–S24 buttons | Display overlays (flight paths, intercept vectors, coastlines) |
+| OFF-CENTERING grid | Zoom into a sector (row + column + magnification) |
+| END EXERCISE | Score the scenario and open the debrief |
 
-2. **Light Gun** - Click on radar targets to select them
-   - Selected targets highlight in yellow
-   - Target info shows in radar table
+## Scenarios
 
-3. **Intercept Mode**:
-   - Toggle "INTERCEPT MODE" switch
-   - Select a target with light gun
-   - Click "ASSIGN INTERCEPT" button
+Pick from the SCENARIO SELECTOR (top left). They escalate:
 
-### Exploring Controls
-
-- **Manual Override** - Toggle for direct control
-- **Display Mode** - Cycle through views
-- **Brightness** - Adjust CRT phosphor intensity
-- **Console Status** - View operator station count
+- **Demo 1–3**: small raids to learn the cycle
+- **Scenario 8 — Storm Front**: weather clutter obscures returns
+- **Scenario 9 — ECM Corridor**: jamming denies IFF and degrades tracks
+- **Scenario 10 — Combined Arms**: everything at once, against the clock
 
 ## Troubleshooting
 
-### "Import reflex could not be resolved"
-This is just a linting error. The app will still run. To fix:
-```bash
-pip install reflex
-```
+- **Port 3000 in use**: `reflex run --frontend-port 3005`
+- **App won't start**: check `python --version` (3.10+), then
+  `uv sync --reinstall`
+- **Playtest harness** (scripted player + screenshots):
+  `python -m playtest.session_verify` with the dev server running
 
-### Port 3000 already in use
-```bash
-reflex run --port 8000
-```
+## Learn More
 
-### App won't start
-1. Check Python version: `python --version` (need 3.10+)
-2. Reinstall dependencies: `uv sync --reinstall` (or `pip install -r requirements.txt --force-reinstall`)
-3. Clear cache: `reflex clean`
-
-## Next Steps
-
-- Read `README.md` for full feature documentation
-- Check `docs/HISTORY.md` for historical background
-- Review `docs/DESIGN.md` for technical details
-- See `docs/USER_GUIDE.md` for the comprehensive user manual
-
-## Quick Tips
-
-1. **Performance**: Close other tabs if display is slow
-2. **Full Screen**: Press F11 for immersive experience
-3. **Screenshots**: Use the status display mode for best photos
-4. **Learning**: Try different display modes to see all features
-
-Enjoy your journey back to the dawn of interactive computing!
+- `docs/HISTORY.md` — what SAGE was and why it mattered
+- `docs/EVALUATION_2026-07.md` — design evaluation and redesign blueprint
+- `docs/USER_GUIDE.md` — full manual
