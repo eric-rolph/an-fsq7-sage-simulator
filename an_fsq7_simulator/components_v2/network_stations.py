@@ -273,10 +273,14 @@ def network_legend_panel() -> rx.Component:
 
 # JavaScript for network rendering (to be injected in crt_radar.js)
 NETWORK_RENDERING_SCRIPT = """
+// SAGE-EXEC: executed by crt_radar.js's marked-script runner (inline scripts
+// in the SSR'd page are inert). Guarded so double execution is harmless.
 // Network station rendering for SAGE radar scope
 // Extends crt_radar.js with station overlay capability
 
 (function() {
+    if (window.__SAGE_NETWORK_RENDER_INSTALLED__) return;
+    window.__SAGE_NETWORK_RENDER_INSTALLED__ = true;
     // Wait for CRTRadarScope to be defined, then install network rendering methods
     function installNetworkRendering() {
         if (typeof window.CRTRadarScope === 'undefined') {

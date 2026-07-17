@@ -258,6 +258,14 @@ class ScenarioMetrics:
     time_limit_seconds: int = 0  # 0 = no limit
     time_expired: bool = False
 
+    # Defense outcomes: the score's backbone
+    cities_hit: int = 0          # hostiles that reached a defended city
+    friendly_fire: int = 0       # friendly aircraft destroyed on operator's orders
+
+    # Score penalties per catastrophic outcome
+    CITY_HIT_PENALTY = 25.0
+    FRIENDLY_FIRE_PENALTY = 35.0
+
     # Component scores (0-100 each, computed by calculate_overall_score)
     detection_score: float = 0.0
     classification_score: float = 0.0
@@ -292,7 +300,12 @@ class ScenarioMetrics:
             self.adversity_classifications * self.ADVERSITY_BONUS_PER_CLASSIFICATION,
         )
 
-        self.overall_score = min(100.0, weighted + self.adversity_bonus)
+        # Catastrophic outcomes dominate: a perfect procedure score means
+        # nothing if a bomber got through or a friendly was shot down.
+        penalties = (self.cities_hit * self.CITY_HIT_PENALTY
+                     + self.friendly_fire * self.FRIENDLY_FIRE_PENALTY)
+
+        self.overall_score = max(0.0, min(100.0, weighted + self.adversity_bonus - penalties))
         return self.overall_score
     
     def add_learning_moment(self, severity: str, title: str, description: str, tip: str):
@@ -322,6 +335,8 @@ class ScenarioMetrics:
             "adversity_bonus": self.adversity_bonus,
             "time_limit_seconds": self.time_limit_seconds,
             "time_expired": self.time_expired,
+            "cities_hit": self.cities_hit,
+            "friendly_fire": self.friendly_fire,
             "detection_score": self.detection_score,
             "classification_score": self.classification_score,
             "intercept_score": self.intercept_score,

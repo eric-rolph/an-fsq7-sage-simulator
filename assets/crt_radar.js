@@ -1,29 +1,36 @@
-// Execute SAGE data scripts on page load (Reflex rx.html() doesn't auto-execute script innerHTML)
-// SECURITY FIX: Removed eval() - data is injected via script tags with direct assignments
-(function() {
-    // Wait for DOM to be ready
-    function executeSAGEScripts() {
-        // Data is already injected via script tags with window.__SAGE_* = {...}
-        // No eval() needed - just verify data exists for diagnostics
-        var dataVars = ['__SAGE_TRACKS__', '__SAGE_INTERCEPTORS__', '__SAGE_GEO__', '__SAGE_SECTOR_GRID__', '__SAGE_NETWORK_STATIONS__', '__SAGE_SYSTEM_MESSAGES__', '__SAGE_ENVIRONMENT__'];
-        var found = 0;
-        dataVars.forEach(function(varName) {
-            if (window[varName] !== undefined) {
-                found++;
-            }
-        });
-        if (found > 0) {
-            console.log('[SAGE] Loaded ' + found + ' data variables (secure mode)');
-        }
-    }
-    
-    // Execute immediately if DOM ready, otherwise wait
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', executeSAGEScripts);
-    } else {
-        executeSAGEScripts();
-    }
-})();
+// SAGE DATA BRIDGE: read live state from the #sage-data-bridge div's data-*
+// attributes, which React keeps in sync with server state on every diff.
+// This replaces the old one-shot <script> tag injection (which never
+// re-executed, leaving the scope showing a frozen snapshot of the world).
+function readSAGEDataBridge() {
+    const bridge = document.getElementById('sage-data-bridge');
+    if (!bridge) return false;
+    const parse = (name) => {
+        const raw = bridge.dataset[name];
+        if (raw === undefined || raw === '') return undefined;
+        try { return JSON.parse(raw); }
+        catch (e) { console.error('[SAGE Bridge] bad JSON for', name, e); return undefined; }
+    };
+    const tracks = parse('tracks');
+    if (tracks !== undefined) window.__SAGE_TRACKS__ = tracks;
+    const interceptors = parse('interceptors');
+    if (interceptors !== undefined) window.__SAGE_INTERCEPTORS__ = interceptors;
+    const environment = parse('environment');
+    if (environment !== undefined) window.__SAGE_ENVIRONMENT__ = environment;
+    const geo = parse('geo');
+    if (geo !== undefined) window.__SAGE_GEO_DATA__ = geo;
+    const sectorGrid = parse('sectorGrid');
+    if (sectorGrid !== undefined) window.__SAGE_SECTOR_GRID__ = sectorGrid;
+    const stations = parse('networkStations');
+    if (stations !== undefined) window.__SAGE_NETWORK_STATIONS__ = stations;
+    const messages = parse('messages');
+    if (messages !== undefined) window.__SAGE_SYSTEM_MESSAGES__ = messages;
+    const overlays = parse('overlays');
+    if (overlays !== undefined) window.__SAGE_OVERLAYS__ = overlays;
+    window.__SAGE_SELECTED_TRACK__ = bridge.dataset.selectedTrack || '';
+    window.__SAGE_LIGHTGUN_ARMED__ = bridge.dataset.lightgunArmed === '1';
+    return true;
+}
 
 // Enhanced CRT rendering with P7 phosphor simulation
 class CRTRadarScope {
@@ -239,7 +246,11 @@ class CRTRadarScope {
         if (this.show_sector_grid) {
             this.drawSectorGrid();
         }
-        
+
+        // Geography: coastlines + defended cities. Cities are load-bearing
+        // gameplay UI - a hostile reaching one is the fail state.
+        this.drawGeoOverlays();
+
         // Draw network stations overlay (Priority 6) if available
         if (this.networkStations && Array.isArray(this.networkStations) && this.networkStations.length > 0) {
             this.drawNetworkStations();
@@ -741,6 +752,19 @@ class CRTRadarScope {
                 this.ctx.fill();
                 this.ctx.shadowBlur = 0;
             }
+
+            // Light gun designation ring: pulsing circle around the selected track
+            if (track.selected || track.id === window.__SAGE_SELECTED_TRACK__) {
+                const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 250);
+                this.ctx.strokeStyle = `rgba(255, 220, 150, ${pulse})`;
+                this.ctx.lineWidth = 1.5;
+                this.ctx.shadowColor = this.phosphorSlow;
+                this.ctx.shadowBlur = 10;
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 14, 0, Math.PI * 2);
+                this.ctx.stroke();
+                this.ctx.shadowBlur = 0;
+            }
         });
     }
     
@@ -832,7 +856,15 @@ class CRTRadarScope {
     }
     
     updateTrackData() {
-        // Fetch fresh data from window globals (simulates computer reading display drum)
+        // Pull the latest state snapshot from the data bridge (simulates the
+        // computer reading the display drum each refresh cycle)
+        readSAGEDataBridge();
+
+        // Light gun feedback: crosshair cursor while armed
+        if (this.canvas) {
+            this.canvas.style.cursor = window.__SAGE_LIGHTGUN_ARMED__ ? 'crosshair' : 'default';
+        }
+
         if (window.__SAGE_TRACKS__) {
             this.tracks = window.__SAGE_TRACKS__;
             
@@ -956,10 +988,70 @@ class CRTRadarScope {
             this.renderNetworkStations(this.networkStations);
         }
     }
+
+    drawGeoOverlays() {
+        // Coastlines (if the overlay is on) and defended cities (always -
+        // they are the objective the player is protecting).
+        const geo = this.geoData;
+        if (!geo) return;
+        const ctx = this.ctx;
+
+        if (this.overlays && this.overlays.has('coastlines') && Array.isArray(geo.coastlines)) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 180, 100, 0.25)';
+            ctx.lineWidth = 1;
+            geo.coastlines.forEach(line => {
+                if (!Array.isArray(line.points) || line.points.length < 2) return;
+                ctx.beginPath();
+                line.points.forEach((p, i) => {
+                    const x = p[0] * this.width;
+                    const y = p[1] * this.height;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        if (Array.isArray(geo.cities)) {
+            ctx.save();
+            geo.cities.forEach(city => {
+                const x = city.x * this.width;
+                const y = city.y * this.height;
+                // Small hollow square: ground installation symbol
+                ctx.strokeStyle = 'rgba(255, 200, 130, 0.7)';
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(x - 4, y - 4, 8, 8);
+                ctx.fillStyle = 'rgba(255, 200, 130, 0.65)';
+                ctx.font = '9px "IBM Plex Mono", "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(city.label, x, y + 6);
+            });
+            ctx.restore();
+        }
+    }
 }
 
 // Expose to window
 window.CRTRadarScope = CRTRadarScope;
+
+// LIGHT GUN -> SERVER: deliver the clicked track id to the Reflex backend by
+// writing it into the hidden click-bridge input with the native value setter
+// and firing an input event (which React/Reflex listens to). Defined here in
+// a static file because inline <script> tags in the SSR'd page never execute.
+window.__reflex_track_selected = function(trackId) {
+    const input = document.getElementById('sage-track-click-bridge');
+    if (!input) {
+        console.error('[Light Gun] click bridge input missing');
+        return;
+    }
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    // Nonce suffix so re-clicking the same track still fires on_change
+    setter.call(input, trackId + '@' + Date.now());
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    console.log('[Light Gun] sent track selection to server:', trackId);
+};
 
 // Auto-initialization with canvas replacement detection
 function initCRTWhenReady() {
@@ -1002,30 +1094,29 @@ function initCRTWhenReady() {
 }
 
 // Data update loop (separate from initialization)
-// Updated to use global variables instead of data attributes to avoid JSON corruption
-var sageScriptsExecuted = false;
 setInterval(function() {
-    // Execute SAGE data scripts if not already done (fallback for hot reload)
-    if (!sageScriptsExecuted && !window.__SAGE_TRACKS__) {
-        var scripts = Array.from(document.querySelectorAll('script'));
-        var executed = 0;
-        scripts.forEach(function(s) {
-            var text = s.innerHTML || '';
-            if (text.includes('__SAGE_')) {
-                try {
-                    eval(text);
-                    executed++;
-                } catch(e) {
-                    console.error('[SAGE] Error executing data script:', e);
-                }
+    // Inline <script> tags rendered by the server never execute (React
+    // hydration inserts them as inert nodes). Any inline script marked with
+    // SAGE-EXEC is executed here exactly once; the scripts themselves are
+    // written to be idempotent (guard globals) in case the browser did run them.
+    var scripts = Array.from(document.querySelectorAll('script:not([data-sage-executed])'));
+    scripts.forEach(function(s) {
+        var text = s.innerHTML || '';
+        if (text.includes('SAGE-EXEC')) {
+            s.setAttribute('data-sage-executed', '1');
+            try {
+                eval(text);
+                console.log('[SAGE] Executed marked inline script');
+            } catch(e) {
+                console.error('[SAGE] Error executing marked script:', e);
             }
-        });
-        if (executed > 0) {
-            console.log('[SAGE] Executed ' + executed + ' data injection scripts (hot reload fallback)');
-            sageScriptsExecuted = true;
         }
-    }
-    
+    });
+
+    // Refresh state snapshot from the data bridge so the 1s updater below
+    // (and anything else reading window.__SAGE_*) sees live data.
+    readSAGEDataBridge();
+
     if (window.crtRadarScope) {
         // Read track data from global variable injected by Python state
         if (window.__SAGE_TRACKS__ && Array.isArray(window.__SAGE_TRACKS__)) {

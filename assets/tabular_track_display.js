@@ -6,11 +6,11 @@
  * Track Feature Layout Constants
  * Based on authentic SAGE display format
  */
-const FEATURE_SPACING = 8;  // Pixels between feature rows
-const CHAR_SPACING = 4;      // Pixels between characters within a feature
-const VECTOR_LENGTH_SCALE = 2.0;  // Pixels per knot of speed
-const VECTOR_MIN_LENGTH = 10;
-const VECTOR_MAX_LENGTH = 60;
+const FEATURE_SPACING = 4;  // Pixels between feature rows
+const CHAR_SPACING = 2;      // Pixels between characters within a feature
+const VECTOR_LENGTH_SCALE = 0.06;  // Pixels per knot of speed (450kt bomber -> ~27px)
+const VECTOR_MIN_LENGTH = 8;
+const VECTOR_MAX_LENGTH = 40;
 
 /**
  * Positioning modes for tabular format

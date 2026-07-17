@@ -54,11 +54,11 @@ from .components_v2 import (
     keyboard_shortcuts,  # NEW: Keyboard Shortcuts & Accessibility (Priority 1)
     operator_workflow,  # NEW: Operator Goal Flow (Requirement #1)
 )
-from .components_v2.operator_workflow import OperatorWorkflowStateMixin, unified_action_panel, workflow_progress_bar
+from .components_v2.operator_workflow import unified_action_panel, workflow_progress_bar
 from .components_v2.radar_scope_native import radar_scope_with_init
 
 
-class InteractiveSageState(OperatorWorkflowStateMixin):
+class InteractiveSageState(rx.State):
     """
     Main state container for the interactive SAGE simulator
     Single source of truth for all UI and simulation state
@@ -89,6 +89,16 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     _true_track_types: Dict[str, str] = {}  # Ground truth for classification scoring ("" = any accepted)
     _scenario_total_tracks: int = 0  # All tracks that ever appeared this scenario
     _adversity_classifications: int = 0  # Manual classifications made while jammed/obscured
+
+    # Persistent outcome records: scoring must survive track removal.
+    # (Old scoring only looked at tracks still on scope at debrief time, so
+    # splashing a bomber LOWERED your score and kills were never counted.)
+    _classification_records: Dict[str, str] = {}  # track_id -> operator's call
+    _tracks_worked: Set[str] = set()  # track ids the operator selected/inspected
+    _intercept_attempts: int = 0     # interceptor assignments made
+    _splashed_hostiles: int = 0      # ground-truth hostiles destroyed
+    _splashed_friendlies: int = 0    # ground-truth friendlies destroyed (disaster)
+    _leaked_hostiles: List[str] = []  # "city" names hit by bombers that got through
     _time_warning_sent: bool = False  # 30-second warning issued
     scenario_time_limit: int = 0  # Seconds; 0 = no limit
     
@@ -232,10 +242,13 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     def start_simulation(self):
         """Resume simulation"""
         self.is_running = True
+        self.is_paused = False
     
     def stop_simulation(self):
-        """Pause simulation"""
+        """Stop the world: the tick loop checks is_paused, not is_running,
+        so both must be set or the sim keeps running behind the debrief."""
         self.is_running = False
+        self.is_paused = True
     
     @rx.event(background=True)
     async def simulation_tick_loop(self):
@@ -254,9 +267,15 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 # Update positions with speed multiplier applied
                 dt = 1.0 * self.speed_multiplier
                 self.update_track_positions(dt=dt)
-                
+
                 # Update interceptor positions and status
                 self.update_interceptor_positions(dt=dt)
+
+                # Tracks/interceptors are plain dataclasses mutated in place;
+                # reassign so Reflex marks them dirty and pushes fresh payloads
+                # to the client every tick (otherwise the scope freezes).
+                self.tracks = list(self.tracks)
+                self.interceptors = list(self.interceptors)
                 
                 # Increment world time (milliseconds)
                 self.world_time += int(1000 * self.speed_multiplier)
@@ -330,6 +349,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         Args:
             dt: Time delta in seconds (default 1.0 second per update)
         """
+        leaked_ids = []
         for track in self.tracks:
             # Save current position to trail (keep last 7 scans - IBM DSP authentic)
             # IBM Documentation: "the last seven scans were always shown"
@@ -337,10 +357,20 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             track.trail.append((track.x, track.y))
             if len(track.trail) > 7:
                 track.trail = track.trail[-7:]
-            
+
             # Update position based on velocity
             track.x += track.vx * dt
             track.y += track.vy * dt
+
+            # FAIL STATE: a ground-truth hostile that reaches a defended city
+            # releases its weapon. This is what the whole game is about losing.
+            if self._true_track_types.get(track.id) == "hostile":
+                for city in geographic_overlays.MAJOR_CITIES:
+                    dx = track.x - city.x
+                    dy = track.y - city.y
+                    if (dx * dx + dy * dy) ** 0.5 < 0.035:
+                        leaked_ids.append((track.id, city.label))
+                        break
             
             # Wrap around boundaries (0.0 to 1.0 normalized space)
             if track.x < 0.0:
@@ -394,7 +424,22 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                         'speed': track.speed
                     }
                     state_model.update_track_display_features(track)
-    
+
+        # Resolve leaks after the movement loop (mutating the list mid-loop is unsafe)
+        for track_id, city in leaked_ids:
+            self._leaked_hostiles.append(city)
+            self.tracks = [t for t in self.tracks if t.id != track_id]
+            if track_id in self._track_feature_cache:
+                del self._track_feature_cache[track_id]
+            self.system_messages_log.append(
+                system_messages.SystemMessage(
+                    timestamp=datetime.now().strftime("%H:%M:%S"),
+                    category="WARNING",
+                    message=f"DEFENSE FAILED: {track_id} REACHED {city}",
+                    details=f"Hostile penetrated the defense line over {city}. This is the outcome SAGE existed to prevent.",
+                )
+            )
+
     def update_interceptor_positions(self, dt: float = 1.0):
         """
         Update interceptor positions, handle status transitions, check for engagements.
@@ -449,12 +494,14 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                 
                 # Update heading
                 interceptor.heading = int(math.degrees(math.atan2(dy, dx)))
-                
-                # Speed in knots, dt in seconds, convert to normalized screen units
-                # Screen is 0-1 normalized, roughly represents 600 nautical miles
-                speed_factor = (interceptor.current_speed / 600.0) * dt
-                
-                # Move toward target
+
+                # Same knots->normalized scale tracks use (0.00005/kt): an
+                # F-106 at 1200kt closes on a 450kt bomber at ~2.7x, which is
+                # both honest and playable. The old /600 divisor made fighters
+                # cross the whole scope every tick and overshoot forever.
+                speed_factor = min(interceptor.current_speed * 0.00005 * dt, distance)
+
+                # Move toward target (never past it)
                 heading_rad = math.radians(interceptor.heading)
                 interceptor.x += math.cos(heading_rad) * speed_factor
                 interceptor.y += math.sin(heading_rad) * speed_factor
@@ -483,20 +530,34 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                     import random
                     hit_probability = 0.7  # 70% hit rate
                     if random.random() < hit_probability:
-                        # Hit! Remove target
+                        # Hit! Remove target and record the outcome permanently
+                        # (scoring must not depend on what's still on scope)
                         removed_id = target.id
+                        truth = self._true_track_types.get(removed_id, "hostile")
+                        if truth == "friendly":
+                            self._splashed_friendlies += 1
+                            self.system_messages_log.append(
+                                system_messages.SystemMessage(
+                                    timestamp=datetime.now().strftime("%H:%M:%S"),
+                                    category="WARNING",
+                                    message=f"BLUE ON BLUE: {removed_id} WAS FRIENDLY",
+                                    details=f"{interceptor.id} destroyed a friendly aircraft. Board of inquiry convened."
+                                )
+                            )
+                        else:
+                            self._splashed_hostiles += 1
+                            self.system_messages_log.append(
+                                system_messages.SystemMessage(
+                                    timestamp=datetime.now().strftime("%H:%M:%S"),
+                                    category="INTERCEPT",
+                                    message=f"SPLASH ONE: {removed_id} DESTROYED",
+                                    details=f"{interceptor.id} successful engagement"
+                                )
+                            )
                         self.tracks = [t for t in self.tracks if t.id != removed_id]
                         # PERFORMANCE: Clean up feature cache for removed track
                         if removed_id in self._track_feature_cache:
                             del self._track_feature_cache[removed_id]
-                        self.system_messages_log.append(
-                            system_messages.SystemMessage(
-                                timestamp=datetime.now().strftime("%H:%M:%S"),
-                                category="INTERCEPT",
-                                message=f"SPLASH ONE: {target.id} DESTROYED",
-                                details=f"{interceptor.id} successful engagement"
-                            )
-                        )
                         interceptor.status = "RETURNING"
                         interceptor.assigned_target_id = None
                         interceptor.weapons_remaining -= 1
@@ -540,13 +601,30 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
                         )
                     )
                 else:
-                    # Fly home
+                    # Fly home (same knots->normalized scale as outbound)
                     heading_rad = math.atan2(dy, dx)
                     interceptor.heading = int(math.degrees(heading_rad))
-                    speed_factor = (interceptor.current_speed / 600.0) * dt
+                    speed_factor = min(interceptor.current_speed * 0.00005 * dt, distance)
                     interceptor.x += math.cos(heading_rad) * speed_factor
                     interceptor.y += math.sin(heading_rad) * speed_factor
-    
+
+        # Refuel/rearm cycle: interceptors come back (the old code left them
+        # REFUELING forever, making every aircraft single-use)
+        for interceptor in self.interceptors:
+            if interceptor.status == "REFUELING":
+                interceptor.fuel_percent = min(100, interceptor.fuel_percent + 2 * dt)
+                if interceptor.fuel_percent >= 100:
+                    interceptor.status = "READY"
+                    interceptor.weapons_remaining = max(interceptor.weapons_remaining, 2)
+                    self.system_messages_log.append(
+                        system_messages.SystemMessage(
+                            timestamp=datetime.now().strftime("%H:%M:%S"),
+                            category="INTERCEPT",
+                            message=f"{interceptor.id} READY",
+                            details=f"Refueled and rearmed at {interceptor.base_name}",
+                        )
+                    )
+
     def apply_environment_effects(self, dt: float = 1.0):
         """
         Advance weather/ECM and flag affected tracks (advanced scenarios).
@@ -1044,6 +1122,12 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         }
         self._scenario_total_tracks = len(scenario.targets)
         self._adversity_classifications = 0
+        self._classification_records = {}
+        self._tracks_worked = set()
+        self._intercept_attempts = 0
+        self._splashed_hostiles = 0
+        self._splashed_friendlies = 0
+        self._leaked_hostiles = []
         self._time_warning_sent = False
         self.scenario_time_limit = getattr(scenario, "time_limit_seconds", 0)
         self.scenario_complete = False
@@ -1202,6 +1286,20 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         # Instead, we'll use a different approach - pass track ID via event payload
         pass  # Will be handled by JavaScript directly calling select_track
     
+    def handle_lightgun_click(self, payload: str):
+        """Canvas click arrives as 'TRACK-ID@nonce' via the hidden click-bridge input."""
+        track_id = payload.split("@", 1)[0].strip()
+        if not track_id:
+            return
+        if not self.lightgun_armed:
+            # Feedback instead of silence: tell the operator why nothing happened
+            self.add_system_message(
+                "LIGHT GUN NOT ARMED - press D or the ARM button, then click the target",
+                category="OPERATOR",
+            )
+            return
+        self.select_track(track_id)
+
     def select_track(self, track_id: str):
         """User clicked a track with armed light gun"""
         if not self.lightgun_armed:
@@ -1209,16 +1307,25 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         
         self.selected_track_id = track_id
         # Note: lightgun_select sound triggered by JavaScript on canvas click
-        
+
         # Mark track as selected in state
         for track in self.tracks:
             track.selected = (track.id == track_id)
+        self.tracks = list(self.tracks)  # dataclass mutation -> force dirty
         
-        # If track is uncorrelated, open classification panel
+        # Identification is the operator's job (the machine only correlates
+        # radar returns into stable tracks): open the classification panel for
+        # any track the operator hasn't identified as hostile or friendly yet.
         target = next((t for t in self.tracks if t.id == track_id), None)
-        if target and target.correlation_state in ["uncorrelated", "correlating"]:
+        if target and target.track_type not in ("hostile", "friendly"):
             self.show_classification_panel = True
             self.classifying_track_id = track_id
+        # Selecting a fresh contact begins the operator workflow on it
+        if target and target.workflow_step == "detect":
+            target.workflow_step = "inspect"
+            self.tracks = list(self.tracks)
+        if target:
+            self._tracks_worked.add(target.id)
     
     def assign_interceptor(self, interceptor_id: str, track_id: str = ""):
         """Assign an interceptor to engage a hostile track"""
@@ -1241,6 +1348,9 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         interceptor.assigned_target_id = target_id
         interceptor.status = "SCRAMBLING"
         target.interceptor_assigned = True
+        self._intercept_attempts += 1
+        self.tracks = list(self.tracks)
+        self.interceptors = list(self.interceptors)
         # Note: intercept_launch sound triggered by JavaScript via window.playSound('intercept_launch', 'effect')
         
         # Calculate distance for logging
@@ -1259,6 +1369,73 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             )
         )
     
+    # ========================
+    # OPERATOR WORKFLOW (per-track detect->inspect->designate->assign->confirm)
+    # These must live on this class: on an rx.State "mixin" base, Reflex ran
+    # them against a separate state instance with no tracks (AttributeError).
+    # ========================
+
+    def _mark_tracks_dirty(self):
+        """Tracks/interceptors are plain dataclasses mutated in place;
+        reassign the lists so Reflex pushes the change to the client."""
+        self.tracks = list(self.tracks)
+        self.interceptors = list(self.interceptors)
+
+    def advance_workflow(self, track_id: str):
+        """Advance the workflow for a specific track to the next step"""
+        self._mark_tracks_dirty()
+        for track in self.tracks:
+            if track.id == track_id:
+                current = track.workflow_step
+                if current == "detect":
+                    track.workflow_step = "inspect"
+                elif current == "inspect":
+                    track.workflow_step = "designate"
+                elif current == "designate":
+                    track.workflow_step = "assign"
+                elif current == "assign":
+                    # Scramble the best available interceptor at this track
+                    best_id = self.get_best_interceptor_for_track(track.id)
+                    if best_id:
+                        self.assign_interceptor(best_id, track.id)
+                        track.workflow_interceptor_id = best_id
+                        track.workflow_step = "confirm"
+                    else:
+                        self.add_system_message(
+                            f"NO INTERCEPTORS READY for {track.id} - all committed or refueling",
+                            category="WARNING",
+                        )
+                return
+
+    def reset_workflow(self, track_id: str):
+        """Reset workflow for a track (e.g. if lost or re-evaluated)"""
+        self._mark_tracks_dirty()
+        for track in self.tracks:
+            if track.id == track_id:
+                track.workflow_step = "detect"
+                track.workflow_interceptor_id = ""
+                return
+
+    def confirm_hostile(self, track_id: str):
+        """Operator confirms track is hostile"""
+        self._mark_tracks_dirty()
+        for track in self.tracks:
+            if track.id == track_id:
+                track.workflow_step = "assign"
+                if track.track_type != "hostile":
+                    track.track_type = "hostile"  # Operator judgment
+                    track.threat_level = "HIGH"
+                    self._classification_records[track.id] = "hostile"
+                return
+
+    def cancel_designation(self, track_id: str):
+        """Operator cancels designation, goes back to inspect"""
+        self._mark_tracks_dirty()
+        for track in self.tracks:
+            if track.id == track_id:
+                track.workflow_step = "inspect"
+                return
+
     def get_best_interceptor_for_track(self, track_id: str) -> str:
         """
         Auto-suggest best interceptor for a track based on:
@@ -1298,28 +1475,38 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         return best_interceptor.id if best_interceptor else ""
     
     def launch_intercept(self):
-        """Launch interceptor at selected hostile track"""
+        """Scramble the best available interceptor at the selected hostile track."""
         if not self.selected_track_id:
-            return
-        
-        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
-        if not target or target.track_type not in ["hostile", "missile"]:
-            return
-        
-        # Spawn interceptor
-        # interceptor = scenarios_layered.spawn_interceptor(target)
-        # self.tracks.append(interceptor)
-        # TODO: Implement spawn_interceptor in scenarios_layered.py
-        
-        # For now, log the action
-        self.system_messages_log.append(
-            system_messages.SystemMessage(
-                timestamp=datetime.now().strftime("%H:%M:%S"),
-                category="ACTION",
-                message=f"INTERCEPT LAUNCHED: Target {target.id}",
-                details=f"Interceptor dispatched toward {target.track_type} at {target.altitude} ft"
+            self.add_system_message(
+                "NO TARGET DESIGNATED - select a track with the light gun first",
+                category="OPERATOR",
             )
-        )
+            return
+
+        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
+        if not target:
+            return
+        if target.track_type not in ["hostile", "missile"]:
+            self.add_system_message(
+                f"WEAPONS HOLD: {target.id} is not declared hostile",
+                category="OPERATOR",
+            )
+            return
+
+        best_id = self.get_best_interceptor_for_track(target.id)
+        if not best_id:
+            self.add_system_message(
+                "NO INTERCEPTORS READY - all aircraft committed or refueling",
+                category="WARNING",
+            )
+            return
+
+        self.assign_interceptor(best_id, target.id)
+        for track in self.tracks:
+            if track.id == target.id:
+                track.workflow_step = "confirm"
+                track.workflow_interceptor_id = best_id
+        self.tracks = list(self.tracks)
     
     
     # ========================
@@ -1340,6 +1527,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             track.confidence_level = "high"
             track.correlation_reason = "manual"
             track.classification_time = self.world_time / 1000.0
+            self._classification_records[track.id] = "hostile"
+            # Hostile identification moves the workflow straight to weapons assignment
+            track.workflow_step = "assign"
+            self.tracks = list(self.tracks)  # dataclass mutation -> force dirty
             # Note: hostile_alert sound triggered by JavaScript via window.playSound('hostile_alert', 'alert')
             
             self.system_messages_log.append(
@@ -1368,6 +1559,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             track.confidence_level = "high"
             track.correlation_reason = "manual"
             track.classification_time = self.world_time / 1000.0
+            self._classification_records[track.id] = "friendly"
+            # Friendly: monitoring continues, no weapons work on this track
+            track.workflow_step = "confirm"
+            self.tracks = list(self.tracks)  # dataclass mutation -> force dirty
             
             self.system_messages_log.append(
                 system_messages.SystemMessage(
@@ -1395,6 +1590,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             track.confidence_level = "medium"
             track.correlation_reason = "manual"
             track.classification_time = self.world_time / 1000.0
+            self._classification_records[track.id] = "unknown"
+            # Unknown stays in designate: the operator must keep working it
+            track.workflow_step = "designate"
+            self.tracks = list(self.tracks)  # dataclass mutation -> force dirty
             
             self.system_messages_log.append(
                 system_messages.SystemMessage(
@@ -1594,38 +1793,63 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         metrics.time_limit_seconds = self.scenario_time_limit
         metrics.time_expired = time_expired
 
-        # Detection: tracks still on scope vs everything that ever appeared
-        # (spawn/wave events incremented the total during the scenario)
+        # Detection: how many of the tracks that ever appeared did the
+        # operator actually work (select/inspect)? Uses persistent records -
+        # scoring must never depend on what happens to still be on scope.
         metrics.tracks_total = max(self._scenario_total_tracks, len(self.tracks))
-        metrics.tracks_detected = len(self.tracks)
+        metrics.tracks_detected = min(len(self._tracks_worked), metrics.tracks_total)
 
-        # Classification: score correlated tracks against ground truth
-        # captured at load/spawn time ("" = scenario accepts any judgment)
+        # Classification: every operator identification ever made, scored
+        # against ground truth ("" = scenario accepts any judgment)
         misclassified = []
-        for track in self.tracks:
-            if track.correlation_state != "correlated":
-                continue
+        for track_id, called in self._classification_records.items():
             metrics.total_classifications += 1
-            truth = self._true_track_types.get(track.id, "")
-            if truth == "" or track.track_type == truth:
+            truth = self._true_track_types.get(track_id, "")
+            if truth == "" or called == truth:
                 metrics.correct_classifications += 1
             else:
-                misclassified.append(f"{track.id} (called {track.track_type}, was {truth})")
+                misclassified.append(f"{track_id} (called {called}, was {truth})")
 
-        # Intercept metrics
-        metrics.attempted_intercepts = len([i for i in self.interceptors if i.status != "READY"])
-        metrics.successful_intercepts = len([i for i in self.interceptors if i.status == "ENGAGING"])
+        # Intercept outcomes from persistent counters (the old code counted
+        # interceptors in the 1-second ENGAGING window at debrief time, so
+        # every completed kill scored as a failure)
+        metrics.attempted_intercepts = self._intercept_attempts
+        metrics.successful_intercepts = self._splashed_hostiles
 
         # Adversity: classifications the operator made while the track was
         # jammed or weather-obscured (counted by the classify handlers)
         metrics.adversity_classifications = self._adversity_classifications
 
-        # Get objectives from scenario
+        # Defense outcomes drive the score
+        metrics.cities_hit = len(self._leaked_hostiles)
+        metrics.friendly_fire = self._splashed_friendlies
+
+        # Get objectives from scenario and actually evaluate them (the old
+        # code marked every objective complete unconditionally)
         scenario = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
         if scenario:
             metrics.objectives = scenario.objectives
             metrics.success_criteria = scenario.success_criteria
-            metrics.completed_objectives = [True] * len(scenario.objectives)
+            metrics.completed_objectives = [
+                self._evaluate_objective(o, metrics) for o in scenario.objectives
+            ]
+
+        # Defense outcomes: cities hit and friendlies downed are the score's
+        # backbone, not footnotes
+        for city in self._leaked_hostiles:
+            metrics.add_learning_moment(
+                "error",
+                f"City Hit: {city}",
+                f"A hostile bomber reached {city} and released its weapon",
+                "Assign interceptors to hostiles EARLY - a bomber splashed at the coast can't reach a city",
+            )
+        if self._splashed_friendlies:
+            metrics.add_learning_moment(
+                "error",
+                "Friendly Aircraft Destroyed",
+                f"{self._splashed_friendlies} friendly aircraft shot down on your orders",
+                "Identify before you shoot: check IFF, speed and heading before classifying HOSTILE",
+            )
 
         # Learning moments
         unclassified = metrics.tracks_total - metrics.total_classifications
@@ -1664,6 +1888,27 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         self._populate_debrief_vars(metrics)
         self.scenario_complete = True
         self.stop_simulation()
+
+    def _evaluate_objective(self, objective: str, metrics) -> bool:
+        """Judge a free-text objective against actual play outcomes.
+
+        Keyword heuristics, but honest ones: an objective about intercepting
+        fails if a city was hit or nothing was splashed; one about classifying
+        fails below 70% accuracy; detection objectives require the operator to
+        have worked most tracks. Anything unmatched falls back to 'no
+        catastrophes' (no cities hit, no friendly fire).
+        """
+        text = objective.lower()
+        no_catastrophe = not self._leaked_hostiles and not self._splashed_friendlies
+        if "classif" in text or "identif" in text:
+            return (metrics.total_classifications > 0
+                    and metrics.correct_classifications / metrics.total_classifications >= 0.7)
+        if "intercept" in text or "engage" in text or "destroy" in text or "neutraliz" in text:
+            return self._splashed_hostiles > 0 and not self._leaked_hostiles
+        if "detect" in text or "track" in text:
+            return (metrics.tracks_total > 0
+                    and metrics.tracks_detected / metrics.tracks_total >= 0.7)
+        return no_catastrophe
 
     def _populate_debrief_vars(self, metrics):
         """Flatten ScenarioMetrics into typed vars the debrief panel binds to"""
@@ -1792,12 +2037,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
     
     # ========================
     # KEYBOARD SHORTCUTS HANDLERS (Priority 1)
+    # (toggle_keyboard_help lives with the other keyboard handlers above -
+    # it was defined twice, which broke event-handler registration)
     # ========================
-    
-    def toggle_keyboard_help(self):
-        """Toggle keyboard shortcuts help panel"""
-        self.keyboard_help_visible = not self.keyboard_help_visible
-    
+
     def pan_scope(self, direction: str):
         """Pan scope view (arrow buttons)"""
         step = 0.05
@@ -2202,14 +2445,6 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         return filtered
     
     @rx.var
-    def selected_track(self) -> Optional[state_model.Track]:
-        """Get currently selected track for detail panel (computed var)"""
-        for track in self.tracks:
-            if track.id == self.selected_track_id:
-                return track
-        return None
-    
-    @rx.var
     def classifying_track(self) -> Optional[state_model.Track]:
         """Get track being classified in classification panel (computed var)"""
         for track in self.tracks:
@@ -2228,9 +2463,10 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             confidence_level="unknown"
         )
     
-    @rx.var(cache=True)
+    @rx.var
     def _tracks_json_cached(self) -> str:
-        """PERFORMANCE: Cached JSON serialization to avoid redundant json.dumps() calls"""
+        """Uncached on purpose: cache=True failed to see deps through get_tracks_json(),
+        so the payload froze at page-load values and the scope showed a still photo."""
         return self.get_tracks_json()
     
     @rx.var
@@ -2239,20 +2475,43 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         return self._tracks_json_cached
     
     @rx.var
-    def tracks_script_tag(self) -> str:
-        """Return complete script tag with tracks data - for rx.html injection"""
-        # SECURITY: Escape JSON for HTML context to prevent XSS
-        import html
-        safe_json = html.escape(self._tracks_json_cached, quote=False)
-        return f"<script>window.__SAGE_TRACKS__ = {safe_json};</script>"
+    def overlays_json_var(self) -> str:
+        """Active overlays for the data bridge"""
+        return self.get_overlays_json()
+
+    # ---- Mission briefing (objectives shown BEFORE play, not just in the
+    # debrief - a player can't aim at a goal they were never given) ----
+    @rx.var
+    def briefing_description(self) -> str:
+        s = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
+        return s.description if s else ""
 
     @rx.var
-    def environment_script_tag(self) -> str:
-        """Return script tag with weather/ECM data - for rx.html injection"""
-        # SECURITY: Escape JSON for HTML context to prevent XSS
-        import html
-        safe_json = html.escape(self.environment_json, quote=False)
-        return f"<script>window.__SAGE_ENVIRONMENT__ = {safe_json};</script>"
+    def briefing_objectives(self) -> List[str]:
+        s = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
+        return list(s.objectives) if s else []
+
+    @rx.var
+    def briefing_success_criteria(self) -> str:
+        s = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
+        return s.success_criteria if s else ""
+
+    @rx.var
+    def briefing_time_limit(self) -> str:
+        s = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
+        if s and s.time_limit_seconds:
+            return f"ENGAGEMENT WINDOW: {s.time_limit_seconds}s"
+        return ""
+
+    @rx.var
+    def lightgun_armed_flag(self) -> str:
+        """Light gun armed state for the data bridge (string for data-* attr)"""
+        return "1" if self.lightgun_armed else "0"
+
+    @rx.var
+    def environment_json_var(self) -> str:
+        """Weather/ECM payload for the data bridge"""
+        return self.environment_json
     
     @rx.var
     def world_time_seconds(self) -> float:
@@ -2266,22 +2525,15 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
             return 0
         return max(0, int(self.scenario_time_limit - self.scenario_elapsed_time))
     
-    @rx.var(cache=True)
+    @rx.var
     def _geo_json_cached(self) -> str:
-        """PERFORMANCE: Cached JSON serialization to avoid redundant json.dumps() calls"""
+        """Static geography; uncached to match the other bridge payloads."""
         return self.get_geo_json()
     
     @rx.var
     def geo_json_var(self) -> str:
         """Embed geographic data as JSON for JavaScript access (computed var)"""
         return self._geo_json_cached
-    
-    @rx.var
-    def geo_script_tag(self) -> str:
-        """Return complete script tag with geo data - for rx.html injection"""
-        import html
-        safe_json = html.escape(self._geo_json_cached, quote=False)
-        return f"<script>window.__SAGE_GEO__ = {safe_json};</script>"
     
     def get_interceptors_json(self) -> str:
         """Convert interceptors list to JSON for JavaScript"""
@@ -2298,9 +2550,9 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         ]
         return json.dumps(interceptors_data)
     
-    @rx.var(cache=True)
+    @rx.var
     def _interceptors_json_cached(self) -> str:
-        """PERFORMANCE: Cached JSON serialization to avoid redundant json.dumps() calls"""
+        """Uncached: see _tracks_json_cached."""
         return self.get_interceptors_json()
     
     @rx.var
@@ -2309,25 +2561,14 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         return self._interceptors_json_cached
     
     @rx.var
-    def interceptors_script_tag(self) -> str:
-        """Return complete script tag with interceptors data - for rx.html injection"""
-        import html
-        safe_json = html.escape(self._interceptors_json_cached, quote=False)
-        return f"<script>window.__SAGE_INTERCEPTORS__ = {safe_json};</script>"
-    
-    @rx.var
-    def sector_grid_script_tag(self) -> str:
-        """Return complete script tag with 7x7 sector grid state - for rx.html injection"""
-        import html
-        data = {
+    def sector_grid_json_var(self) -> str:
+        """7x7 sector grid state for the data bridge"""
+        return json.dumps({
             "show_sector_grid": self.show_sector_grid,
             "expansion_level": self.expansion_level,
             "selected_sector_row": self.selected_sector_row,
             "selected_sector_col": self.selected_sector_col,
-        }
-        json_data = json.dumps(data)
-        safe_json = html.escape(json_data, quote=False)
-        return f"<script>window.__SAGE_SECTOR_GRID__ = {safe_json};</script>"
+        })
     
     def get_network_stations_json(self) -> str:
         """Convert network stations to JSON for JavaScript rendering"""
@@ -2346,17 +2587,15 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         ]
         return json.dumps(stations_data)
     
-    @rx.var(cache=True)
+    @rx.var
     def _network_stations_json_cached(self) -> str:
-        """PERFORMANCE: Cached JSON serialization to avoid redundant json.dumps() calls"""
+        """Uncached: see _tracks_json_cached."""
         return self.get_network_stations_json()
     
     @rx.var
-    def network_stations_script_tag(self) -> str:
-        """Inject network stations data for JavaScript rendering"""
-        import html
-        safe_json = html.escape(self._network_stations_json_cached, quote=False)
-        return f"<script>window.__SAGE_NETWORK_STATIONS__ = {safe_json};</script>"
+    def network_stations_json_var(self) -> str:
+        """Network stations payload for the data bridge"""
+        return self._network_stations_json_cached
     
     # Sound config is managed through UI event handlers directly calling JavaScript
     # Initial volumes are set in SOUND_PLAYER_SCRIPT constructor
@@ -2425,7 +2664,7 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         col_letter = chr(65 + self.selected_sector_col)  # 0-6 -> A-G
         return f"SECTOR {row_num}-{col_letter} | {self.expansion_level}X"
     
-    @rx.var(cache=True)
+    @rx.var
     def _system_messages_json_cached(self) -> str:
         """PERFORMANCE: Cached JSON serialization to avoid redundant json.dumps() calls"""
         messages_data = [
@@ -2440,11 +2679,9 @@ class InteractiveSageState(OperatorWorkflowStateMixin):
         return json.dumps(messages_data)
     
     @rx.var
-    def system_messages_script_tag(self) -> str:
-        """Inject system messages log as JSON for JavaScript access"""
-        import html
-        safe_json = html.escape(self._system_messages_json_cached, quote=False)
-        return f"<script>window.__SAGE_SYSTEM_MESSAGES__ = {safe_json};</script>"
+    def system_messages_json_var(self) -> str:
+        """System messages payload for the data bridge"""
+        return self._system_messages_json_cached
 
 
 # ========================
@@ -2481,6 +2718,12 @@ def index() -> rx.Component:
                     scenario_selector.scenario_selector_panel(
                         InteractiveSageState.current_scenario_name,
                         InteractiveSageState.change_scenario
+                    ),
+                    scenario_selector.mission_briefing_panel(
+                        InteractiveSageState.briefing_description,
+                        InteractiveSageState.briefing_objectives,
+                        InteractiveSageState.briefing_success_criteria,
+                        InteractiveSageState.briefing_time_limit,
                     ),
                     sd_console.sd_console_master_panel(
                         InteractiveSageState.active_filters,
@@ -2656,33 +2899,52 @@ def index() -> rx.Component:
         rx.html(crt_effects.CRT_DISPLAY_CSS),  # Authentic P7 phosphor CRT effects
         rx.html(radar_scope.RADAR_SCOPE_CSS),
         rx.html(tube_maintenance.TUBE_ANIMATIONS_CSS),
-        # Inject track data as complete script tags via computed vars
-        rx.html(InteractiveSageState.tracks_script_tag),
-        rx.html(InteractiveSageState.environment_script_tag),
-        rx.html(InteractiveSageState.geo_script_tag),
-        rx.html(InteractiveSageState.interceptors_script_tag),
-        rx.html(InteractiveSageState.sector_grid_script_tag),  # 7x7 sector grid state
-        rx.html(InteractiveSageState.system_messages_script_tag),  # System messages for event display
-        
+
+        # DATA BRIDGE (server -> canvas): React keeps data-* attributes in sync
+        # with state on every diff; crt_radar.js reads them each display refresh.
+        # (The old <script> tag injection only executed once per hard page load,
+        # so the scope showed a frozen snapshot of the world.)
+        rx.el.div(
+            id="sage-data-bridge",
+            custom_attrs={
+                "data-tracks": InteractiveSageState.tracks_json_var,
+                "data-interceptors": InteractiveSageState.interceptors_json_var,
+                "data-environment": InteractiveSageState.environment_json_var,
+                "data-geo": InteractiveSageState.geo_json_var,
+                "data-sector-grid": InteractiveSageState.sector_grid_json_var,
+                "data-network-stations": InteractiveSageState.network_stations_json_var,
+                "data-messages": InteractiveSageState.system_messages_json_var,
+                "data-overlays": InteractiveSageState.overlays_json_var,
+                "data-selected-track": InteractiveSageState.selected_track_id,
+                "data-lightgun-armed": InteractiveSageState.lightgun_armed_flag,
+            },
+            style={"display": "none"},
+        ),
+
+        # CLICK BRIDGE (canvas -> server): the light gun writes the clicked track
+        # id into this hidden input using the native value setter + input event,
+        # which fires the bound Reflex handler with the track id.
+        rx.el.input(
+            id="sage-track-click-bridge",
+            type="text",
+            default_value="",
+            on_change=InteractiveSageState.handle_lightgun_click,
+            style={"display": "none"},
+            aria_hidden="true",
+            tab_index=-1,
+        ),
+
         # Network station rendering system (Priority 6)
         rx.script(network_stations.NETWORK_RENDERING_SCRIPT),
-        rx.html(InteractiveSageState.network_stations_script_tag),
-        
+
         # Enhanced CRT Radar scope with P7 phosphor simulation - external script
         crt_effects.load_crt_script(),
-        
+
         # Sound Effects System (Priority 5) - config managed through UI event handlers
         rx.script(sound_effects.SOUND_PLAYER_SCRIPT),
-        
-        # Bridge canvas track clicks to Reflex event handlers via localStorage
-        rx.script("""
-            window.__reflex_track_selected = function(trackId) {
-                console.log('[Reflex Bridge] Track selected:', trackId);
-                // Store in localStorage and trigger a state sync
-                localStorage.setItem('sage_selected_track', trackId);
-                localStorage.setItem('sage_track_click_timestamp', Date.now().toString());
-            };
-        """),
+
+        # (Light gun -> server dispatch lives in crt_radar.js: inline scripts in
+        # the SSR'd page never execute, so critical wiring stays in static files.)
         
         max_width="100%",
         background="#14181D",

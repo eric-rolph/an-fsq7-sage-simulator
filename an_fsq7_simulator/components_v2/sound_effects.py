@@ -640,6 +640,10 @@ def sound_source_card(title: str, url: str, icon: str, sounds: list) -> rx.Compo
 # ================================
 
 SOUND_PLAYER_SCRIPT = """
+// SAGE-EXEC: executed by crt_radar.js's marked-script runner (inline scripts
+// in the SSR'd page are inert). Guard below makes double execution harmless.
+if (window.__SAGE_SOUND_PLAYER_INSTALLED__ === undefined) {
+window.__SAGE_SOUND_PLAYER_INSTALLED__ = true;
 // Web Audio API sound player for SAGE simulator
 class SAGESoundPlayer {
     constructor() {
@@ -730,4 +734,5 @@ window.muteSounds = (muted) => {
 };
 
 console.log('[SAGE Sound] Sound player initialized');
+}
 """

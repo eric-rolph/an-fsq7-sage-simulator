@@ -57,86 +57,13 @@ WORKFLOW_STEPS = {
 }
 
 
-class OperatorWorkflowStateMixin(rx.State):
-    """
-    Mixin for InteractiveSageState to handle operator workflow logic.
-    Allows parallel tasking by maintaining workflow state on each track.
-    """
-    
-    def advance_workflow(self, track_id: str):
-        """Advance the workflow for a specific track to the next step"""
-        # This method assumes self.tracks exists (provided by InteractiveSageState)
-        for track in self.tracks:
-            if track.id == track_id:
-                current = track.workflow_step
-                if current == "detect":
-                    track.workflow_step = "inspect"
-                elif current == "inspect":
-                    track.workflow_step = "designate"
-                elif current == "designate":
-                    track.workflow_step = "assign"
-                elif current == "assign":
-                    # Launch interceptor logic
-                    # Find available interceptor
-                    # This assumes self.interceptors exists
-                    available_interceptor = None
-                    if hasattr(self, 'interceptors'):
-                        for interceptor in self.interceptors:
-                            if interceptor.status == "READY":
-                                available_interceptor = interceptor
-                                break
-                    
-                    if available_interceptor:
-                        available_interceptor.status = "SCRAMBLING"
-                        available_interceptor.assigned_target_id = track.id
-                        track.interceptor_assigned = True
-                        track.workflow_interceptor_id = available_interceptor.id
-                        track.workflow_step = "confirm"
-                        
-                        # Add system message
-                        if hasattr(self, 'system_messages_log'):
-                             self.system_messages_log.append(
-                                 system_messages.log_intercept_launched(track.id, available_interceptor.id)
-                             )
-                    else:
-                        # No interceptors available - maybe show error?
-                        # For now, just advance state but with no interceptor ID (simulation logic might fail)
-                        track.workflow_step = "confirm"
-                        track.workflow_interceptor_id = "NONE"
-                        
-                        if hasattr(self, 'system_messages_log'):
-                             self.system_messages_log.append(
-                                 system_messages.log_warning(f"No interceptors available for {track.id}")
-                             )
-
-                # confirm is the last step
-                return
-
-    def reset_workflow(self, track_id: str):
-        """Reset workflow for a track (e.g. if lost or re-evaluated)"""
-        for track in self.tracks:
-            if track.id == track_id:
-                track.workflow_step = "detect"
-                track.workflow_interceptor_id = ""
-                return
-
-    def confirm_hostile(self, track_id: str):
-        """Operator confirms track is hostile"""
-        for track in self.tracks:
-            if track.id == track_id:
-                track.workflow_step = "assign"
-                # Also update the track classification if needed
-                if track.track_type == "unknown":
-                    track.track_type = "hostile"  # Operator judgment
-                    track.threat_level = "HIGH"
-                return
-
-    def cancel_designation(self, track_id: str):
-        """Operator cancels designation, goes back to inspect"""
-        for track in self.tracks:
-            if track.id == track_id:
-                track.workflow_step = "inspect"
-                return
+# NOTE: The workflow event handlers (advance_workflow, reset_workflow,
+# confirm_hostile, cancel_designation) live directly on InteractiveSageState.
+# They used to be here on an rx.State "mixin", but Reflex instantiated that
+# class as its own separate state, so every event bound to these handlers ran
+# against an instance with no tracks/interceptors (AttributeError on click) -
+# the LAUNCH INTERCEPT button never worked. mixin=True broke handler
+# registration on the subclass in this Reflex version, so the handlers moved.
 
 
 def workflow_progress_bar(current_step: str) -> rx.Component:
@@ -281,14 +208,14 @@ def unified_action_panel(track: Optional[Track], state_class) -> rx.Component:
             # Step-specific content
             rx.cond(
                 track == None,
-                detect_content(),
+                detect_content(state_class.active_track_count),
                 rx.match(
                     track.workflow_step,
                     ("inspect", inspect_content(track, state_class)),
                     ("designate", designate_content(track, state_class)),
                     ("assign", assign_content(track, state_class)),
                     ("confirm", confirm_content(track, state_class)),
-                    detect_content() # Fallback
+                    detect_content(state_class.active_track_count)  # Fallback
                 )
             ),
             
@@ -332,7 +259,7 @@ def _step_header(step_name: str) -> rx.Component:
     )
 
 
-def detect_content() -> rx.Component:
+def detect_content(contact_count=None) -> rx.Component:
     """Content for DETECT step"""
     return rx.vstack(
         rx.text(
@@ -351,12 +278,16 @@ def detect_content() -> rx.Component:
             color="#6FBF73",
             font_style="italic"
         ),
-        
+
         # Live track count
         rx.box(
             rx.vstack(
                 rx.text("ACTIVE CONTACTS", font_size="10px", color="#8B949C"),
-                rx.text("--", font_size="32px", color="#D8DCD0", font_family="'IBM Plex Mono', 'Courier New', monospace"),
+                rx.text(
+                    contact_count if contact_count is not None else "--",
+                    font_size="32px", color="#D8DCD0",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                ),
                 spacing="0"
             ),
             padding="15px",

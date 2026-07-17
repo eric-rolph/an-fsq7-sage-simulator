@@ -11,8 +11,11 @@
 
 const CHAR_WIDTH = 5;
 const CHAR_HEIGHT = 7;
-const DOT_SIZE = 2;  // Pixel radius for each dot
-const DOT_SPACING = 1;  // Space between dots
+// Sized so each character is ~12px wide (4-char feature block ~50px), in
+// scale with 3px track blips on the 800px scope. (DOT_SIZE 2 made every
+// character 25px wide and labels dwarfed the map - the "giant letters" bug.)
+const DOT_SIZE = 0.9;   // Pixel radius for each dot
+const DOT_SPACING = 0.6; // Space between dots
 
 // Character patterns stored as arrays of 7 rows (top to bottom)
 // Each row is a 5-bit value (rightmost bit = leftmost column)

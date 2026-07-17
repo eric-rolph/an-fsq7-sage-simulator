@@ -172,6 +172,7 @@ def track_classification_panel(
             ),
             rx.button(
                 "HOSTILE",
+                id="classify-hostile-btn",
                 on_click=on_classify_hostile,
                 width="100%",
                 background="#3B2724",
@@ -189,6 +190,7 @@ def track_classification_panel(
             ),
             rx.button(
                 "FRIENDLY",
+                id="classify-friendly-btn",
                 on_click=on_classify_friendly,
                 width="100%",
                 background="#28332A",
@@ -206,6 +208,7 @@ def track_classification_panel(
             ),
             rx.button(
                 "UNKNOWN",
+                id="classify-unknown-btn",
                 on_click=on_classify_unknown,
                 width="100%",
                 background="#3B3326",

@@ -197,6 +197,9 @@ def keyboard_shortcuts_script() -> str:
     """
     return """
 <script>
+// SAGE-EXEC: executed by crt_radar.js's marked-script runner (inline scripts
+// in the SSR'd page are inert; the __SAGE_KEYBOARD_INITIALIZED__ guard inside
+// makes double execution harmless).
 (function() {
     'use strict';
     

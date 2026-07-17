@@ -65,3 +65,65 @@ def scenario_selector_panel(
         border="2px solid #1F262C",
         border_radius="5px",
     )
+
+
+def mission_briefing_panel(
+    description,
+    objectives,
+    success_criteria,
+    time_limit_text,
+) -> rx.Component:
+    """Pre-play mission briefing: what you're defending and how you're judged.
+
+    Args are Reflex Vars (briefing_* computed vars on InteractiveSageState).
+    """
+    return rx.box(
+        rx.vstack(
+            panel_chrome.legend_plate("MISSION BRIEFING"),
+            rx.text(
+                description,
+                color="#D8DCD0",
+                size="2",
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
+            ),
+            rx.text("OBJECTIVES:", color="#8B949C", size="1", font_weight="bold"),
+            rx.foreach(
+                objectives,
+                lambda o: rx.text(
+                    "■ " + o,
+                    color="#6FBF73",
+                    size="1",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                ),
+            ),
+            rx.text(
+                "SUCCESS: " + success_criteria,
+                color="#8B949C",
+                size="1",
+                font_style="italic",
+            ),
+            rx.cond(
+                time_limit_text != "",
+                rx.text(
+                    time_limit_text,
+                    color="#F2A93B",
+                    size="1",
+                    font_weight="bold",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                ),
+            ),
+            rx.text(
+                "Defended cities are marked on the scope. A hostile that "
+                "reaches one has beaten you.",
+                color="#E04438",
+                size="1",
+            ),
+            spacing="2",
+            width="100%",
+            align_items="start",
+        ),
+        padding="15px",
+        background="#14181D",
+        border="2px solid #1F262C",
+        border_radius="5px",
+    )
