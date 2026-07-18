@@ -89,6 +89,12 @@ SCENARIOS = {
     "Demo 2 - Mixed Friendly/Unknown": Scenario(
         name="Demo 2 - Mixed Friendly/Unknown",
         description="Mix of friendly, unknown, and hostile aircraft",
+        objectives=[
+            "Identify every contact before committing weapons",
+            "Use IFF and crosstell - not every unknown is hostile",
+            "Intercept only confirmed hostiles",
+        ],
+        success_criteria="All contacts identified; no friendly engaged",
         targets=[
             RadarTarget(
                 target_id="K201",
@@ -141,6 +147,12 @@ SCENARIOS = {
     "Demo 3 - High Threat Saturation": Scenario(
         name="Demo 3 - High Threat Saturation",
         description="Multiple high-threat targets approaching simultaneously",
+        objectives=[
+            "Triage: work the fastest, closest threats first",
+            "Keep every bomber outside the bomb release line",
+            "Manage your interceptor force - it is finite",
+        ],
+        success_criteria="No hostile crosses a bomb release line",
         targets=[
             RadarTarget(
                 target_id="K301",
@@ -202,6 +214,12 @@ SCENARIOS = {
     "Demo 4 - Patrol Route": Scenario(
         name="Demo 4 - Patrol Route",
         description="Friendly patrol aircraft with unknown contacts",
+        objectives=[
+            "Exercise restraint - do not launch on friendlies",
+            "Identify all traffic; most of it is routine",
+            "Hold fire unless a track is confirmed hostile",
+        ],
+        success_criteria="Zero friendly-fire incidents; all traffic identified",
         targets=[
             RadarTarget(
                 target_id="K401",

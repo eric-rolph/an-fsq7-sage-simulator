@@ -154,9 +154,12 @@ def run() -> int:
 
         dismiss_debrief()
         p.select_scenario("ECM Corridor")
-        # Poll at 1x: at 5x the jammer's carrier can leak between polls
+        # Half speed: the jammer RIDES carrier K901 and dies with it - at the
+        # 5x left over from the weather gate, the carrier crosses a bomb
+        # release line before the first poll and the jam window vanishes
+        p.click_button("Set simulation speed to half speed")
         found_jam = False
-        for _ in range(15):
+        for _ in range(20):
             p.wait_sim(2)
             env = bridge()["environment"]
             if env.get("jammers"):

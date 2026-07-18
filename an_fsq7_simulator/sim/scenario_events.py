@@ -626,9 +626,12 @@ def get_scenario_9_events() -> List[ScenarioEvent]:
             category="WARNING",
             details="Expect jamming. Destroy the jammer carrier to restore the picture."
         ),
-        # EW carrier (K901, defined in scenario) switches on its jammer
+        # EW carrier (K901, defined in scenario) radiates from ingress -
+        # it used to switch on at t=12, but under current pacing the carrier
+        # can cross a bomb release line (and die, taking the jammer with it)
+        # before then, so scenario 9's jamming never appeared at all
         create_ecm_start_event(
-            12.0,
+            2.0,
             jammer_id="ECM-901",
             radius=0.30, strength=0.85,
             source_track_id="K901",
@@ -764,5 +767,14 @@ SCENARIO_EVENTS = {
 
 
 def get_events_for_scenario(scenario_name: str) -> List[ScenarioEvent]:
-    """Get event list for a scenario"""
-    return SCENARIO_EVENTS.get(scenario_name, [])
+    """Get event list for a scenario.
+
+    Returns a DEEP COPY: the module-level event objects are shared, and every
+    browser session runs its own tick loop against its own timeline. With
+    shared objects, one session firing an event marks it `triggered` for all
+    sessions - events then nondeterministically fire in whichever session's
+    tick got there first (found via a zombie playtest session eating scenario
+    9's ECM_START).
+    """
+    import copy
+    return copy.deepcopy(SCENARIO_EVENTS.get(scenario_name, []))

@@ -1663,6 +1663,16 @@ class InteractiveSageState(rx.State):
         return ""
 
     @rx.var
+    def classifying_position_text(self) -> str:
+        """Sector designator (7x7 off-centering grid), not raw floats"""
+        for track in self.tracks:
+            if track.id == self.classifying_track_id:
+                col = chr(65 + min(6, max(0, int(track.x * 7))))
+                row = min(7, max(1, int(track.y * 7) + 1))
+                return f"SECTOR {row}-{col}"
+        return ""
+
+    @rx.var
     def classifying_height_status(self) -> str:
         for track in self.tracks:
             if track.id == self.classifying_track_id:
@@ -2342,6 +2352,8 @@ class InteractiveSageState(rx.State):
         """
         text = objective.lower()
         no_catastrophe = not self._leaked_hostiles and not self._splashed_friendlies
+        if "restraint" in text or "do not launch" in text or "hold fire" in text:
+            return self._splashed_friendlies == 0
         if "classif" in text or "identif" in text:
             return (metrics.total_classifications > 0
                     and metrics.correct_classifications / metrics.total_classifications >= 0.7)
@@ -3382,6 +3394,7 @@ def index() -> rx.Component:
                 iff_status=InteractiveSageState.classifying_iff_status,
                 on_challenge_iff=InteractiveSageState.challenge_iff,
                 height_text=InteractiveSageState.classifying_height_text,
+                position_text=InteractiveSageState.classifying_position_text,
                 height_status=InteractiveSageState.classifying_height_status,
                 on_request_height=InteractiveSageState.request_height,
                 crosstell_status=InteractiveSageState.classifying_crosstell_status,

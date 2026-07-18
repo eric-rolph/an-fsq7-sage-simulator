@@ -36,6 +36,7 @@ def track_classification_panel(
     on_challenge_iff = None,
     height_text: str = "",
     height_status: str = "unknown",
+    position_text: str = "",
     on_request_height = None,
     crosstell_status: str = "none",
     on_request_crosstell = None,
@@ -154,13 +155,13 @@ def track_classification_panel(
             panel_chrome.legend_text("TRACK DATA"),
             rx.grid(
                 rx.text("Altitude:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"{altitude:,} ft", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(height_text, color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 rx.text("Speed:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 rx.text(f"{speed} kts", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 rx.text("Heading:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 rx.text(f"{heading}°", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 rx.text("Position:", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
-                rx.text(f"({x}, {y})", color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
+                rx.text(position_text, color="#6FBF73", font_family="'IBM Plex Mono', 'Courier New', monospace", font_size="0.85em"),
                 columns="2",
                 spacing="2",
                 width="100%",
@@ -377,7 +378,7 @@ def track_classification_panel(
         
         # Panel styling
         position="fixed",
-        right="2em",
+        right="30em",
         top="50%",
         transform="translateY(-50%)",
         width="350px",
