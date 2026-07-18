@@ -14,6 +14,7 @@ from . import panel_chrome
 def scenario_selector_panel(
     current_scenario: str,
     on_select_scenario,
+    best_grade=None,
 ) -> rx.Component:
     """
     Scenario selection dropdown and load button
@@ -51,6 +52,16 @@ def scenario_selector_panel(
                 rx.text(f"Current: {current_scenario}", color="#D8DCD0", size="2"),
                 spacing="3",
                 width="100%",
+            ),
+            rx.cond(
+                best_grade != None,
+                rx.text(
+                    best_grade,
+                    color="#F2D8A0",
+                    size="1",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    font_weight="bold",
+                ),
             ),
             rx.text(
                 "Select a scenario to test different track configurations",

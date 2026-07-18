@@ -198,6 +198,9 @@ class InteractiveSageState(rx.State):
     debrief_history_title: str = ""
     debrief_history_text: str = ""
     _history_note_index: int = 0
+    # Per-scenario best grades, persisted in the browser across sessions
+    scenario_grades: str = rx.LocalStorage("{}")
+    debrief_best_grade: str = ""  # best-so-far for the scenario just scored
     debrief_detection_pct: int = 0
     debrief_detection_label: str = ""
     debrief_detection_points: str = ""
@@ -2273,6 +2276,24 @@ class InteractiveSageState(rx.State):
         metrics.calculate_overall_score()
 
         self._scenario_scored = True
+
+        # Record the best grade for this scenario (browser-persistent)
+        rank = {"A": 5, "B": 4, "C": 3, "D": 2, "F": 1}
+        try:
+            grades = json.loads(self.scenario_grades or "{}")
+        except (ValueError, TypeError):
+            grades = {}
+        prior = grades.get(self.current_scenario_name, "")
+        score = round(metrics.overall_score)
+        new_grade = ("A" if score >= 90 else "B" if score >= 80 else
+                     "C" if score >= 70 else "D" if score >= 60 else "F")
+        if rank.get(new_grade, 0) > rank.get(prior, 0):
+            grades[self.current_scenario_name] = new_grade
+            self.scenario_grades = json.dumps(grades)
+            self.debrief_best_grade = f"NEW BEST: {new_grade}"
+        else:
+            self.debrief_best_grade = f"BEST SO FAR: {prior}" if prior else ""
+
         self.scenario_metrics = metrics.to_dict()
         self._populate_debrief_vars(metrics)
         self.scenario_complete = True
@@ -2960,6 +2981,15 @@ class InteractiveSageState(rx.State):
     # ---- Mission briefing (objectives shown BEFORE play, not just in the
     # debrief - a player can't aim at a goal they were never given) ----
     @rx.var
+    def current_scenario_best_grade(self) -> str:
+        try:
+            grades = json.loads(self.scenario_grades or "{}")
+        except (ValueError, TypeError):
+            return ""
+        g = grades.get(self.current_scenario_name, "")
+        return f"BEST GRADE: {g}" if g else "NOT YET FLOWN"
+
+    @rx.var
     def briefing_description(self) -> str:
         s = sim_scenarios.SCENARIOS.get(self.current_scenario_name)
         return s.description if s else ""
@@ -3219,7 +3249,8 @@ def index() -> rx.Component:
                 rx.vstack(
                     scenario_selector.scenario_selector_panel(
                         InteractiveSageState.current_scenario_name,
-                        InteractiveSageState.change_scenario
+                        InteractiveSageState.change_scenario,
+                        best_grade=InteractiveSageState.current_scenario_best_grade,
                     ),
                     scenario_selector.mission_briefing_panel(
                         InteractiveSageState.briefing_description,

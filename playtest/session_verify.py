@@ -43,6 +43,22 @@ def run() -> int:
                 moved = True
         gate("tracks move over time", moved,
              f"{len(s1.get('tracks', []))} tracks observed")
+
+        # Luminance floor: the scope must be VISIBLY alive (guards against
+        # brightness/phosphor regressions that leave a black box)
+        lit = p.page.evaluate("""() => {
+            const c = document.getElementById('radar-scope-canvas');
+            if (!c) return -1;
+            const ctx = c.getContext('2d');
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            let lit = 0;
+            for (let i = 0; i < d.length; i += 40) {
+                if (d[i] > 40 || d[i + 1] > 40) lit++;
+            }
+            return lit;
+        }""")
+        gate("scope is visibly lit (luminance floor)", lit > 300,
+             f"{lit} sampled lit pixels")
         p.snapshot("world-alive")
 
         # Slow the world down while we work identification - the bomber does

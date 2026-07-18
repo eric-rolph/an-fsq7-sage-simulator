@@ -137,6 +137,14 @@ def scenario_debrief_panel(state) -> rx.Component:
                                     size="4",
                                     color="#D8DCD0",
                                 ),
+                                rx.cond(
+                                    state.debrief_best_grade != "",
+                                    rx.text(
+                                        state.debrief_best_grade,
+                                        size="2",
+                                        color="#F2D8A0",
+                                    ),
+                                ),
                                 spacing="2",
                                 align="center",
                             ),
