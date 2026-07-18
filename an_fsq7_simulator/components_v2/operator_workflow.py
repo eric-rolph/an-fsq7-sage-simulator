@@ -98,7 +98,7 @@ def workflow_progress_bar(current_step: str) -> rx.Component:
         spacing="3",
         width="100%",
         padding="10px",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px"
     )
@@ -222,7 +222,7 @@ def unified_action_panel(track: Optional[Track], state_class) -> rx.Component:
             spacing="4",
             width="100%"
         ),
-        background="#14181D",
+        background="#101725",
         border="3px solid #1F262C",
         border_radius="8px",
         padding="20px",

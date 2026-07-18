@@ -401,7 +401,7 @@ def mission_panel(mission: Mission, current_step_index: int, completed_steps: Li
         ),
         
         padding="1.5rem",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         max_width="600px",
@@ -555,7 +555,7 @@ def welcome_modal(show: bool, on_start=None, on_skip=None) -> rx.Component:
             
             max_width="600px",
             padding="2rem",
-            background="#14181D",
+            background="#101725",
             border="3px solid #1F262C",
             border_radius="8px",
             box_shadow="none",

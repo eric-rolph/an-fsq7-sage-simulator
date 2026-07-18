@@ -109,7 +109,7 @@ def category_select_panel(active_filters: Set[str], state_class) -> rx.Component
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -166,7 +166,7 @@ def feature_select_panel(active_overlays: Set[str], state_class) -> rx.Component
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -266,7 +266,7 @@ def off_centering_controls(state_class) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -319,7 +319,7 @@ def bright_dim_control(brightness: float, state_class) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -405,7 +405,7 @@ def sd_console_master_panel(
         ),
         
         padding="1.5rem",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         max_height="100vh",
@@ -452,7 +452,7 @@ def sd_console_compact(
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )

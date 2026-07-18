@@ -32,6 +32,8 @@ function readSAGEDataBridge() {
     if (bridge.dataset.brightness !== undefined) {
         window.__SAGE_BRIGHTNESS__ = parseFloat(bridge.dataset.brightness);
     }
+    const plots = parse('radarPlots');
+    if (plots !== undefined) window.__SAGE_RADAR_PLOTS__ = plots;
     return true;
 }
 
@@ -294,6 +296,22 @@ class CRTRadarScope {
         // Past positions live in the phosphor: a small point per track (and
         // airborne interceptor) per regeneration, decaying over ~2-3 cycles
         const ctx = this.persistenceCtx;
+
+        // RD plots first: the anonymous digitized returns (C702 p.5 - the RD
+        // drum held 12x more messages than the track drum). Dimmer than
+        // track symbology; only plots newer than the last stamp are painted.
+        if (Array.isArray(window.__SAGE_RADAR_PLOTS__)) {
+            if (this.lastPlotStampT === undefined) this.lastPlotStampT = -1;
+            let maxT = this.lastPlotStampT;
+            ctx.fillStyle = 'rgba(255, 180, 100, 0.34)';
+            window.__SAGE_RADAR_PLOTS__.forEach(p => {
+                if (p.t <= this.lastPlotStampT) return;
+                if (p.t > maxT) maxT = p.t;
+                ctx.fillRect(p.x * this.width - 1, p.y * this.height - 1, 2, 2);
+            });
+            this.lastPlotStampT = maxT;
+        }
+
         ctx.fillStyle = 'rgba(255, 180, 100, 0.55)';
         (this.tracks || []).forEach(track => {
             const degradation = this.trackDegradation.get(track.id);

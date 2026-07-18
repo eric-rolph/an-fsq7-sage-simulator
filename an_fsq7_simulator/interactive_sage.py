@@ -99,6 +99,12 @@ class InteractiveSageState(rx.State):
     _scenario_total_tracks: int = 0  # All tracks that ever appeared this scenario
     _adversity_classifications: int = 0  # Manual classifications made while jammed/obscured
 
+    # RD (radar data) plots: the digitized returns the SD displayed alongside
+    # track symbology (C702 p.5: the RD drum held 18,432 point messages vs
+    # 1,536 TD track messages). Anonymous, noisy, sometimes spurious - the
+    # raw material tracks are made of. Ring buffer of recent plots.
+    _radar_plots: List[Dict[str, float]] = []
+
     # Persistent outcome records: scoring must survive track removal.
     # (Old scoring only looked at tracks still on scope at debrief time, so
     # splashing a bomber LOWERED your score and kills were never counted.)
@@ -301,6 +307,9 @@ class InteractiveSageState(rx.State):
 
                 # Resolve in-flight IFF interrogations
                 self._resolve_iff_challenges()
+
+                # Generate this scan's RD plots (digitized radar returns)
+                self._generate_radar_plots()
                 
                 # Check tube degradation periodically
                 if self.world_time % 10000 == 0:  # Every 10 seconds
@@ -1407,6 +1416,50 @@ class InteractiveSageState(rx.State):
             )
         )
     
+    # ========================
+    # RD PLOTS (digitized radar returns - the raw material of tracks)
+    # ========================
+
+    def _generate_radar_plots(self):
+        """Emit this scan's digitized radar returns.
+
+        Each real aircraft produces a noisy plot near its position (weather
+        can mask it, jamming denies it); clutter contributes spurious plots.
+        The scope paints these as anonymous points - what the operator sees
+        BETWEEN the computer's correlated track messages, and the honest
+        visual reason an unidentified blip deserves suspicion.
+        """
+        import random
+        t = self.world_time
+        plots = []
+        for track in self.tracks:
+            if track.jammed:
+                continue  # jamming denies the return entirely on that bearing
+            if track.weather_obscured and random.random() < 0.45:
+                continue  # clutter masks some scans
+            plots.append({
+                "x": round(track.x + random.gauss(0, 0.004), 4),
+                "y": round(track.y + random.gauss(0, 0.004), 4),
+                "t": t,
+            })
+        # Spurious clutter plots: a sparse background of false returns
+        n_false = 1 if random.random() < 0.35 else 0
+        if self.weather_active:
+            n_false += random.randint(1, 3)
+        for _ in range(n_false):
+            plots.append({
+                "x": round(random.random(), 4),
+                "y": round(random.random(), 4),
+                "t": t,
+            })
+        if plots:
+            self._radar_plots = (self._radar_plots + plots)[-80:]
+
+    @rx.var
+    def radar_plots_json_var(self) -> str:
+        """RD plot buffer for the data bridge"""
+        return json.dumps(self._radar_plots)
+
     # ========================
     # IFF INTERROGATION (identification evidence with latency and denial)
     # ========================
@@ -2891,6 +2944,30 @@ class InteractiveSageState(rx.State):
 # MAIN PAGE LAYOUT
 # ========================
 
+def _collapsed_drawer(label: str, panel: rx.Component) -> rx.Component:
+    """A housekeeping panel folded into a native details/summary drawer,
+    collapsed by default so the scope stays the hero of the room."""
+    return rx.el.details(
+        rx.el.summary(
+            label,
+            style={
+                "cursor": "pointer",
+                "font_family": "'IBM Plex Sans Condensed', sans-serif",
+                "font_size": "12px",
+                "letter_spacing": "0.12em",
+                "color": "#8B949C",
+                "padding": "8px 12px",
+                "background": "#101725",
+                "border": "1px solid #1F262C",
+                "border_radius": "4px",
+                "user_select": "none",
+            },
+        ),
+        panel,
+        style={"width": "100%"},
+    )
+
+
 def index() -> rx.Component:
     """Main SAGE simulator page"""
     return rx.fragment(
@@ -2934,15 +3011,23 @@ def index() -> rx.Component:
                         InteractiveSageState.brightness,
                         InteractiveSageState,
                     ),
-                    tube_maintenance.tube_maintenance_panel(
-                        InteractiveSageState.maintenance
+                    # Secondary panels fold away: the blue room kept the
+                    # operator's eyes on the scope, not on housekeeping
+                    _collapsed_drawer(
+                        "VACUUM TUBE MAINTENANCE",
+                        tube_maintenance.tube_maintenance_panel(
+                            InteractiveSageState.maintenance
+                        ),
                     ),
-                    sound_effects.sound_settings_panel(
-                        ambient_volume=InteractiveSageState.ambient_volume,
-                        effects_volume=InteractiveSageState.effects_volume,
-                        alerts_volume=InteractiveSageState.alerts_volume,
-                        mute_all=InteractiveSageState.mute_all,
-                        state_class=InteractiveSageState
+                    _collapsed_drawer(
+                        "SOUND SETTINGS",
+                        sound_effects.sound_settings_panel(
+                            ambient_volume=InteractiveSageState.ambient_volume,
+                            effects_volume=InteractiveSageState.effects_volume,
+                            alerts_volume=InteractiveSageState.alerts_volume,
+                            mute_all=InteractiveSageState.mute_all,
+                            state_class=InteractiveSageState
+                        ),
                     ),
                     # Network view toggle (Priority 6)
                     rx.button(
@@ -3030,8 +3115,11 @@ def index() -> rx.Component:
                         max_height="250px",
                         on_clear=InteractiveSageState.clear_system_messages
                     ),
-                    execution_trace_panel.execution_trace_panel_compact(
-                        InteractiveSageState.cpu_trace
+                    _collapsed_drawer(
+                        "CPU TRACE",
+                        execution_trace_panel.execution_trace_panel_compact(
+                            InteractiveSageState.cpu_trace
+                        ),
                     ),
                     width="350px",
                     spacing="4"
@@ -3123,6 +3211,7 @@ def index() -> rx.Component:
                 "data-selected-track": InteractiveSageState.selected_track_id,
                 "data-lightgun-armed": InteractiveSageState.lightgun_armed_flag,
                 "data-brightness": InteractiveSageState.brightness,
+                "data-radar-plots": InteractiveSageState.radar_plots_json_var,
             },
             style={"display": "none"},
         ),
@@ -3153,7 +3242,7 @@ def index() -> rx.Component:
         # the SSR'd page never execute, so critical wiring stays in static files.)
         
         max_width="100%",
-        background="#14181D",
+        background="#101725",
         on_mount=InteractiveSageState.on_page_load
         )
     )

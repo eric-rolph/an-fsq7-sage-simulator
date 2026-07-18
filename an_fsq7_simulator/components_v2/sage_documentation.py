@@ -232,7 +232,7 @@ Many modern computing concepts trace back to SAGE:
             width="100%",
             padding="30px"
         ),
-        background="#14181D",
+        background="#101725",
         border="4px solid #1F262C",
         border_radius="12px",
         max_width="900px",
@@ -364,7 +364,7 @@ def sage_loop_quick_reference() -> rx.Component:
             spacing="3",
             width="100%"
         ),
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
         padding="12px",
@@ -443,7 +443,7 @@ def first_time_welcome() -> rx.Component:
             max_width="800px",
             padding="40px"
         ),
-        background="#14181D",
+        background="#101725",
         border="4px solid #1F262C",
         border_radius="12px",
         position="fixed",

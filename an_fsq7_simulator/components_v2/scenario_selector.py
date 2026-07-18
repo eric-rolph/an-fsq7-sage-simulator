@@ -61,7 +61,7 @@ def scenario_selector_panel(
             width="100%",
         ),
         padding="15px",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="5px",
     )
@@ -123,7 +123,7 @@ def mission_briefing_panel(
             align_items="start",
         ),
         padding="15px",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="5px",
     )

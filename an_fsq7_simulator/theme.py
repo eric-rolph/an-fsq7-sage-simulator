@@ -33,7 +33,7 @@ P14_STRIKE = "#C9D6F2"    # Blue-white excitation flash (cascade phosphor)
 P14_PERSIST = "#FFB464"   # Orange persistence (rgb(255, 180, 100))
 
 # ---------------------------------------------------------------- panel
-PANEL_ROOM = "#14181D"     # Page background — the dark Blue Room
+PANEL_ROOM = "#101725"     # Page background — the dark Blue Room
 PANEL_FACE = "#46535E"     # Console panel faces
 PANEL_FACE_HOVER = "#3E4953"
 PANEL_RECESS = "#2C353D"   # Wells, inputs, unlit buttons, legend plates

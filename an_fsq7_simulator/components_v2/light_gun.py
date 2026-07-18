@@ -62,7 +62,7 @@ def track_detail_panel(track: Optional[Track], armed: bool, on_launch=None, on_c
                 aria_live="polite",
             ),
             padding="1rem",
-            background="#14181D",
+            background="#101725",
             border="1px solid #1F262C",
             border_radius="4px",
             role="region",
@@ -253,7 +253,7 @@ def _track_detail_content(track: Track | None, armed: bool, on_launch=None, on_c
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="4px",
     )
@@ -370,7 +370,7 @@ def light_gun_controls(on_arm=None) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )

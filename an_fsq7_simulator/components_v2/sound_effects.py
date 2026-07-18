@@ -450,7 +450,7 @@ def sound_settings_panel(
             width="100%"
         ),
         padding="20px",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         max_width="500px"
@@ -628,7 +628,7 @@ def sound_source_card(title: str, url: str, icon: str, sounds: list) -> rx.Compo
             width="100%"
         ),
         padding="15px",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
         width="100%"

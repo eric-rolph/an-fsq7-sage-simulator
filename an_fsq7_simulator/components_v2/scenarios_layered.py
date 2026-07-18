@@ -542,7 +542,7 @@ def scenario_menu() -> rx.Component:
             
             spacing="4"
         ),
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         padding="20px",
@@ -627,7 +627,7 @@ def scenario_briefing(scenario: Scenario) -> rx.Component:
             
             spacing="3"
         ),
-        background="#14181D",
+        background="#101725",
         border="3px solid #F2A93B",
         border_radius="8px",
         padding="30px",

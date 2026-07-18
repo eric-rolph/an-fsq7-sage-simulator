@@ -268,7 +268,7 @@ def scenario_debrief_panel(state) -> rx.Component:
                                 line_height="1.5",
                             ),
                             padding="15px",
-                            background="#14181D",
+                            background="#101725",
                             border="1px solid #46535E",
                             border_radius="8px",
                             margin_top="15px",

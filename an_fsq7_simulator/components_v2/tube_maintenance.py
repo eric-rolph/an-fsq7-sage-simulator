@@ -183,7 +183,7 @@ def tube_replacement_modal(tube: TubeState, show: bool, on_replace=None, on_canc
             
             max_width="500px",
             padding="2rem",
-            background="#14181D",
+            background="#101725",
             border="3px solid #E04438",
             border_radius="8px",
             box_shadow="none",
@@ -273,7 +273,7 @@ def performance_gauge(performance: float) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -381,7 +381,7 @@ def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
         ),
         
         padding="1rem",
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
@@ -448,7 +448,7 @@ def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
         # tube_replacement_modal(...),
         
         padding="1.5rem",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         max_height="100vh",

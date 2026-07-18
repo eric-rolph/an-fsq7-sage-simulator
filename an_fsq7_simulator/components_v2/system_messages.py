@@ -201,7 +201,7 @@ def system_messages_panel(messages: List[SystemMessage], max_height: str = "300p
             spacing="0",
             width="100%"
         ),
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         width="100%"
@@ -236,7 +236,7 @@ def system_messages_compact(messages: List[SystemMessage], max_entries: int = 5)
             spacing="2",
             width="100%"
         ),
-        background="#14181D",
+        background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
         padding="4px",

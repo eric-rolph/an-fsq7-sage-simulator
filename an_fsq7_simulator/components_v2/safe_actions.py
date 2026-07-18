@@ -228,7 +228,7 @@ def confirmation_dialog(
                     spacing="5",
                     width="100%"
                 ),
-                background="#14181D",
+                background="#101725",
                 border=f"4px solid {action_config['color']}",
                 border_radius="12px",
                 padding="30px",
@@ -329,7 +329,7 @@ def undo_toast(pending_action: PendingAction, on_undo: Callable) -> rx.Component
         right="20px",
         width="400px",
         padding="15px",
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         box_shadow="none",
@@ -374,7 +374,7 @@ def undo_history_panel(actions: list[PendingAction]) -> rx.Component:
             spacing="3",
             width="100%"
         ),
-        background="#14181D",
+        background="#101725",
         border="2px solid #1F262C",
         border_radius="8px",
         padding="15px",
