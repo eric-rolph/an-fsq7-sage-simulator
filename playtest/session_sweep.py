@@ -36,6 +36,7 @@ def run() -> int:
 
     with SagePlayer("simulation-sweep") as p:
         p.wait_sim(3)
+        p.begin_mission_if_present()
         bridge = lambda: p.page.evaluate(BRIDGE_JS)  # noqa: E731
 
         # --- 1. Every scenario loads and runs without page errors ----------

@@ -29,6 +29,12 @@ def run() -> int:
 
     with SagePlayer("verify-core-loop") as p:
         p.wait_sim(3, "let page settle and sim start")
+        # The briefing overlay can render a beat late on a cold server
+        for _ in range(3):
+            p.begin_mission_if_present()
+            if "BEGIN" not in p.body_text():
+                break
+            p.wait_sim(1.5)
         p.check_connection()
 
         # Gate 1: world is alive ------------------------------------------
@@ -126,7 +132,7 @@ def run() -> int:
             if p.click_button(name):
                 assigned = True
                 break
-        p.wait_sim(2)
+        p.wait_sim(4, "scramble round trip")
         st = p.scope_state()
         moving_int = [i for i in st.get("interceptors", [])
                       if i.get("assigned_target_id") or i.get("status") not in ("READY", "REFUELING")]

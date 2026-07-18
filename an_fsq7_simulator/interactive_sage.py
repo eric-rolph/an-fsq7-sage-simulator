@@ -120,6 +120,7 @@ class InteractiveSageState(rx.State):
     _splashed_friendlies: int = 0    # ground-truth friendlies destroyed (disaster)
     _leaked_hostiles: List[str] = []  # "city" names hit by bombers that got through
     cities_lost: int = 0  # public counter driving the CITIES LOST chip
+    mission_started: bool = False  # BEGIN pressed; world holds until then
     _scenario_scored: bool = False  # latch: auto-debrief fires once per scenario
     _pre_identified_tracks: int = 0  # tracks that spawn already identified
     _time_warning_sent: bool = False  # 30-second warning issued
@@ -1228,6 +1229,7 @@ class InteractiveSageState(rx.State):
         self.selected_track_id = ""
         self.classifying_track_id = ""
         self.show_classification_panel = False
+        self.mission_started = False
         self._time_warning_sent = False
         self.scenario_time_limit = getattr(scenario, "time_limit_seconds", 0)
         self.scenario_complete = False
@@ -1287,6 +1289,7 @@ class InteractiveSageState(rx.State):
         # scenario (and double every 'Loaded:' message) on the second call
         if not self._background_task_started:
             self.load_scenario("Demo 1 - Three Inbound")
+            self.is_paused = True  # hold on the briefing overlay
             self._background_task_started = True
             return InteractiveSageState.simulation_tick_loop
         return None
@@ -2148,6 +2151,7 @@ class InteractiveSageState(rx.State):
         self.scenario_complete = False
         self.scenario_metrics = {}
         self.load_scenario(self.current_scenario_name)
+        self.mission_started = True
         self.start_simulation()
     
     def next_scenario(self):
@@ -2167,7 +2171,16 @@ class InteractiveSageState(rx.State):
         world is actually running (a debrief leaves the sim paused)."""
         self.scenario_complete = False
         self.load_scenario(scenario_name)
+        # World holds on the briefing overlay; BEGIN starts the clock
+        self.is_running = True
+        self.is_paused = True
+
+    def begin_mission(self):
+        """Operator has read the brief: start the clock."""
+        self.mission_started = True
         self.start_simulation()
+        self.add_system_message(
+            f"EXERCISE BEGINS: {self.current_scenario_name}", category="SCENARIO")
 
     def end_scenario(self):
         """Operator ended the scenario (UI button) - score and debrief"""
@@ -3404,6 +3417,61 @@ def index() -> rx.Component:
             padding="20px"
         ),
         
+        # Pre-mission briefing overlay: the hook before the clock starts
+        rx.cond(
+            ~InteractiveSageState.mission_started & ~InteractiveSageState.scenario_complete,
+            rx.box(
+                rx.vstack(
+                    rx.text("MISSION BRIEFING", color="#8B949C",
+                            letter_spacing="0.2em", font_size="12px"),
+                    rx.heading(InteractiveSageState.current_scenario_name,
+                               size="6", color="#D8DCD0"),
+                    rx.text(InteractiveSageState.briefing_description,
+                            color="#D8DCD0", size="3"),
+                    rx.foreach(
+                        InteractiveSageState.briefing_objectives,
+                        lambda o: rx.text("■ " + o, color="#6FBF73", size="2",
+                                          font_family="'IBM Plex Mono', monospace"),
+                    ),
+                    rx.text(
+                        "Defended cities are marked on the scope. A hostile "
+                        "that crosses a bomb release line has beaten you.",
+                        color="#E04438", size="2",
+                    ),
+                    rx.cond(
+                        InteractiveSageState.briefing_time_limit != "",
+                        rx.text(InteractiveSageState.briefing_time_limit,
+                                color="#F2A93B", size="2", font_weight="bold"),
+                    ),
+                    rx.text(InteractiveSageState.current_scenario_best_grade,
+                            color="#F2D8A0", size="2",
+                            font_family="'IBM Plex Mono', monospace"),
+                    rx.button(
+                        "BEGIN",
+                        id="begin-mission-btn",
+                        on_click=InteractiveSageState.begin_mission,
+                        size="4",
+                        color_scheme="green",
+                        cursor="pointer",
+                        margin_top="12px",
+                    ),
+                    spacing="3",
+                    align="center",
+                    max_width="540px",
+                ),
+                position="fixed",
+                top="50%",
+                left="50%",
+                transform="translate(-50%, -50%)",
+                background="#101725",
+                border="3px solid #46535E",
+                border_radius="10px",
+                padding="34px",
+                z_index="1000",
+                box_shadow="0 0 60px rgba(0,0,0,0.85)",
+            ),
+        ),
+
         # Overlay panels (fixed position)
         rx.cond(
             InteractiveSageState.show_classification_panel,

@@ -168,6 +168,18 @@ class SagePlayer:
             self.log.finding("major", f"button '{name}' not clickable: {type(e).__name__}")
             return False
 
+    def begin_mission_if_present(self) -> None:
+        """Dismiss the pre-mission briefing overlay (a real feature: the
+        world holds until BEGIN)."""
+        try:
+            b = self.page.locator("#begin-mission-btn")
+            if b.count() > 0 and b.first.is_visible():
+                b.first.click(timeout=2000)
+                self.log.note("CLICK", "#begin-mission-btn (briefing dismissed)")
+                self.page.wait_for_timeout(600)
+        except Exception:  # noqa: BLE001
+            pass
+
     def click_by_id(self, element_id: str) -> bool:
         try:
             el = self.page.locator(f"#{element_id}")
@@ -195,6 +207,7 @@ class SagePlayer:
             opt.click(timeout=3000)
             self.log.note("SCENARIO", f"selected '{label_fragment}'")
             self.page.wait_for_timeout(800)
+            self.begin_mission_if_present()
             return True
         except Exception as e:  # noqa: BLE001
             self.log.finding("major", f"could not select scenario '{label_fragment}': {type(e).__name__}")
