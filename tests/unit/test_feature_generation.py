@@ -91,7 +91,7 @@ class TestFeatureGeneration:
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=250, altitude=8000,
-            track_type="unknown"
+            track_type="unknown", height_status="known"
         )
 
         assert generate_feature_b(track) == " 8"
@@ -101,7 +101,7 @@ class TestFeatureGeneration:
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=450, altitude=35000,
-            track_type="unknown"
+            track_type="unknown", height_status="known"
         )
 
         assert generate_feature_b(track) == "35"
@@ -111,10 +111,22 @@ class TestFeatureGeneration:
             id="TEST",
             x=0.5, y=0.5,
             heading=0, speed=1200, altitude=50000,
-            track_type="unknown"
+            track_type="unknown", height_status="known"
         )
 
         assert generate_feature_b(track) == "50"
+
+    def test_feature_b_unknown_height_masked(self):
+        """Altitude is earned: before a height request resolves, the scope
+        block shows ?? (height was a round trip to a height-finder site)."""
+        track = Track(
+            id="TEST",
+            x=0.5, y=0.5,
+            heading=0, speed=450, altitude=35000,
+            track_type="unknown"
+        )
+
+        assert generate_feature_b(track) == "??"
 
     def test_feature_c_friendly_low(self):
         """Verify feature C formats friendly low threat."""

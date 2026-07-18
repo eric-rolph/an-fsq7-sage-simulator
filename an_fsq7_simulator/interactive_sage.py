@@ -64,6 +64,11 @@ from .components_v2.radar_scope_native import radar_scope_with_init
 # ~40 sim-seconds - enough time to run identification and scramble at 1x,
 # tight enough to lose if you dawdle. (0.00005 gave the player ~20 seconds
 # before the first city hit: unlearnable.)
+#
+# TIME-COMPRESSION CONTRACT (~12-30x): a real 5-minute runway-alert scramble
+# becomes ~10-15 sim-seconds; a real 12s FPS-20 antenna rotation becomes ~1
+# sim-second of RD plot cadence; the 2.6s SD regeneration cycle is kept
+# literal because it IS the display, not the world.
 KNOTS_TO_SCREEN = 0.000025
 
 
@@ -114,6 +119,9 @@ class InteractiveSageState(rx.State):
     _splashed_hostiles: int = 0      # ground-truth hostiles destroyed
     _splashed_friendlies: int = 0    # ground-truth friendlies destroyed (disaster)
     _leaked_hostiles: List[str] = []  # "city" names hit by bombers that got through
+    cities_lost: int = 0  # public counter driving the CITIES LOST chip
+    _scenario_scored: bool = False  # latch: auto-debrief fires once per scenario
+    _pre_identified_tracks: int = 0  # tracks that spawn already identified
     _time_warning_sent: bool = False  # 30-second warning issued
     scenario_time_limit: int = 0  # Seconds; 0 = no limit
     
@@ -305,8 +313,10 @@ class InteractiveSageState(rx.State):
                 # Process track correlation
                 self.process_track_correlation(dt=dt)
 
-                # Resolve in-flight IFF interrogations
+                # Resolve in-flight identification round trips
                 self._resolve_iff_challenges()
+                self._resolve_height_requests()
+                self._resolve_crosstell_checks()
 
                 # Generate this scan's RD plots (digitized radar returns)
                 self._generate_radar_plots()
@@ -315,6 +325,11 @@ class InteractiveSageState(rx.State):
                 if self.world_time % 10000 == 0:  # Every 10 seconds
                     self.degrade_tubes()
                 
+                # Keep the message log bounded (it rides the data bridge
+                # on every delta and the sound scanner re-parses it)
+                if len(self.system_messages_log) > 250:
+                    self.system_messages_log = self.system_messages_log[-200:]
+
                 # Update system inspector metrics (Priority 3)
                 self.update_system_inspector_metrics()
                 
@@ -325,6 +340,7 @@ class InteractiveSageState(rx.State):
                 # (and no more scripted events pending) -> auto-debrief. The
                 # player shouldn't have to guess that the exercise is over.
                 if (not self.scenario_complete
+                        and not self._scenario_scored
                         and self._scenario_total_tracks > 0
                         and (self._splashed_hostiles or self._leaked_hostiles)):
                     hostiles_left = any(
@@ -333,7 +349,12 @@ class InteractiveSageState(rx.State):
                     )
                     events_pending = (
                         self._event_timeline is not None
-                        and any(not e.triggered for e in self._event_timeline.events)
+                        and any(
+                            not e.triggered
+                            and getattr(getattr(e, "event_type", None), "name", "")
+                            not in ("SYSTEM_MESSAGE", "TUTORIAL")
+                            for e in self._event_timeline.events
+                        )
                     )
                     if not hostiles_left and not events_pending:
                         self.add_system_message(
@@ -344,7 +365,8 @@ class InteractiveSageState(rx.State):
                         continue
 
                 # Time pressure: warn at 30s remaining, debrief at expiry
-                if self.scenario_time_limit > 0 and not self.scenario_complete:
+                if (self.scenario_time_limit > 0 and not self.scenario_complete
+                        and not self._scenario_scored):
                     remaining = self.scenario_time_limit - self.scenario_elapsed_time
                     if remaining <= 30 and not self._time_warning_sent:
                         self._time_warning_sent = True
@@ -408,9 +430,19 @@ class InteractiveSageState(rx.State):
             track.x += track.vx * dt
             track.y += track.vy * dt
 
+            # A missile at impact time detonates: leak against nearest city
+            if (track.track_type == "missile" and track.t_minus is not None
+                    and track.t_minus <= 0.5):
+                nearest = min(
+                    geographic_overlays.MAJOR_CITIES,
+                    key=lambda c: (track.x - c.x) ** 2 + (track.y - c.y) ** 2,
+                )
+                leaked_ids.append((track.id, nearest.label))
+                continue
+
             # FAIL STATE: a ground-truth hostile that reaches a defended city
             # releases its weapon. This is what the whole game is about losing.
-            if self._true_track_types.get(track.id) == "hostile":
+            if self._true_track_types.get(track.id) in ("hostile", "missile"):
                 for city in geographic_overlays.MAJOR_CITIES:
                     dx = track.x - city.x
                     dy = track.y - city.y
@@ -474,6 +506,7 @@ class InteractiveSageState(rx.State):
         # Resolve leaks after the movement loop (mutating the list mid-loop is unsafe)
         for track_id, city in leaked_ids:
             self._leaked_hostiles.append(city)
+            self.cities_lost = len(self._leaked_hostiles)
             self.tracks = [t for t in self.tracks if t.id != track_id]
             if track_id in self._track_feature_cache:
                 del self._track_feature_cache[track_id]
@@ -481,7 +514,7 @@ class InteractiveSageState(rx.State):
                 system_messages.SystemMessage(
                     timestamp=datetime.now().strftime("%H:%M:%S"),
                     category="WARNING",
-                    message=f"DEFENSE FAILED: {track_id} REACHED {city}",
+                    message=f"DEFENSE FAILED: {track_id} CROSSED BOMB RELEASE LINE - {city}",
                     details=f"Hostile penetrated the defense line over {city}. This is the outcome SAGE existed to prevent.",
                 )
             )
@@ -524,7 +557,7 @@ class InteractiveSageState(rx.State):
                         system_messages.SystemMessage(
                             timestamp=datetime.now().strftime("%H:%M:%S"),
                             category="INTERCEPT",
-                            message=f"{interceptor.id} AIRBORNE",
+                            message=f"{interceptor.id} AIRBORNE - FIVE-MINUTE ALERT BIRDS ROLLING",
                             details=f"Proceeding to intercept {target.id}"
                         )
                     )
@@ -563,7 +596,7 @@ class InteractiveSageState(rx.State):
                         system_messages.SystemMessage(
                             timestamp=datetime.now().strftime("%H:%M:%S"),
                             category="INTERCEPT",
-                            message=f"{interceptor.id} ENGAGING {target.id}",
+                            message=f"JUDY - {interceptor.id} has {target.id}, taking over the intercept",
                             details=f"Target in weapon range. Distance: {distance * 600:.1f} nm"
                         )
                     )
@@ -572,9 +605,14 @@ class InteractiveSageState(rx.State):
                 # Simulate engagement (simplified)
                 # In real system this would involve weapons release, tracking, etc.
                 if interceptor.weapons_remaining > 0:
-                    # Fire weapon (simplified)
                     import random
-                    hit_probability = 0.7  # 70% hit rate
+                    # Weapon doctrine: Genie fired singly (nuclear, Pk~0.85);
+                    # Falcons fired in PAIRS (IR+SARH salvo, ~0.45 each ->
+                    # ~0.70 per salvo). Sky Shield suggested real overall
+                    # intercept rates near 25%, so this is still generous.
+                    genie = "Genie" in (interceptor.weapon_type or "")
+                    hit_probability = 0.85 if genie else 0.70
+                    shots = 1 if genie else 2
                     if random.random() < hit_probability:
                         # Hit! Remove target and record the outcome permanently
                         # (scoring must not depend on what's still on scope)
@@ -586,7 +624,7 @@ class InteractiveSageState(rx.State):
                                 system_messages.SystemMessage(
                                     timestamp=datetime.now().strftime("%H:%M:%S"),
                                     category="WARNING",
-                                    message=f"BLUE ON BLUE: {removed_id} WAS FRIENDLY",
+                                    message=f"FRIENDLY DESTROYED: {removed_id} WAS FRIENDLY",
                                     details=f"{interceptor.id} destroyed a friendly aircraft. Board of inquiry convened."
                                 )
                             )
@@ -606,7 +644,7 @@ class InteractiveSageState(rx.State):
                             del self._track_feature_cache[removed_id]
                         interceptor.status = "RETURNING"
                         interceptor.assigned_target_id = None
-                        interceptor.weapons_remaining -= 1
+                        interceptor.weapons_remaining -= shots
                     else:
                         # Miss, try again
                         self.system_messages_log.append(
@@ -617,7 +655,7 @@ class InteractiveSageState(rx.State):
                                 details=f"Re-engaging {target.id}"
                             )
                         )
-                        interceptor.weapons_remaining -= 1
+                        interceptor.weapons_remaining = max(0, interceptor.weapons_remaining - shots)
                         if interceptor.weapons_remaining == 0:
                             interceptor.status = "RETURNING"
                             interceptor.assigned_target_id = None
@@ -1110,36 +1148,39 @@ class InteractiveSageState(rx.State):
         
         # Initialize interceptors at nearby airbases
         self.interceptors = [
+            # The real late-1959 Boston Air Defense Sector alert force
+            # (validated against squadron histories - speeds in KNOTS; the
+            # old values were mph record figures mislabeled as knots)
             state_model.Interceptor(
                 id="INT-001",
-                aircraft_type="F-106 Delta Dart",
+                aircraft_type="F-101B Voodoo (60th FIS)",
                 base_name="Otis AFB",
-                base_x=0.85, base_y=0.25,  # Cape Cod area
+                base_x=0.85, base_y=0.25,  # Cape Cod
                 status="READY",
                 fuel_percent=100,
-                max_speed=1525,  # Mach 2+
-                weapon_type="AIM-4 Falcon",
+                max_speed=985,  # ~Mach 1.72
+                weapon_type="AIM-4 Falcon + AIR-2A Genie",
                 weapons_remaining=4
             ),
             state_model.Interceptor(
                 id="INT-002",
-                aircraft_type="F-102 Delta Dagger",
-                base_name="Hanscom Field",
-                base_x=0.82, base_y=0.30,  # Bedford, MA
+                aircraft_type="F-102A Delta Dagger (2nd FIS)",
+                base_name="Suffolk County AFB",
+                base_x=0.76, base_y=0.34,  # Long Island (beside NYC, not Maine)
                 status="READY",
                 fuel_percent=100,
-                max_speed=825,
+                max_speed=717,  # Mach 1.25
                 weapon_type="AIM-4 Falcon",
                 weapons_remaining=6
             ),
             state_model.Interceptor(
                 id="INT-003",
-                aircraft_type="F-89 Scorpion",
-                base_name="Suffolk County AFB",
-                base_x=0.75, base_y=0.15,  # Long Island
+                aircraft_type="F-89J Scorpion (58th FIS)",
+                base_name="Otis AFB",
+                base_x=0.85, base_y=0.25,
                 status="REFUELING",
                 fuel_percent=45,
-                max_speed=636,
+                max_speed=553,
                 weapon_type="MB-1 Genie",
                 weapons_remaining=2
             ),
@@ -1167,6 +1208,10 @@ class InteractiveSageState(rx.State):
             for rt in scenario.targets
         }
         self._scenario_total_tracks = len(scenario.targets)
+        self._pre_identified_tracks = sum(
+            1 for rt in scenario.targets
+            if (rt.target_type or "").lower() in ("hostile", "friendly")
+        )
         self._adversity_classifications = 0
         self._classification_records = {}
         self._tracks_worked = set()
@@ -1174,6 +1219,12 @@ class InteractiveSageState(rx.State):
         self._splashed_hostiles = 0
         self._splashed_friendlies = 0
         self._leaked_hostiles = []
+        self.cities_lost = 0
+        self._scenario_scored = False
+        self._radar_plots = []
+        self.selected_track_id = ""
+        self.classifying_track_id = ""
+        self.show_classification_panel = False
         self._time_warning_sent = False
         self.scenario_time_limit = getattr(scenario, "time_limit_seconds", 0)
         self.scenario_complete = False
@@ -1188,23 +1239,9 @@ class InteractiveSageState(rx.State):
             )
         )
     
-    def change_scenario(self, scenario_name: str):
-        """Change to a different scenario"""
-        print(f"[SCENARIO] change_scenario called with: {scenario_name}")
-        print(f"[SCENARIO] Before load - messages count: {len(self.system_messages_log)}")
-        self.load_scenario(scenario_name)
-        print(f"[SCENARIO] After load - messages count: {len(self.system_messages_log)}, tracks: {[t.id for t in self.tracks]}")
-        # Log scenario change
-        self.system_messages_log.append(
-            system_messages.SystemMessage(
-                timestamp=datetime.now().strftime("%H:%M:%S"),
-                category="SCENARIO",
-                message=f"Scenario changed to: {scenario_name}",
-                details=f"{len(self.tracks)} tracks loaded"
-            )
-        )
-        print(f"[SCENARIO] After message append - messages count: {len(self.system_messages_log)}")
-    
+    # (change_scenario is defined once, further down: it loads the scenario
+    # AND resumes the world - a debrief leaves the sim paused.)
+
     def pause_simulation(self):
         """Pause the simulation loop"""
         self.is_paused = True
@@ -1416,6 +1453,43 @@ class InteractiveSageState(rx.State):
             )
         )
     
+    # ---- Live intercept geometry for the CONFIRM panel (replaces the old
+    # hardcoded 50% bar and "00:45" literal) ----
+    @rx.var
+    def intercept_eta_text(self) -> str:
+        """MM:SS to intercept for the selected track's engagement, from
+        actual closing geometry at current sim speed."""
+        import math
+        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
+        if not target:
+            return "--:--"
+        chaser = next(
+            (i for i in self.interceptors if i.assigned_target_id == target.id), None)
+        if not chaser:
+            return "--:--"
+        if chaser.status == "ENGAGING":
+            return "00:00"
+        dx = target.x - chaser.x
+        dy = target.y - chaser.y
+        dist = math.sqrt(dx * dx + dy * dy)
+        closing = max(chaser.current_speed, 1) * KNOTS_TO_SCREEN
+        eta = int(dist / closing)
+        return f"{eta // 60:02d}:{eta % 60:02d}"
+
+    @rx.var
+    def intercept_status_text(self) -> str:
+        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
+        chaser = target and next(
+            (i for i in self.interceptors if i.assigned_target_id == target.id), None)
+        if not chaser:
+            return "No interceptor committed"
+        return {
+            "SCRAMBLING": f"{chaser.id} rolling - climbing to altitude",
+            "AIRBORNE": f"{chaser.id} airborne - SAGE vectoring to target",
+            "ENGAGING": f"{chaser.id} in weapon range - engaging",
+            "RETURNING": f"{chaser.id} returning to base",
+        }.get(chaser.status, chaser.status)
+
     # ========================
     # RD PLOTS (digitized radar returns - the raw material of tracks)
     # ========================
@@ -1518,7 +1592,7 @@ class InteractiveSageState(rx.State):
                 else:
                     track.iff_status = "valid" if roll < 0.5 else "no_response"
             label = {
-                "valid": "SQUAWKING VALID MODE 3 - friendly transponder",
+                "valid": "MODE 3 SQUAWK VALID - CODE 31",
                 "invalid": "INVALID RESPONSE - wrong codes",
                 "no_response": "NO RESPONSE",
             }[track.iff_status]
@@ -1535,6 +1609,118 @@ class InteractiveSageState(rx.State):
             if track.id == self.classifying_track_id:
                 return track.iff_status
         return "unchallenged"
+
+    # ========================
+    # HEIGHT REQUEST (altitude is earned, not free - a round trip to a
+    # human at a remote height-finder site)
+    # ========================
+
+    def request_height(self):
+        track_id = self.classifying_track_id or self.selected_track_id
+        track = next((t for t in self.tracks if t.id == track_id), None)
+        if not track or track.height_status == "requesting":
+            return
+        if track.height_status == "known":
+            return
+        track.height_status = "requesting"
+        track.height_request_started = self.world_time / 1000.0
+        self.tracks = list(self.tracks)
+        self.add_system_message(
+            f"HEIGHT REQUEST: {track.id} passed to height-finder site - stand by",
+            category="HEIGHT",
+        )
+
+    def _resolve_height_requests(self):
+        """Height readings come back after an 8-14s round trip to the
+        height-finder operator."""
+        import random
+        now = self.world_time / 1000.0
+        changed = False
+        for track in self.tracks:
+            if track.height_status != "requesting" or track.height_request_started is None:
+                continue
+            if now - track.height_request_started < 8.0 + random.random() * 6.0:
+                continue
+            track.height_status = "known"
+            changed = True
+            state_model.update_track_display_features(track)
+            self.add_system_message(
+                f"HEIGHT: {track.id} reads {track.altitude:,} feet",
+                category="HEIGHT",
+            )
+        if changed:
+            self.tracks = list(self.tracks)
+
+    @rx.var
+    def classifying_height_text(self) -> str:
+        for track in self.tracks:
+            if track.id == self.classifying_track_id:
+                if track.height_status == "known":
+                    return f"{track.altitude:,} ft"
+                if track.height_status == "requesting":
+                    return "HEIGHT REQUEST PENDING..."
+                return "UNKNOWN - REQUEST HEIGHT"
+        return ""
+
+    @rx.var
+    def classifying_height_status(self) -> str:
+        for track in self.tracks:
+            if track.id == self.classifying_track_id:
+                return track.height_status
+        return "unknown"
+
+    # ========================
+    # CROSSTELL (phone the FAA / adjacent sector for a flight plan)
+    # ========================
+
+    def request_crosstell(self):
+        track_id = self.classifying_track_id or self.selected_track_id
+        track = next((t for t in self.tracks if t.id == track_id), None)
+        if not track or track.crosstell_status in ("checking", "plan_on_file", "no_plan"):
+            return
+        track.crosstell_status = "checking"
+        track.crosstell_started = self.world_time / 1000.0
+        self.tracks = list(self.tracks)
+        self.add_system_message(
+            f"CROSSTELL: checking {track.id} against filed flight plans - stand by",
+            category="CROSSTELL",
+        )
+
+    def _resolve_crosstell_checks(self):
+        """The phone call takes 6-12 seconds; the answer correlates with
+        ground truth but isn't perfect - off-course friendlies exist."""
+        import random
+        now = self.world_time / 1000.0
+        changed = False
+        for track in self.tracks:
+            if track.crosstell_status != "checking" or track.crosstell_started is None:
+                continue
+            if now - track.crosstell_started < 6.0 + random.random() * 6.0:
+                continue
+            changed = True
+            truth = self._true_track_types.get(track.id, "")
+            roll = random.random()
+            if truth == "friendly":
+                # 12% are off their filed plan - the honest ambiguity that
+                # made real identification hard
+                track.crosstell_status = "plan_on_file" if roll < 0.88 else "no_plan"
+            elif truth in ("hostile", "missile"):
+                track.crosstell_status = "no_plan"
+            else:
+                track.crosstell_status = "plan_on_file" if roll < 0.7 else "no_plan"
+            label = ("FLIGHT PLAN ON FILE - matches filed route"
+                     if track.crosstell_status == "plan_on_file"
+                     else "NO FLIGHT PLAN on file for that track")
+            self.add_system_message(f"CROSSTELL: {track.id} - {label}", category="CROSSTELL")
+        if changed:
+            self.tracks = list(self.tracks)
+
+    @rx.var
+    def classifying_crosstell_status(self) -> str:
+        for track in self.tracks:
+            if track.id == self.classifying_track_id:
+                return track.crosstell_status
+        return "none"
 
     # ========================
     # OPERATOR WORKFLOW (per-track detect->inspect->designate->assign->confirm)
@@ -1655,7 +1841,7 @@ class InteractiveSageState(rx.State):
             return
         if target.track_type not in ["hostile", "missile"]:
             self.add_system_message(
-                f"WEAPONS HOLD: {target.id} is not declared hostile",
+                f"WEAPONS TIGHT: {target.id} is not declared hostile",
                 category="OPERATOR",
             )
             return
@@ -1778,6 +1964,18 @@ class InteractiveSageState(rx.State):
         """Mark track to be ignored (remove from display)"""
         if not self.classifying_track_id:
             return
+        # A real threat cannot be scrubbed off the scope: refusing to look
+        # at a bomber does not make it land
+        truth = self._true_track_types.get(self.classifying_track_id, "")
+        if truth in ("hostile", "missile"):
+            self.add_system_message(
+                f"CANNOT SCRUB {self.classifying_track_id}: track shows no "
+                "correlating flight plan - maintain surveillance",
+                category="WARNING",
+            )
+            self.show_classification_panel = False
+            self.classifying_track_id = ""
+            return
         
         # Remove track from list
         removed_id = self.classifying_track_id
@@ -1889,7 +2087,7 @@ class InteractiveSageState(rx.State):
         action = "OPENED" if self.show_system_inspector else "CLOSED"
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="INFO",
                 message=f"System Inspector {action}",
                 details="Press Shift+I to toggle"
@@ -1951,6 +2149,13 @@ class InteractiveSageState(rx.State):
         self.load_scenario(next_scenario_name)
         self.start_simulation()
     
+    def change_scenario(self, scenario_name: str):
+        """Scenario picked from the selector: load it and make sure the
+        world is actually running (a debrief leaves the sim paused)."""
+        self.scenario_complete = False
+        self.load_scenario(scenario_name)
+        self.start_simulation()
+
     def end_scenario(self):
         """Operator ended the scenario (UI button) - score and debrief"""
         self.complete_scenario()
@@ -1976,7 +2181,8 @@ class InteractiveSageState(rx.State):
         for track_id, called in self._classification_records.items():
             metrics.total_classifications += 1
             truth = self._true_track_types.get(track_id, "")
-            if truth == "" or called == truth:
+            if (truth == "" or called == truth
+                    or (called == "hostile" and truth == "missile")):
                 metrics.correct_classifications += 1
             else:
                 misclassified.append(f"{track_id} (called {called}, was {truth})")
@@ -2023,7 +2229,8 @@ class InteractiveSageState(rx.State):
             )
 
         # Learning moments
-        unclassified = metrics.tracks_total - metrics.total_classifications
+        unclassified = (metrics.tracks_total - metrics.total_classifications
+                        - getattr(self, "_pre_identified_tracks", 0))
         if unclassified > 0:
             metrics.add_learning_moment(
                 "warning",
@@ -2055,6 +2262,7 @@ class InteractiveSageState(rx.State):
 
         metrics.calculate_overall_score()
 
+        self._scenario_scored = True
         self.scenario_metrics = metrics.to_dict()
         self._populate_debrief_vars(metrics)
         self.scenario_complete = True
@@ -2295,7 +2503,7 @@ class InteractiveSageState(rx.State):
         # Log pan action
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="ACTION",
                 message="Scope Panned",
                 details=f"Direction: {direction.upper()}"
@@ -2310,7 +2518,7 @@ class InteractiveSageState(rx.State):
         # Log center action
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="ACTION",
                 message="Scope Centered",
                 details="View reset to origin"
@@ -2329,7 +2537,7 @@ class InteractiveSageState(rx.State):
         # Log zoom action
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="ACTION",
                 message="Zoom Changed",
                 details=f"{direction.upper()} (zoom: {self.scope_zoom:.2f}x)"
@@ -2345,7 +2553,7 @@ class InteractiveSageState(rx.State):
         if abs(self.brightness - old_brightness) > 0.05:
             self.system_messages_log.append(
                 system_messages.SystemMessage(
-                    timestamp=datetime.now(),
+                    timestamp=datetime.now().strftime("%H:%M:%S"),
                     category="ACTION",
                     message="Brightness Adjusted",
                     details=f"{int(self.brightness * 100)}%"
@@ -2360,7 +2568,7 @@ class InteractiveSageState(rx.State):
         # Log brightness change
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="ACTION",
                 message="Brightness Set",
                 details=f"{int(value)}%"
@@ -2375,7 +2583,7 @@ class InteractiveSageState(rx.State):
         preset_name = "DIM" if value <= 0.4 else "MEDIUM" if value <= 0.7 else "BRIGHT"
         self.system_messages_log.append(
             system_messages.SystemMessage(
-                timestamp=datetime.now(),
+                timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="ACTION",
                 message=f"Brightness: {preset_name}",
                 details=f"{int(value * 100)}%"
@@ -2613,8 +2821,10 @@ class InteractiveSageState(rx.State):
             # Environmental degradation (weather/ECM)
             "jammed": getattr(t, 'jammed', False),
             "weather_obscured": getattr(t, 'weather_obscured', False),
-            # IFF interrogation state (identification evidence)
+            # Identification evidence states
             "iff_status": getattr(t, 'iff_status', 'unchallenged'),
+            "height_status": getattr(t, 'height_status', 'unknown'),
+            "crosstell_status": getattr(t, 'crosstell_status', 'none'),
             # Tabular display features (A/B/C/D) - Priority 8
             "feature_a": getattr(t, 'feature_a', ''),
             "feature_b": getattr(t, 'feature_b', ''),
@@ -2989,7 +3199,7 @@ def index() -> rx.Component:
         rx.vstack(
             # Header
             rx.heading("AN/FSQ-7 SAGE Simulator", size="9", color="#D8DCD0"),
-            rx.text("Interactive Cold War Air Defense System", color="#8B949C"),
+            rx.text("Boston Air Defense Sector (DC-02) - Weapons Direction, 1959", color="#8B949C"),
             
             # Main layout: 3 columns
             rx.hstack(
@@ -3066,6 +3276,24 @@ def index() -> rx.Component:
                     # Workflow Progress Bar (Requirement #1)
                     workflow_progress_bar(InteractiveSageState.current_workflow_step),
                     
+                    # Standing cost of failure, always visible once nonzero
+                    rx.cond(
+                        InteractiveSageState.cities_lost > 0,
+                        rx.box(
+                            rx.text(
+                                "CITIES LOST: " + InteractiveSageState.cities_lost.to_string(),
+                                color="#E04438",
+                                font_family="'IBM Plex Mono', 'Courier New', monospace",
+                                font_weight="bold",
+                                font_size="14px",
+                            ),
+                            padding="6px 14px",
+                            background="#3B2724",
+                            border="2px solid #E04438",
+                            border_radius="4px",
+                        ),
+                    ),
+
                     # Radar scope (Canvas with inline initialization)
                     rx.box(
                         radar_scope_with_init(),
@@ -3153,6 +3381,11 @@ def index() -> rx.Component:
                 on_close=InteractiveSageState.close_classification_panel,
                 iff_status=InteractiveSageState.classifying_iff_status,
                 on_challenge_iff=InteractiveSageState.challenge_iff,
+                height_text=InteractiveSageState.classifying_height_text,
+                height_status=InteractiveSageState.classifying_height_status,
+                on_request_height=InteractiveSageState.request_height,
+                crosstell_status=InteractiveSageState.classifying_crosstell_status,
+                on_request_crosstell=InteractiveSageState.request_crosstell,
             )
         ),
         

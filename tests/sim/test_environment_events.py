@@ -46,13 +46,13 @@ class TestEnvironmentEventFactories:
     def test_ecm_start_event_payload(self):
         event = create_ecm_start_event(
             12.0, jammer_id="ECM-1", radius=0.3, strength=0.85,
-            source_track_id="TGT-9001", message="JAMMING"
+            source_track_id="K901", message="JAMMING"
         )
         assert event.event_type == EventType.ECM_START
         assert event.data["jammer_id"] == "ECM-1"
         assert event.data["radius"] == 0.3
         assert event.data["strength"] == 0.85
-        assert event.data["source_track_id"] == "TGT-9001"
+        assert event.data["source_track_id"] == "K901"
 
     def test_ecm_start_event_defaults_to_fixed_position(self):
         event = create_ecm_start_event(5.0, jammer_id="ECM-1", x=0.2, y=0.8)
@@ -110,14 +110,14 @@ class TestAdvancedScenarios:
         assert EventType.WEATHER_STOP in types
         # The hostile that hides in the storm
         spawns = [e for e in events if e.event_type == EventType.SPAWN_TRACK]
-        assert any(e.data["track_id"] == "TGT-8005" for e in spawns)
+        assert any(e.data["track_id"] == "K805" for e in spawns)
 
     def test_scenario_9_jammer_rides_the_ew_carrier(self):
         events = get_events_for_scenario("Scenario 9 - ECM Corridor")
         ecm_events = [e for e in events if e.event_type == EventType.ECM_START]
         assert len(ecm_events) == 1
         carrier_id = ecm_events[0].data["source_track_id"]
-        assert carrier_id == "TGT-9001"
+        assert carrier_id == "K901"
         # The carrier must exist in the scenario's initial targets
         scenario = scenarios.get_scenario("Scenario 9 - ECM Corridor")
         target_ids = {t.target_id for t in scenario.targets}

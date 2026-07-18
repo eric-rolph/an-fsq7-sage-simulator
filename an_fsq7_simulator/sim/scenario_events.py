@@ -378,22 +378,22 @@ def get_scenario_2_events() -> List[ScenarioEvent]:
         # Unknown turns toward defensive perimeter
         create_course_change_event(
             20.0,
-            "TGT-2002",
+            "K202",
             new_heading=180,  # Turn south toward targets
-            message="TGT-2002 COURSE CHANGE - Now heading 180"
+            message="K202 COURSE CHANGE - Now heading 180"
         ),
         # Missile accelerates
         create_course_change_event(
             15.0,
-            "TGT-2005",
+            "K205",
             new_speed=950,
-            message="TGT-2005 ACCELERATING - Speed now 950 knots"
+            message="K205 ACCELERATING - Speed now 950 knots"
         ),
         create_threat_escalation_event(
             25.0,
-            "TGT-2002",
+            "K202",
             "CRITICAL",
-            message="TGT-2002 ESCALATED TO CRITICAL"
+            message="K202 ESCALATED TO CRITICAL"
         ),
     ]
 
@@ -413,7 +413,7 @@ def get_scenario_3_events() -> List[ScenarioEvent]:
             "Wave 2",
             [
                 {
-                    "track_id": "TGT-3007",
+                    "track_id": "K307",
                     "x": 0.1, "y": 0.5,
                     "heading": 90, "speed": 720,
                     "altitude": 43000,
@@ -421,7 +421,7 @@ def get_scenario_3_events() -> List[ScenarioEvent]:
                     "threat_level": "HIGH"
                 },
                 {
-                    "track_id": "TGT-3008",
+                    "track_id": "K308",
                     "x": 0.9, "y": 0.5,
                     "heading": 270, "speed": 700,
                     "altitude": 44000,
@@ -443,25 +443,25 @@ def get_scenario_5_events() -> List[ScenarioEvent]:
             category="CORRELATION",
             details="Use speed, altitude, heading to classify tracks"
         ),
-        # TGT-5002 shows friendly IFF after 20 seconds
+        # K502 shows friendly IFF after 20 seconds
         create_system_message_event(
             20.0,
-            "IFF RESPONSE: TGT-5002 transmitting friendly codes",
+            "IFF RESPONSE: K502 transmitting friendly codes",
             category="IFF",
             details="Suggest classify as FRIENDLY"
         ),
-        # TGT-5003 makes aggressive turn toward airspace
+        # K503 makes aggressive turn toward airspace
         create_course_change_event(
             25.0,
-            "TGT-5003",
+            "K503",
             new_heading=135,
             new_speed=600,
-            message="TGT-5003 AGGRESSIVE MANEUVER - heading toward airspace"
+            message="K503 AGGRESSIVE MANEUVER - heading toward airspace"
         ),
-        # TGT-5004 contacts tower
+        # K504 contacts tower
         create_system_message_event(
             35.0,
-            "TGT-5004 RADIO CONTACT: Commercial flight requesting clearance",
+            "K504 RADIO CONTACT: Commercial flight requesting clearance",
             category="COMMS",
             details="Suggest classify as FRIENDLY"
         ),
@@ -486,7 +486,7 @@ def get_scenario_6_events() -> List[ScenarioEvent]:
         # Critical target spawns during degradation
         create_spawn_event(
             25.0,
-            track_id="TGT-6005",
+            track_id="K605",
             x=0.2, y=0.8,
             heading=45, speed=580,
             altitude=28000,
@@ -503,7 +503,7 @@ def get_scenario_6_events() -> List[ScenarioEvent]:
         # Friendly needs emergency routing during crisis
         create_spawn_event(
             50.0,
-            track_id="TGT-6006",
+            track_id="K606",
             x=0.5, y=0.1,
             heading=180, speed=320,
             altitude=15000,
@@ -526,14 +526,14 @@ def get_scenario_7_events() -> List[ScenarioEvent]:
         # Decoys reveal themselves
         create_system_message_event(
             20.0,
-            "TGT-7006 and TGT-7007 assessed as DECOYS",
+            "K706 and K707 assessed as DECOYS",
             category="INTEL",
             details="Low altitude, slow speed. Do not waste interceptors."
         ),
         # Third wave - additional bomber
         create_spawn_event(
             35.0,
-            track_id="TGT-7009",
+            track_id="K709",
             x=0.15, y=0.15,
             heading=60, speed=430,
             altitude=27000,
@@ -544,13 +544,13 @@ def get_scenario_7_events() -> List[ScenarioEvent]:
         # Missile platform launches
         create_spawn_event(
             50.0,
-            track_id="TGT-7010",
-            x=0.35, y=0.12,  # Spawn near TGT-7008 (missile platform)
+            track_id="K710",
+            x=0.35, y=0.12,  # Spawn near K708 (missile platform)
             heading=90, speed=850,
             altitude=60000,
             track_type="MISSILE",
             threat_level="CRITICAL",
-            message="MISSILE LAUNCH DETECTED from TGT-7008"
+            message="MISSILE LAUNCH DETECTED from K708"
         ),
         # Time pressure reminder
         create_system_message_event(
@@ -594,7 +594,7 @@ def get_scenario_8_events() -> List[ScenarioEvent]:
         # Hostile uses the storm as cover
         create_spawn_event(
             35.0,
-            track_id="TGT-8005",
+            track_id="K805",
             x=0.18, y=0.42,
             heading=45, speed=510,
             altitude=31000,
@@ -626,12 +626,12 @@ def get_scenario_9_events() -> List[ScenarioEvent]:
             category="WARNING",
             details="Expect jamming. Destroy the jammer carrier to restore the picture."
         ),
-        # EW carrier (TGT-9001, defined in scenario) switches on its jammer
+        # EW carrier (K901, defined in scenario) switches on its jammer
         create_ecm_start_event(
             12.0,
             jammer_id="ECM-901",
             radius=0.30, strength=0.85,
-            source_track_id="TGT-9001",
+            source_track_id="K901",
             message="JAMMING STROBES bearing 000 - barrage noise, IFF unreadable"
         ),
         create_system_message_event(
@@ -646,7 +646,7 @@ def get_scenario_9_events() -> List[ScenarioEvent]:
             "Wave 2",
             [
                 {
-                    "track_id": "TGT-9005",
+                    "track_id": "K905",
                     "x": 0.35, "y": 0.10,
                     "heading": 90, "speed": 480,
                     "altitude": 38000,
@@ -654,7 +654,7 @@ def get_scenario_9_events() -> List[ScenarioEvent]:
                     "threat_level": "HIGH"
                 },
                 {
-                    "track_id": "TGT-9006",
+                    "track_id": "K906",
                     "x": 0.55, "y": 0.08,
                     "heading": 100, "speed": 495,
                     "altitude": 39000,
@@ -666,7 +666,7 @@ def get_scenario_9_events() -> List[ScenarioEvent]:
         ),
         create_system_message_event(
             70.0,
-            "EW CARRIER still radiating - intercept TGT-9001 to clear jamming",
+            "EW CARRIER still radiating - intercept K901 to clear jamming",
             category="ECM"
         ),
     ]
@@ -694,7 +694,7 @@ def get_scenario_10_events() -> List[ScenarioEvent]:
             20.0,
             jammer_id="ECM-1001",
             radius=0.26, strength=0.80,
-            source_track_id="TGT-10001",
+            source_track_id="K1001",
             message="JAMMING bearing 315 - EW carrier radiating"
         ),
         # Strike wave comes through the storm sector
@@ -703,7 +703,7 @@ def get_scenario_10_events() -> List[ScenarioEvent]:
             "Strike Wave",
             [
                 {
-                    "track_id": "TGT-10005",
+                    "track_id": "K1005",
                     "x": 0.72, "y": 0.15,
                     "heading": 225, "speed": 520,
                     "altitude": 35000,
@@ -711,7 +711,7 @@ def get_scenario_10_events() -> List[ScenarioEvent]:
                     "threat_level": "CRITICAL"
                 },
                 {
-                    "track_id": "TGT-10006",
+                    "track_id": "K1006",
                     "x": 0.80, "y": 0.25,
                     "heading": 235, "speed": 505,
                     "altitude": 36000,

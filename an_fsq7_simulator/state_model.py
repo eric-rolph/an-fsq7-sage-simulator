@@ -46,6 +46,17 @@ class Track:
     # unchallenged -> challenging -> valid | invalid | no_response | denied_jamming
     iff_status: str = "unchallenged"
     iff_challenge_started: Optional[float] = None  # sim seconds when challenge sent
+
+    # Height finding: altitude was NOT free on SAGE - it was a round-trip
+    # request to a human at a remote height-finder radar site
+    # unknown -> requesting -> known
+    height_status: str = "unknown"
+    height_request_started: Optional[float] = None
+
+    # Crosstell / flight-plan check: phoning the FAA or the adjacent sector
+    # none -> checking -> plan_on_file | no_plan
+    crosstell_status: str = "none"
+    crosstell_started: Optional[float] = None
     
     # Correlation state (for system transparency and learning)
     correlation_state: str = "uncorrelated"  # "uncorrelated", "correlating", "correlated"
@@ -425,8 +436,12 @@ def generate_feature_b(track: Track) -> str:
     category here was redundant. The block now matches the manual's
     compact 3-row grid: A1-A4 / E D1-D2 B1-B2 / C1-C4 (fig 4-8).
 
-    Examples: "35" = 35,000 feet; " 8" = 8,000 feet.
+    Examples: "35" = 35,000 feet; " 8" = 8,000 feet; "??" until a height
+    request has come back (height was a round-trip to a height-finder site,
+    never free).
     """
+    if getattr(track, "height_status", "known") != "known":
+        return "??"
     alt_thousands = track.altitude // 1000
     return str(alt_thousands).rjust(2)[:2]
 

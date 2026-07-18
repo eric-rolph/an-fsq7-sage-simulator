@@ -138,8 +138,17 @@ class CRTRadarScope {
     
     handleClick(e) {
         const rect = this.canvas.getBoundingClientRect();
-        const clickX = (e.clientX - rect.left) / rect.width;
-        const clickY = (e.clientY - rect.top) / rect.height;
+        let clickX = (e.clientX - rect.left) / rect.width;
+        let clickY = (e.clientY - rect.top) / rect.height;
+        // Under sector expansion the picture is drawn through a zoom
+        // transform: invert it so the gun hits what the operator SEES
+        if (this.expansion_level > 1) {
+            const sw = 1 / 7, sh = 1 / 7;
+            const cx = this.selected_sector_col * sw + sw / 2;
+            const cy = this.selected_sector_row * sh + sh / 2;
+            clickX = cx + (clickX - 0.5) / this.expansion_level;
+            clickY = cy + (clickY - 0.5) / this.expansion_level;
+        }
         
         console.log('[CRT] Canvas clicked at:', clickX.toFixed(3), clickY.toFixed(3));
         
@@ -807,9 +816,12 @@ class CRTRadarScope {
             this.canvas.style.cursor = window.__SAGE_LIGHTGUN_ARMED__ ? 'crosshair' : 'default';
         }
 
-        // Console BRIGHTNESS control -> master intensity (0..100 -> 0.45..1.15)
-        if (window.__SAGE_BRIGHTNESS__ !== undefined) {
-            this.masterIntensity = 0.45 + 0.7 * (window.__SAGE_BRIGHTNESS__ / 100);
+        // Console BRIGHTNESS control -> master intensity. The state stores a
+        // 0..1 fraction (sliders send 0..100): normalize both.
+        if (window.__SAGE_BRIGHTNESS__ !== undefined && !isNaN(window.__SAGE_BRIGHTNESS__)) {
+            const b = window.__SAGE_BRIGHTNESS__;
+            const frac = b > 1 ? b / 100 : b;
+            this.masterIntensity = 0.5 + 0.65 * frac;
         }
 
         if (window.__SAGE_TRACKS__) {
@@ -1005,11 +1017,18 @@ function initCRTWhenReady() {
             console.log('[CRT] Canvas ' + (window.crtRadarScope ? 'REPLACED' : 'found') + ', (re)initializing P7 phosphor radar scope...');
             
             // Stop old instance if it exists
-            if (window.crtRadarScope && window.crtRadarScope.stop) {
-                window.crtRadarScope.stop();
+            const oldScope = window.crtRadarScope;
+            if (oldScope && oldScope.stop) {
+                oldScope.stop();
             }
             
             window.crtRadarScope = new CRTRadarScope('radar-scope-canvas');
+            if (oldScope) {
+                // Don't lose a held light gun or restamp the whole plot
+                // backlog when React swaps the canvas out under us
+                window.crtRadarScope.pendingLightGun = oldScope.pendingLightGun;
+                window.crtRadarScope.lastPlotStampT = oldScope.lastPlotStampT;
+            }
             
             // Set up light gun callback to communicate with Reflex
             window.crtRadarScope.onTrackClick = function(track) {
@@ -1088,43 +1107,10 @@ setInterval(function() {
         window.__SAGE_SOUND_MSG_COUNT__ = msgs.length;
     }
 
-    if (window.crtRadarScope) {
-        // Read track data from global variable injected by Python state
-        if (window.__SAGE_TRACKS__ && Array.isArray(window.__SAGE_TRACKS__)) {
-            try {
-                window.crtRadarScope.updateTracks(window.__SAGE_TRACKS__);
-            } catch(e) {
-                console.error('[CRT] Error updating tracks:', e);
-            }
-        }
-        
-        // Read interceptor data from global variable injected by Python state
-        if (window.__SAGE_INTERCEPTORS__ && Array.isArray(window.__SAGE_INTERCEPTORS__)) {
-            try {
-                window.crtRadarScope.updateInterceptors(window.__SAGE_INTERCEPTORS__);
-            } catch(e) {
-                console.error('[CRT] Error updating interceptors:', e);
-            }
-        }
-        
-        // Read geo data from global variable injected by Python state
-        if (window.__SAGE_GEO__) {
-            try {
-                window.crtRadarScope.updateGeoData(window.__SAGE_GEO__);
-            } catch(e) {
-                console.error('[CRT] Error updating geo data:', e);
-            }
-        }
-        
-        // Read network station data from global variable (Priority 6)
-        if (window.__SAGE_NETWORK_STATIONS__ && Array.isArray(window.__SAGE_NETWORK_STATIONS__)) {
-            try {
-                window.crtRadarScope.updateNetworkStations(window.__SAGE_NETWORK_STATIONS__);
-            } catch(e) {
-                console.error('[CRT] Error updating network stations:', e);
-            }
-        }
-    }
+    // NOTE: no updateTracks/updateInterceptors here - the scope reads the
+    // bridge only at each 2.6s regeneration (updateTrackData), preserving the
+    // drum-refresh rhythm. This interval exists for the marked-script runner
+    // and the sound scanner above.
 }, 1000);
 
 // Continuous polling to detect canvas replacement by React

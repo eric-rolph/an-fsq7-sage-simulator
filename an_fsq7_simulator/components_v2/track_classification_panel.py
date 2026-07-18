@@ -34,6 +34,11 @@ def track_classification_panel(
     on_close = None,
     iff_status: str = "unchallenged",
     on_challenge_iff = None,
+    height_text: str = "",
+    height_status: str = "unknown",
+    on_request_height = None,
+    crosstell_status: str = "none",
+    on_request_crosstell = None,
 ) -> rx.Component:
     """
     Track classification panel for manual correlation override.
@@ -212,8 +217,72 @@ def track_classification_panel(
                 width="100%",
                 align="center",
             ),
+            # Height finding: a round trip to a human at a remote site
+            rx.hstack(
+                rx.text(
+                    "HEIGHT: " + height_text,
+                    color=rx.cond(height_status == "known", "#6FBF73", "#8B949C"),
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    font_size="0.85rem",
+                    font_weight="bold",
+                ),
+                rx.button(
+                    "REQUEST HEIGHT",
+                    id="classify-height-btn",
+                    on_click=on_request_height,
+                    size="1",
+                    background="#2C353D",
+                    color="#D8DCD0",
+                    border="1px solid #1F262C",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    cursor="pointer",
+                    disabled=(height_status != "unknown"),
+                ),
+                justify="between",
+                width="100%",
+                align="center",
+            ),
+            # Crosstell: phone the FAA / adjacent sector for a flight plan
+            rx.hstack(
+                rx.text(
+                    rx.match(
+                        crosstell_status,
+                        ("none", "FLIGHT PLAN: NOT CHECKED"),
+                        ("checking", "FLIGHT PLAN: CHECKING..."),
+                        ("plan_on_file", "FLIGHT PLAN ON FILE"),
+                        ("no_plan", "NO FLIGHT PLAN"),
+                        crosstell_status,
+                    ),
+                    color=rx.match(
+                        crosstell_status,
+                        ("plan_on_file", "#6FBF73"),
+                        ("no_plan", "#F2A93B"),
+                        ("checking", "#F2D8A0"),
+                        "#8B949C",
+                    ),
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    font_size="0.85rem",
+                    font_weight="bold",
+                ),
+                rx.button(
+                    "CROSSTELL",
+                    id="classify-crosstell-btn",
+                    on_click=on_request_crosstell,
+                    size="1",
+                    background="#2C353D",
+                    color="#D8DCD0",
+                    border="1px solid #1F262C",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    cursor="pointer",
+                    disabled=(crosstell_status != "none"),
+                ),
+                justify="between",
+                width="100%",
+                align="center",
+            ),
             rx.text(
-                "Response takes 3-5 seconds. The contact keeps flying while you wait.",
+                "Evidence takes time - IFF 3-5s, height 8-14s, crosstell 6-12s. "
+                "The contact keeps flying while you wait.",
                 color="#8B949C",
                 font_size="0.7rem",
                 font_style="italic",

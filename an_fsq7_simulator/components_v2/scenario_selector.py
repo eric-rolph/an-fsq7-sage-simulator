@@ -45,7 +45,7 @@ def scenario_selector_panel(
                         "color": "#D8DCD0",
                         "font-family": "'IBM Plex Mono', 'Courier New', monospace",
                     },
-                    aria_label="Select simulation scenario. Keyboard shortcut: 1-7 for quick selection",
+                    aria_label="Select simulation scenario",
                     role="combobox",
                 ),
                 rx.text(f"Current: {current_scenario}", color="#D8DCD0", size="2"),

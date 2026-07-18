@@ -707,6 +707,9 @@ class SAGESoundPlayer {
     }
 
     synthesize(soundId, category = 'effects') {
+        // A suspended context queues oscillators against frozen time and
+        // fires them all at once on the first user gesture - skip instead
+        if (this.context.state !== 'running') return;
         // Each sound is a sequence of tone segments:
         // [wave, startHz, endHz, durSec, gain, delaySec]
         const DEFS = {
@@ -751,10 +754,61 @@ class SAGESoundPlayer {
     
     setVolume(category, value) {
         this.volumes[category] = Math.max(0, Math.min(1, value));
+        if (category === 'ambient' && this.ambientGain) {
+            this.ambientGain.gain.value = this.volumes.ambient * this.volumes.master * 0.18;
+        }
+    }
+
+    startAmbientHum() {
+        // The blue room's voice: transformer hum plus cooling-air rumble,
+        // synthesized (no assets). Runs continuously; the AMBIENT slider
+        // controls it live. Idempotent.
+        if (this.ambientGain) return;
+        const ctx = this.context;
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+        const master = ctx.createGain();
+        master.gain.value = this.volumes.ambient * this.volumes.master * 0.18;
+        master.connect(ctx.destination);
+        this.ambientGain = master;
+        [[58, 'sine', 1.0], [116, 'sine', 0.35], [172, 'triangle', 0.12]].forEach(([f, w, g]) => {
+            const osc = ctx.createOscillator();
+            const og = ctx.createGain();
+            osc.type = w;
+            osc.frequency.value = f;
+            og.gain.value = g;
+            osc.connect(og);
+            og.connect(master);
+            osc.start();
+        });
+        // Filtered noise for the air-handling rumble
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+            // brown-ish noise
+            last = (last + (Math.random() * 2 - 1) * 0.02) * 0.98;
+            data[i] = last * 3;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+        const nf = ctx.createBiquadFilter();
+        nf.type = 'lowpass';
+        nf.frequency.value = 220;
+        const ng = ctx.createGain();
+        ng.gain.value = 0.5;
+        noise.connect(nf); nf.connect(ng); ng.connect(master);
+        noise.start();
+        console.log('[SAGE Sound] Ambient room hum running');
     }
     
     setMute(muted) {
         this.muted = muted;
+        if (this.ambientGain) {
+            this.ambientGain.gain.value = muted
+                ? 0 : this.volumes.ambient * this.volumes.master * 0.18;
+        }
         if (muted && this.currentAmbient) {
             this.currentAmbient.stop();
             this.currentAmbient = null;
@@ -779,5 +833,15 @@ window.muteSounds = (muted) => {
 };
 
 console.log('[SAGE Sound] Sound player initialized');
+
+// Browsers require a user gesture before audio: the first click anywhere
+// wakes the context and starts the room hum
+document.addEventListener('click', function wakeAudio() {
+    document.removeEventListener('click', wakeAudio);
+    try {
+        window.sageSoundPlayer.context.resume();
+        window.sageSoundPlayer.startAmbientHum();
+    } catch (e) { console.warn('[SAGE Sound] ambient start failed:', e); }
+}, { once: false });
 }
 """

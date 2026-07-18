@@ -297,8 +297,10 @@ function drawVector(ctx, centerX, centerY, heading, speed, color, alpha, feature
     let requestedLength = speed * VECTOR_LENGTH_SCALE;
     requestedLength = Math.max(VECTOR_MIN_LENGTH, Math.min(VECTOR_MAX_LENGTH, requestedLength));
     
-    // Convert heading to radians (0° = North = -90° in canvas coords)
-    const angleRad = ((heading - 90) * Math.PI) / 180;
+    // Headings are authored in screen-math convention (0=E, 90=S, y-down):
+    // vx=cos(h), vy=sin(h) in the sim. Draw the vector with the SAME
+    // convention so it points along the track's actual motion.
+    const angleRad = (heading * Math.PI) / 180;
     
     // Constrain vector to not cross feature bounding boxes
     const safeLength = constrainVectorLength(

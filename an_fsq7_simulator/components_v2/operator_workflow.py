@@ -22,7 +22,7 @@ WORKFLOW_STEPS = {
     "detect": {
         "label": "1. DETECT",
         "color": "#D8DCD0",
-        "instruction": "Watch radar scope for new contacts (pulsing white)",
+        "instruction": "Watch the scope - new contacts paint as bare orange points",
         "action": "Wait for radar contact",
         "icon": "⊕"
     },
@@ -50,7 +50,7 @@ WORKFLOW_STEPS = {
     "confirm": {
         "label": "5. CONFIRM",
         "color": "#D8DCD0",
-        "instruction": "Watch blue interceptor close on target",
+        "instruction": "Watch the interceptor symbol close on the target",
         "action": "Monitor intercept progress",
         "icon": "✓"
     }
@@ -268,7 +268,7 @@ def detect_content(contact_count=None) -> rx.Component:
             color="#D8DCD0"
         ),
         rx.text(
-            "New contacts appear as pulsing white dots.",
+            "New contacts paint as bare orange points with a ? flag.",
             font_size="12px",
             color="#8B949C"
         ),
@@ -507,19 +507,22 @@ def assign_content(track: Track, state_class) -> rx.Component:
         
         # Launch button (BIG and obvious)
         rx.button(
-            rx.vstack(
-                rx.text("⚠", font_size="48px"),
+            rx.hstack(
+                rx.text("⚠", font_size="20px", color="#101725"),
                 rx.text(
                     "LAUNCH INTERCEPT",
                     font_size="18px",
-                    font_weight="bold"
+                    font_weight="bold",
+                    color="#101725",
                 ),
-                spacing="1"
+                spacing="2",
+                align="center",
+                justify="center",
             ),
             size="4",
             color_scheme="amber",
             width="100%",
-            padding="30px",
+            padding="22px",
             on_click=lambda: state_class.advance_workflow(track.id), # TODO: Trigger actual launch logic
             style={
                 "font_family": "'IBM Plex Mono', monospace",
@@ -591,26 +594,23 @@ def confirm_content(track: Track, state_class) -> rx.Component:
             width="100%"
         ),
         
-        # Status
+        # Status line follows the interceptor's actual state
         rx.text(
-            "Monitoring intercept progress...",
+            state_class.intercept_status_text,
             font_size="12px",
             color="#6FBF73",
             font_style="italic"
         ),
-        
-        # Progress indicator (would animate)
-        rx.progress(
-            value=50,  # TODO: Real progress
-            color_scheme="amber",
-            width="100%"
-        ),
-        
-        # Time to intercept
+
+        # Live time-to-intercept computed from closing geometry
         rx.box(
             rx.vstack(
                 rx.text("TIME TO INTERCEPT", font_size="10px", color="#8B949C"),
-                rx.text("00:45", font_size="32px", color="#EFE8D8", font_family="'IBM Plex Mono', 'Courier New', monospace"),
+                rx.text(
+                    state_class.intercept_eta_text,
+                    font_size="32px", color="#EFE8D8",
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                ),
                 spacing="0"
             ),
             padding="15px",

@@ -113,12 +113,24 @@ def scenario_debrief_panel(state) -> rx.Component:
                                     state.debrief_grade,
                                     size="9",
                                     weight="bold",
-                                    color="#6FBF73",
+                                    color=rx.match(
+                                        state.debrief_grade,
+                                        ("A", "#6FBF73"),
+                                        ("B", "#6FBF73"),
+                                        ("C", "#F2A93B"),
+                                        "#E04438",
+                                    ),
                                 ),
                                 rx.text(
                                     state.debrief_grade_text,
                                     size="3",
-                                    color="#6FBF73",
+                                    color=rx.match(
+                                        state.debrief_grade,
+                                        ("A", "#6FBF73"),
+                                        ("B", "#6FBF73"),
+                                        ("C", "#F2A93B"),
+                                        "#E04438",
+                                    ),
                                 ),
                                 rx.text(
                                     f"{state.debrief_score}/100",
@@ -160,7 +172,7 @@ def scenario_debrief_panel(state) -> rx.Component:
                             panel_chrome.legend_text("SCORE BREAKDOWN"),
                             rx.grid(
                                 _metric_box(
-                                    "TRACK DETECTION (30%)",
+                                    "TRACKS WORKED - LIGHT GUN (30%)",
                                     state.debrief_detection_label,
                                     state.debrief_detection_pct,
                                     state.debrief_detection_points,

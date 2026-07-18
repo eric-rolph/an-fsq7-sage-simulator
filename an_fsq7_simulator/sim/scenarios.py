@@ -45,7 +45,7 @@ SCENARIOS = {
         description="3 inbound aircraft from different headings, mixed threat levels",
         targets=[
             RadarTarget(
-                target_id="TGT-1001",
+                target_id="K101",
                 x=100, y=100,
                 heading=45,
                 speed=450,
@@ -54,7 +54,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-1002",
+                target_id="K102",
                 x=700, y=100,
                 heading=135,
                 speed=380,
@@ -63,7 +63,7 @@ SCENARIOS = {
                 threat_level="MEDIUM"
             ),
             RadarTarget(
-                target_id="TGT-1003",
+                target_id="K103",
                 x=400, y=500,
                 heading=0,
                 speed=520,
@@ -91,7 +91,7 @@ SCENARIOS = {
         description="Mix of friendly, unknown, and hostile aircraft",
         targets=[
             RadarTarget(
-                target_id="TGT-2001",
+                target_id="K201",
                 x=200, y=300,
                 heading=90,
                 speed=300,
@@ -100,7 +100,7 @@ SCENARIOS = {
                 threat_level="LOW"
             ),
             RadarTarget(
-                target_id="TGT-2002",
+                target_id="K202",
                 x=600, y=400,
                 heading=270,
                 speed=600,
@@ -109,7 +109,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-2003",
+                target_id="K203",
                 x=400, y=200,
                 heading=180,
                 speed=450,
@@ -118,7 +118,7 @@ SCENARIOS = {
                 threat_level="MEDIUM"
             ),
             RadarTarget(
-                target_id="TGT-2004",
+                target_id="K204",
                 x=100, y=500,
                 heading=45,
                 speed=350,
@@ -127,7 +127,7 @@ SCENARIOS = {
                 threat_level="LOW"
             ),
             RadarTarget(
-                target_id="TGT-2005",
+                target_id="K205",
                 x=700, y=300,
                 heading=225,
                 speed=750,
@@ -143,7 +143,7 @@ SCENARIOS = {
         description="Multiple high-threat targets approaching simultaneously",
         targets=[
             RadarTarget(
-                target_id="TGT-3001",
+                target_id="K301",
                 x=50, y=50,
                 heading=45,
                 speed=800,
@@ -152,7 +152,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-3002",
+                target_id="K302",
                 x=750, y=50,
                 heading=135,
                 speed=750,
@@ -161,7 +161,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-3003",
+                target_id="K303",
                 x=50, y=550,
                 heading=315,
                 speed=700,
@@ -170,7 +170,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-3004",
+                target_id="K304",
                 x=750, y=550,
                 heading=225,
                 speed=720,
@@ -179,7 +179,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-3005",
+                target_id="K305",
                 x=400, y=100,
                 heading=180,
                 speed=680,
@@ -188,7 +188,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-3006",
+                target_id="K306",
                 x=400, y=500,
                 heading=0,
                 speed=690,
@@ -204,7 +204,7 @@ SCENARIOS = {
         description="Friendly patrol aircraft with unknown contacts",
         targets=[
             RadarTarget(
-                target_id="TGT-4001",
+                target_id="K401",
                 x=150, y=300,
                 heading=90,
                 speed=280,
@@ -213,7 +213,7 @@ SCENARIOS = {
                 threat_level="LOW"
             ),
             RadarTarget(
-                target_id="TGT-4002",
+                target_id="K402",
                 x=650, y=300,
                 heading=270,
                 speed=280,
@@ -222,7 +222,7 @@ SCENARIOS = {
                 threat_level="LOW"
             ),
             RadarTarget(
-                target_id="TGT-4003",
+                target_id="K403",
                 x=400, y=400,
                 heading=0,
                 speed=450,
@@ -231,7 +231,7 @@ SCENARIOS = {
                 threat_level="MEDIUM"
             ),
             RadarTarget(
-                target_id="TGT-4004",
+                target_id="K404",
                 x=300, y=150,
                 heading=135,
                 speed=380,
@@ -252,7 +252,7 @@ SCENARIOS = {
         targets=[
             # Unknown aircraft with unclear IFF
             RadarTarget(
-                target_id="TGT-5001",
+                target_id="K501",
                 x=150, y=200,
                 heading=90,
                 speed=420,
@@ -262,7 +262,7 @@ SCENARIOS = {
             ),
             # Friendly with intermittent IFF
             RadarTarget(
-                target_id="TGT-5002",
+                target_id="K502",
                 x=650, y=350,
                 heading=270,
                 speed=380,
@@ -272,7 +272,7 @@ SCENARIOS = {
             ),
             # Hostile with no IFF response
             RadarTarget(
-                target_id="TGT-5003",
+                target_id="K503",
                 x=400, y=100,
                 heading=180,
                 speed=550,
@@ -282,7 +282,7 @@ SCENARIOS = {
             ),
             # Commercial airliner off-course
             RadarTarget(
-                target_id="TGT-5004",
+                target_id="K504",
                 x=200, y=500,
                 heading=45,
                 speed=320,
@@ -313,7 +313,7 @@ SCENARIOS = {
         targets=[
             # Wave 1: Initial hostiles
             RadarTarget(
-                target_id="TGT-6001",
+                target_id="K601",
                 x=100, y=150,
                 heading=60,
                 speed=480,
@@ -322,7 +322,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-6002",
+                target_id="K602",
                 x=700, y=200,
                 heading=120,
                 speed=500,
@@ -332,7 +332,7 @@ SCENARIOS = {
             ),
             # Friendlies that need routing
             RadarTarget(
-                target_id="TGT-6003",
+                target_id="K603",
                 x=300, y=450,
                 heading=0,
                 speed=340,
@@ -342,7 +342,7 @@ SCENARIOS = {
             ),
             # Additional hostile during tube failures
             RadarTarget(
-                target_id="TGT-6004",
+                target_id="K604",
                 x=500, y=100,
                 heading=150,
                 speed=520,
@@ -373,7 +373,7 @@ SCENARIOS = {
         targets=[
             # Bomber wave - high priority
             RadarTarget(
-                target_id="TGT-7001",
+                target_id="K701",
                 x=100, y=100,
                 heading=45,
                 speed=420,
@@ -382,7 +382,7 @@ SCENARIOS = {
                 threat_level="CRITICAL"
             ),
             RadarTarget(
-                target_id="TGT-7002",
+                target_id="K702",
                 x=150, y=250,
                 heading=60,
                 speed=410,
@@ -392,7 +392,7 @@ SCENARIOS = {
             ),
             # Fighter escorts - medium priority
             RadarTarget(
-                target_id="TGT-7003",
+                target_id="K703",
                 x=200, y=150,
                 heading=50,
                 speed=580,
@@ -401,7 +401,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-7004",
+                target_id="K704",
                 x=250, y=300,
                 heading=55,
                 speed=590,
@@ -411,7 +411,7 @@ SCENARIOS = {
             ),
             # Reconnaissance aircraft - lower priority
             RadarTarget(
-                target_id="TGT-7005",
+                target_id="K705",
                 x=650, y=400,
                 heading=270,
                 speed=350,
@@ -421,7 +421,7 @@ SCENARIOS = {
             ),
             # Decoy drones - distraction
             RadarTarget(
-                target_id="TGT-7006",
+                target_id="K706",
                 x=500, y=150,
                 heading=135,
                 speed=280,
@@ -430,7 +430,7 @@ SCENARIOS = {
                 threat_level="LOW"
             ),
             RadarTarget(
-                target_id="TGT-7007",
+                target_id="K707",
                 x=550, y=200,
                 heading=140,
                 speed=290,
@@ -440,7 +440,7 @@ SCENARIOS = {
             ),
             # Missile launch platform - CRITICAL
             RadarTarget(
-                target_id="TGT-7008",
+                target_id="K708",
                 x=300, y=100,
                 heading=90,
                 speed=460,
@@ -473,7 +473,7 @@ SCENARIOS = {
         targets=[
             # Friendly transport on an airway, will pass through the front
             RadarTarget(
-                target_id="TGT-8001",
+                target_id="K801",
                 x=150, y=550,
                 heading=15,
                 speed=310,
@@ -483,7 +483,7 @@ SCENARIOS = {
             ),
             # Friendly patrol orbiting on station
             RadarTarget(
-                target_id="TGT-8002",
+                target_id="K802",
                 x=600, y=500,
                 heading=300,
                 speed=420,
@@ -493,7 +493,7 @@ SCENARIOS = {
             ),
             # Unknown at the storm's leading edge - hard to classify in clutter
             RadarTarget(
-                target_id="TGT-8003",
+                target_id="K803",
                 x=240, y=220,
                 heading=70,
                 speed=440,
@@ -503,7 +503,7 @@ SCENARIOS = {
             ),
             # Clear-air unknown for contrast (auto-correlates normally)
             RadarTarget(
-                target_id="TGT-8004",
+                target_id="K804",
                 x=650, y=200,
                 heading=200,
                 speed=380,
@@ -532,7 +532,7 @@ SCENARIOS = {
         targets=[
             # EW carrier - the jammer rides this track (see scenario events)
             RadarTarget(
-                target_id="TGT-9001",
+                target_id="K901",
                 x=400, y=80,
                 heading=90,
                 speed=400,
@@ -542,7 +542,7 @@ SCENARIOS = {
             ),
             # Strike aircraft inside the future jam corridor
             RadarTarget(
-                target_id="TGT-9002",
+                target_id="K902",
                 x=300, y=120,
                 heading=80,
                 speed=470,
@@ -551,7 +551,7 @@ SCENARIOS = {
                 threat_level="HIGH"
             ),
             RadarTarget(
-                target_id="TGT-9003",
+                target_id="K903",
                 x=500, y=130,
                 heading=100,
                 speed=465,
@@ -561,7 +561,7 @@ SCENARIOS = {
             ),
             # Friendly interceptor patrol south of the corridor
             RadarTarget(
-                target_id="TGT-9004",
+                target_id="K904",
                 x=400, y=600,
                 heading=0,
                 speed=450,
@@ -579,7 +579,7 @@ SCENARIOS = {
         difficulty="advanced",
         objectives=[
             "Locate the jamming source from the bearing strobes",
-            "Assign an interceptor to the EW carrier (TGT-9001)",
+            "Assign an interceptor to the EW carrier (K901)",
             "Classify the strike aircraft once jamming clears"
         ],
         time_limit_seconds=240
@@ -591,7 +591,7 @@ SCENARIOS = {
         targets=[
             # EW carrier leading the raid from the northwest
             RadarTarget(
-                target_id="TGT-10001",
+                target_id="K1001",
                 x=150, y=150,
                 heading=60,
                 speed=410,
@@ -601,7 +601,7 @@ SCENARIOS = {
             ),
             # Lead bombers
             RadarTarget(
-                target_id="TGT-10002",
+                target_id="K1002",
                 x=100, y=250,
                 heading=55,
                 speed=450,
@@ -610,7 +610,7 @@ SCENARIOS = {
                 threat_level="CRITICAL"
             ),
             RadarTarget(
-                target_id="TGT-10003",
+                target_id="K1003",
                 x=200, y=100,
                 heading=65,
                 speed=445,
@@ -620,7 +620,7 @@ SCENARIOS = {
             ),
             # Unknown loitering near the future storm sector
             RadarTarget(
-                target_id="TGT-10004",
+                target_id="K1004",
                 x=620, y=180,
                 heading=180,
                 speed=360,
@@ -637,7 +637,7 @@ SCENARIOS = {
         success_criteria="Stop both CRITICAL bombers despite weather and ECM degradation",
         difficulty="expert",
         objectives=[
-            "Silence the lead jammer by killing TGT-10001",
+            "Silence the lead jammer by killing K1001",
             "Intercept both CRITICAL bombers",
             "Manually classify contacts emerging from the storm sector"
         ],

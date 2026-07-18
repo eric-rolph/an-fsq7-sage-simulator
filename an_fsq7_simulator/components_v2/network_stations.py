@@ -101,7 +101,7 @@ GAP_FILLER_STATIONS = [
 # GCI Stations (Ground Control Intercept - our simulation centers)
 GCI_STATIONS = [
     RadarStation("GCI-1", "Otis AFB", "GCI", 0.85, 0.50, 200,
-                 description="Cape Cod - Boston SAGE DC-03"),
+                 description="Cape Cod - Alert base - Boston ADS (DC-02 at Stewart AFB)"),
     RadarStation("GCI-2", "Syracuse", "GCI", 0.75, 0.48, 180,
                  description="New York State coverage"),
     RadarStation("GCI-3", "Hancock Field", "GCI", 0.76, 0.46, 180,
