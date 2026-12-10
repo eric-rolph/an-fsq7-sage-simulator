@@ -53,23 +53,18 @@ from .components_v2 import (
     sound_effects,  # NEW: Sound Effects & Audio Feedback (Priority 5)
     keyboard_shortcuts,  # NEW: Keyboard Shortcuts & Accessibility (Priority 1)
     operator_workflow,  # NEW: Operator Goal Flow (Requirement #1)
+    tactical_console,  # Unified docked tactical station + contact roster
 )
 from .components_v2.operator_workflow import unified_action_panel, workflow_progress_bar
 from .components_v2.radar_scope_native import radar_scope_with_init
 
 
 # World pacing: knots -> normalized screen units per sim-second, for tracks
-# and interceptors alike (ratios between aircraft stay honest). This is THE
-# game-feel knob: at 0.000025, a 450kt bomber crosses corner-to-center in
-# ~40 sim-seconds - enough time to run identification and scramble at 1x,
-# tight enough to lose if you dawdle. (0.00005 gave the player ~20 seconds
-# before the first city hit: unlearnable.)
-#
-# TIME-COMPRESSION CONTRACT (~12-30x): a real 5-minute runway-alert scramble
-# becomes ~10-15 sim-seconds; a real 12s FPS-20 antenna rotation becomes ~1
-# sim-second of RD plot cadence; the 2.6s SD regeneration cycle is kept
-# literal because it IS the display, not the world.
-KNOTS_TO_SCREEN = 0.000025
+# and interceptors alike (ratios between aircraft stay honest). At 0.000018,
+# a 450kt bomber crosses corner-to-center in ~55 sim-seconds - enough time to
+# hook, interrogate IFF/height/crosstell, classify, and scramble at 1x normal
+# speed without needing 0.5x crutch, while still losing cities if you dawdle.
+KNOTS_TO_SCREEN = 0.000022
 
 
 class InteractiveSageState(rx.State):
@@ -550,12 +545,12 @@ class InteractiveSageState(rx.State):
             
             # Handle status transitions
             if interceptor.status == "SCRAMBLING":
-                # Accelerate to cruise speed
-                interceptor.current_speed = min(interceptor.current_speed + 50 * dt, interceptor.max_speed * 0.8)
-                interceptor.altitude = min(interceptor.altitude + 500 * dt, 40000)  # Climb to 40k ft
+                # Rapid alert-pad scramble acceleration
+                interceptor.current_speed = min(interceptor.current_speed + 150 * dt, interceptor.max_speed * 0.85)
+                interceptor.altitude = min(interceptor.altitude + 1500 * dt, 40000)
                 
-                # Transition to AIRBORNE after 10 seconds (rough simulation)
-                if interceptor.current_speed >= interceptor.max_speed * 0.5:
+                # Transition to AIRBORNE promptly once off the pad (~4-5 sim-seconds)
+                if interceptor.current_speed >= interceptor.max_speed * 0.55:
                     interceptor.status = "AIRBORNE"
                     self.system_messages_log.append(
                         system_messages.SystemMessage(
@@ -567,6 +562,8 @@ class InteractiveSageState(rx.State):
                     )
             
             elif interceptor.status == "AIRBORNE":
+                # Continue accelerating on afterburner up to max intercept speed
+                interceptor.current_speed = min(interceptor.current_speed + 120 * dt, interceptor.max_speed)
                 # Move toward target
                 dx = target.x - interceptor.x
                 dy = target.y - interceptor.y
@@ -1168,9 +1165,9 @@ class InteractiveSageState(rx.State):
             ),
             state_model.Interceptor(
                 id="INT-002",
-                aircraft_type="F-102A Delta Dagger (2nd FIS)",
-                base_name="Suffolk County AFB",
-                base_x=0.76, base_y=0.34,  # Long Island (beside NYC, not Maine)
+                aircraft_type="F-102A Delta Dagger (71st FIS)",
+                base_name="Selfridge AFB",
+                base_x=0.49, base_y=0.35,  # Detroit / Great Lakes sector
                 status="READY",
                 fuel_percent=100,
                 max_speed=717,  # Mach 1.25
@@ -1180,8 +1177,8 @@ class InteractiveSageState(rx.State):
             state_model.Interceptor(
                 id="INT-003",
                 aircraft_type="F-89J Scorpion (58th FIS)",
-                base_name="Otis AFB",
-                base_x=0.85, base_y=0.25,
+                base_name="Suffolk County AFB",
+                base_x=0.76, base_y=0.34,  # Long Island / NYC
                 status="REFUELING",
                 fuel_percent=45,
                 max_speed=553,
@@ -1361,56 +1358,85 @@ class InteractiveSageState(rx.State):
     def arm_lightgun(self):
         """Activate light gun (press D key)"""
         self.lightgun_armed = True
-        # Note: Sound trigger handled by JavaScript via window.playSound()
-    
+
+    def toggle_lightgun_arm(self):
+        """Toggle light gun arm/disarm cleanly."""
+        self.lightgun_armed = not self.lightgun_armed
+        if not self.lightgun_armed:
+            self.add_system_message("LIGHT GUN DISARMED", category="OPERATOR")
+        else:
+            self.add_system_message("LIGHT GUN ARMED - click any contact on scope", category="OPERATOR")
+
+    def toggle_pause(self):
+        """Toggle HOLD / RESUME cleanly for keyboard P / Space."""
+        if self.is_paused:
+            self.resume_simulation()
+        else:
+            self.pause_simulation()
+
     def disarm_lightgun(self):
         """Deactivate light gun (press ESC key)"""
         self.lightgun_armed = False
         self.selected_track_id = ""
-    
+        for track in self.tracks:
+            track.selected = False
+        self.tracks = list(self.tracks)
+
     def handle_track_click(self):
-        """Handle track click from canvas - reads track ID from button data attribute"""
-        # Get track ID from the hidden button's data attribute
-        # This is set by JavaScript when canvas is clicked
-        # Note: In Reflex, we can't directly read DOM attributes during event handling
-        # Instead, we'll use a different approach - pass track ID via event payload
-        pass  # Will be handled by JavaScript directly calling select_track
-    
+        """Legacy stub kept for backwards compatibility."""
+        pass
+
     def handle_lightgun_click(self, payload: str):
-        """Canvas click arrives as 'TRACK-ID@nonce' via the hidden click-bridge input."""
+        """Canvas click arrives as 'TRACK-ID@nonce' via the hidden click-bridge input.
+
+        Direct clicking auto-arms the light gun so operators never hit silent
+        dead clicks when hooking a contact on the scope.
+        """
         track_id = payload.split("@", 1)[0].strip()
         if not track_id:
             return
         if not self.lightgun_armed:
-            # Feedback instead of silence: tell the operator why nothing happened
-            self.add_system_message(
-                "LIGHT GUN NOT ARMED - press D or the ARM button, then click the target",
-                category="OPERATOR",
-            )
-            return
+            self.lightgun_armed = True
         self.select_track(track_id)
 
-    def select_track(self, track_id: str):
-        """User clicked a track with armed light gun"""
-        if not self.lightgun_armed:
+    def hook_track_direct(self, track_id: str):
+        """Hook a track directly from the left-rail Active Tracks Roster."""
+        if not track_id:
             return
-        
+        self.lightgun_armed = True
+        self.select_track(track_id)
+
+    def scramble_specific_interceptor(self, interceptor_id: str):
+        """Scramble a specific READY interceptor onto the currently selected hostile."""
+        if not self.selected_track_id:
+            return
+        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
+        if not target or target.track_type not in ("hostile", "missile"):
+            self.add_system_message("DESIGNATE HOSTILE before scrambling", category="OPERATOR")
+            return
+        self.assign_interceptor(interceptor_id, target.id)
+        target.workflow_interceptor_id = interceptor_id
+        target.workflow_step = "confirm"
+        self.tracks = list(self.tracks)
+
+    def select_track(self, track_id: str):
+        """User clicked a track with armed light gun or roster."""
+        if not self.lightgun_armed:
+            self.lightgun_armed = True
+
         self.selected_track_id = track_id
-        # Note: lightgun_select sound triggered by JavaScript on canvas click
+        self.classifying_track_id = track_id
 
         # Mark track as selected in state
         for track in self.tracks:
             track.selected = (track.id == track_id)
         self.tracks = list(self.tracks)  # dataclass mutation -> force dirty
-        
-        # Identification is the operator's job (the machine only correlates
-        # radar returns into stable tracks): open the classification panel for
-        # any track the operator hasn't identified as hostile or friendly yet.
+
+        # Keep classifying_track_id synced to the docked tactical console
+        # (no floating modal occluding the radar scope)
         target = next((t for t in self.tracks if t.id == track_id), None)
         if target and target.track_type not in ("hostile", "friendly"):
             self.show_classification_panel = True
-            self.classifying_track_id = track_id
-        # Selecting a fresh contact begins the operator workflow on it
         if target and target.workflow_step == "detect":
             target.workflow_step = "inspect"
             self.tracks = list(self.tracks)
@@ -1478,8 +1504,11 @@ class InteractiveSageState(rx.State):
         dx = target.x - chaser.x
         dy = target.y - chaser.y
         dist = math.sqrt(dx * dx + dy * dy)
-        closing = max(chaser.current_speed, 1) * KNOTS_TO_SCREEN
+        cruise_kts = max(chaser.current_speed, chaser.max_speed * 0.85, 400)
+        closing = cruise_kts * KNOTS_TO_SCREEN
         eta = int(dist / closing)
+        if chaser.status == "SCRAMBLING":
+            eta += 3
         return f"{eta // 60:02d}:{eta % 60:02d}"
 
     @rx.var
@@ -1573,7 +1602,7 @@ class InteractiveSageState(rx.State):
         for track in self.tracks:
             if track.iff_status != "challenging" or track.iff_challenge_started is None:
                 continue
-            if now - track.iff_challenge_started < 3.0 + random.random() * 2.0:
+            if now - track.iff_challenge_started < 2.0 + random.random() * 1.2:
                 continue
             changed = True
             if track.jammed:
@@ -1884,10 +1913,11 @@ class InteractiveSageState(rx.State):
     
     def classify_track_hostile(self):
         """Manually classify track as hostile"""
-        if not self.classifying_track_id:
+        target_id = self.classifying_track_id or self.selected_track_id
+        if not target_id:
             return
         
-        track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
+        track = next((t for t in self.tracks if t.id == target_id), None)
         if track:
             if track.jammed or track.weather_obscured:
                 self._adversity_classifications += 1
@@ -1907,19 +1937,19 @@ class InteractiveSageState(rx.State):
                     timestamp=datetime.now().strftime("%H:%M:%S"),
                     category="WARNING",
                     message=f"HOSTILE CLASSIFIED: {track.id}",
-                    details=f"Manual classification by operator"
+                    details="Manual classification by operator"
                 )
             )
-        
+        # Keep the track hooked in the docked tactical console so LAUNCH INTERCEPT is immediately ready
         self.show_classification_panel = False
-        self.classifying_track_id = ""
     
     def classify_track_friendly(self):
         """Manually classify track as friendly"""
-        if not self.classifying_track_id:
+        target_id = self.classifying_track_id or self.selected_track_id
+        if not target_id:
             return
         
-        track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
+        track = next((t for t in self.tracks if t.id == target_id), None)
         if track:
             if track.jammed or track.weather_obscured:
                 self._adversity_classifications += 1
@@ -1938,19 +1968,19 @@ class InteractiveSageState(rx.State):
                     timestamp=datetime.now().strftime("%H:%M:%S"),
                     category="SUCCESS",
                     message=f"FRIENDLY CLASSIFIED: {track.id}",
-                    details=f"Manual classification by operator"
+                    details="Manual classification by operator"
                 )
             )
         
         self.show_classification_panel = False
-        self.classifying_track_id = ""
     
     def classify_track_unknown(self):
         """Manually classify track as unknown"""
-        if not self.classifying_track_id:
+        target_id = self.classifying_track_id or self.selected_track_id
+        if not target_id:
             return
         
-        track = next((t for t in self.tracks if t.id == self.classifying_track_id), None)
+        track = next((t for t in self.tracks if t.id == target_id), None)
         if track:
             if track.jammed or track.weather_obscured:
                 self._adversity_classifications += 1
@@ -1969,32 +1999,30 @@ class InteractiveSageState(rx.State):
                     timestamp=datetime.now().strftime("%H:%M:%S"),
                     category="INFO",
                     message=f"UNKNOWN CLASSIFIED: {track.id}",
-                    details=f"Manual classification by operator"
+                    details="Manual classification by operator"
                 )
             )
         
         self.show_classification_panel = False
-        self.classifying_track_id = ""
     
     def ignore_track(self):
         """Mark track to be ignored (remove from display)"""
-        if not self.classifying_track_id:
+        target_id = self.classifying_track_id or self.selected_track_id
+        if not target_id:
             return
         # A real threat cannot be scrubbed off the scope: refusing to look
         # at a bomber does not make it land
-        truth = self._true_track_types.get(self.classifying_track_id, "")
+        truth = self._true_track_types.get(target_id, "")
         if truth in ("hostile", "missile"):
             self.add_system_message(
-                f"CANNOT SCRUB {self.classifying_track_id}: track shows no "
+                f"CANNOT SCRUB {target_id}: track shows no "
                 "correlating flight plan - maintain surveillance",
                 category="WARNING",
             )
-            self.show_classification_panel = False
-            self.classifying_track_id = ""
             return
         
         # Remove track from list
-        removed_id = self.classifying_track_id
+        removed_id = target_id
         self.tracks = [t for t in self.tracks if t.id != removed_id]
         # PERFORMANCE: Clean up feature cache for removed track
         if removed_id in self._track_feature_cache:
@@ -2004,18 +2032,23 @@ class InteractiveSageState(rx.State):
             system_messages.SystemMessage(
                 timestamp=datetime.now().strftime("%H:%M:%S"),
                 category="INFO",
-                message=f"TRACK IGNORED: {self.classifying_track_id}",
-                details=f"Track removed from scope by operator"
+                message=f"TRACK IGNORED: {removed_id}",
+                details="Track removed from scope by operator"
             )
         )
         
         self.show_classification_panel = False
         self.classifying_track_id = ""
+        self.selected_track_id = ""
     
     def close_classification_panel(self):
-        """Close classification panel without action"""
+        """Clear track selection and return docked console to overview."""
         self.show_classification_panel = False
         self.classifying_track_id = ""
+        self.selected_track_id = ""
+        for track in self.tracks:
+            track.selected = False
+        self.tracks = list(self.tracks)
     
     def toggle_correlation_help(self):
         """Toggle correlation help panel"""
@@ -3205,23 +3238,99 @@ class InteractiveSageState(rx.State):
         return self._system_messages_json_cached
 
 
+    @rx.var
+    def unidentified_track_count(self) -> int:
+        return sum(1 for t in self.tracks if t.track_type not in ("hostile", "missile", "friendly"))
+
+    @rx.var
+    def hostile_track_count(self) -> int:
+        return sum(1 for t in self.tracks if t.track_type in ("hostile", "missile"))
+
+    @rx.var
+    def ready_interceptors_count(self) -> int:
+        return sum(1 for i in self.interceptors if i.status == "READY")
+
+    @rx.var
+    def selected_track_intercepting(self) -> bool:
+        if not self.selected_track_id:
+            return False
+        for i in self.interceptors:
+            if i.assigned_target_id == self.selected_track_id and i.status in ("SCRAMBLING", "AIRBORNE", "INTERCEPTING", "ENGAGING"):
+                return True
+        return False
+
+    @rx.var
+    def selected_track_city_eta(self) -> str:
+        if not self.selected_track_id:
+            return "--"
+        target = next((t for t in self.tracks if t.id == self.selected_track_id), None)
+        if not target:
+            return "--"
+        cities = geographic_overlays.GeographicOverlays.get_cities()
+        if not cities:
+            return f"{target.threat_level}"
+        import math
+        best_label = ""
+        best_dist = 999.0
+        for c in cities:
+            d = math.hypot(target.x - c.x, target.y - c.y)
+            if d < best_dist:
+                best_dist = d
+                best_label = c.label
+        speed_units = max(1e-6, target.speed * KNOTS_TO_SCREEN)
+        eta_s = max(0, int((best_dist - 0.03) / speed_units))
+        return f"{best_label} ~{eta_s}s"
+
+    @rx.var
+    def tube_ok_count(self) -> int:
+        return sum(1 for t in self.maintenance.tubes if t.status == "ok")
+
+    @rx.var
+    def tube_degrading_count(self) -> int:
+        return sum(1 for t in self.maintenance.tubes if t.status == "degrading")
+
+    @rx.var
+    def tube_failed_count(self) -> int:
+        return sum(1 for t in self.maintenance.tubes if t.status == "failed")
+
+    @rx.var
+    def formatted_clock(self) -> str:
+        secs = max(0, int(self.world_time // 1000))
+        return f"{secs // 60:02d}:{secs % 60:02d}"
+
+    @rx.var
+    def sound_mute_flag(self) -> str:
+        return "1" if self.mute_all else "0"
+
+    @rx.var
+    def sound_effects_str(self) -> str:
+        return f"{self.effects_volume:.2f}"
+
+    @rx.var
+    def sound_alerts_str(self) -> str:
+        return f"{self.alerts_volume:.2f}"
+
+    @rx.var
+    def scenario_options(self) -> List[str]:
+        return list(sim_scenarios.SCENARIOS.keys())
+
+
 # ========================
 # MAIN PAGE LAYOUT
 # ========================
 
 def _collapsed_drawer(label: str, panel: rx.Component) -> rx.Component:
-    """A housekeeping panel folded into a native details/summary drawer,
-    collapsed by default so the scope stays the hero of the room."""
+    """A housekeeping panel folded into a native details/summary drawer."""
     return rx.el.details(
         rx.el.summary(
             label,
             style={
                 "cursor": "pointer",
                 "font_family": "'IBM Plex Sans Condensed', sans-serif",
-                "font_size": "12px",
-                "letter_spacing": "0.12em",
+                "font_size": "11px",
+                "letter_spacing": "0.1em",
                 "color": "#8B949C",
-                "padding": "8px 12px",
+                "padding": "6px 10px",
                 "background": "#101725",
                 "border": "1px solid #1F262C",
                 "border_radius": "4px",
@@ -3233,56 +3342,243 @@ def _collapsed_drawer(label: str, panel: rx.Component) -> rx.Component:
     )
 
 
+def _compact_workflow_strip(current_step) -> rx.Component:
+    """Ultra-compact 5-step kill-chain strip inside the top command bar."""
+    steps = [
+        ("detect", "1 DETECT"),
+        ("inspect", "2 HOOK"),
+        ("designate", "3 ID"),
+        ("assign", "4 SCRAMBLE"),
+        ("confirm", "5 INTERCEPT"),
+    ]
+    return rx.hstack(
+        *[
+            rx.box(
+                rx.text(
+                    label,
+                    font_family="'IBM Plex Mono', 'Courier New', monospace",
+                    font_size="10px",
+                    font_weight=rx.cond(current_step == key, "bold", "normal"),
+                    color=rx.cond(current_step == key, "#101725", "#8B949C"),
+                ),
+                padding="3px 7px",
+                border_radius="3px",
+                background=rx.cond(current_step == key, "#F2A93B", "#2C353D"),
+                border=rx.cond(current_step == key, "1px solid #F2D8A0", "1px solid #1F262C"),
+            )
+            for key, label in steps
+        ],
+        spacing="1",
+        align="center",
+    )
+
+
 def index() -> rx.Component:
-    """Main SAGE simulator page"""
+    """Main SAGE simulator page — zero-overflow single-screen command console."""
     return rx.fragment(
-        # Keyboard shortcuts system (Priority 1 - Keyboard Shortcuts & Accessibility)
         keyboard_shortcuts.keyboard_shortcuts_component(
             InteractiveSageState.keyboard_help_visible,
             on_close_help=InteractiveSageState.toggle_keyboard_help,
             on_toggle_inspector=InteractiveSageState.toggle_system_inspector,
-            on_dismiss_panels=InteractiveSageState.dismiss_panels
+            on_dismiss_panels=InteractiveSageState.dismiss_panels,
         ),
-        
-        rx.container(
-            # Welcome modal (first visit) - Temporarily disabled due to lambda event handler issues
-            # rx.cond(
-            #     InteractiveSageState.show_welcome,
-            #     tutorial_system.welcome_modal(True)
-        # ),
-        
-        rx.vstack(
-            # Header
-            rx.heading("AN/FSQ-7 SAGE Simulator", size="9", color="#D8DCD0"),
-            rx.text("Boston Air Defense Sector (DC-02) - Weapons Direction, 1959", color="#8B949C"),
-            
-            # Main layout: 3 columns
+        rx.box(
+            rx.button(id="keyboard-help-trigger-btn", on_click=InteractiveSageState.toggle_keyboard_help),
+            rx.button(id="dismiss-panels-trigger-btn", on_click=InteractiveSageState.dismiss_panels),
+            rx.button(id="system-inspector-trigger-btn", on_click=InteractiveSageState.toggle_system_inspector),
+            display="none",
+        ),
+        rx.box(
+            # ===== TOP COMMAND BAR (48px) =====
             rx.hstack(
-                # LEFT COLUMN: Scenario + Simulation Controls + SD Console + Maintenance
+                rx.hstack(
+                    rx.vstack(
+                        rx.text(
+                            "AN/FSQ-7 SAGE",
+                            font_family="'IBM Plex Sans Condensed', sans-serif",
+                            font_size="15px",
+                            font_weight="bold",
+                            letter_spacing="0.08em",
+                            color="#D8DCD0",
+                            line_height="1.05",
+                        ),
+                        rx.text(
+                            "DC-02 BOSTON · 1959",
+                            font_family="'IBM Plex Mono', monospace",
+                            font_size="9px",
+                            color="#8B949C",
+                            line_height="1.05",
+                        ),
+                        spacing="0",
+                        align="start",
+                    ),
+                    rx.select(
+                        InteractiveSageState.scenario_options,
+                        value=InteractiveSageState.current_scenario_name,
+                        on_change=InteractiveSageState.change_scenario,
+                        size="1",
+                    ),
+                    rx.text(
+                        InteractiveSageState.current_scenario_best_grade,
+                        font_family="'IBM Plex Mono', monospace",
+                        font_size="10px",
+                        color="#F2D8A0",
+                        white_space="nowrap",
+                    ),
+                    spacing="2",
+                    align="center",
+                ),
+                rx.spacer(),
+                rx.hstack(
+                    _compact_workflow_strip(InteractiveSageState.current_workflow_step),
+                    rx.box(
+                        rx.text(
+                            rx.cond(
+                                InteractiveSageState.cities_lost > 0,
+                                "CITIES LOST: " + InteractiveSageState.cities_lost.to_string(),
+                                "SECTOR SECURE",
+                            ),
+                            font_family="'IBM Plex Mono', monospace",
+                            font_size="10px",
+                            font_weight="bold",
+                            color=rx.cond(InteractiveSageState.cities_lost > 0, "#E8B0A8", "#6FBF73"),
+                        ),
+                        padding="3px 8px",
+                        border_radius="4px",
+                        background=rx.cond(InteractiveSageState.cities_lost > 0, "#4A2622", "#28332A"),
+                        border=rx.cond(InteractiveSageState.cities_lost > 0, "1px solid #E04438", "1px solid #2F4230"),
+                    ),
+                    spacing="2",
+                    align="center",
+                ),
+                rx.spacer(),
+                rx.hstack(
+                    rx.text(
+                        InteractiveSageState.formatted_clock,
+                        font_family="'IBM Plex Mono', monospace",
+                        font_size="13px",
+                        font_weight="bold",
+                        color="#F2D8A0",
+                    ),
+                    rx.button(
+                        rx.cond(InteractiveSageState.is_paused, "RESUME", "HOLD"),
+                        id="sim-pause-btn",
+                        on_click=InteractiveSageState.toggle_pause,
+                        size="1",
+                        color_scheme=rx.cond(InteractiveSageState.is_paused, "green", "amber"),
+                        cursor="pointer",
+                        aria_label=rx.cond(
+                            InteractiveSageState.is_paused,
+                            "Resume simulation",
+                            "Pause simulation. Keyboard shortcut: P key",
+                        ),
+                        style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px"},
+                    ),
+                    rx.hstack(
+                        rx.button(
+                            "0.5x",
+                            id="speed-btn-05",
+                            on_click=lambda: InteractiveSageState.set_speed_multiplier(0.5),
+                            size="1",
+                            variant=rx.cond(InteractiveSageState.speed_multiplier == 0.5, "solid", "outline"),
+                            color_scheme="amber",
+                            cursor="pointer",
+                            aria_label="Set simulation speed to half speed",
+                            style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px", "padding": "0 6px"},
+                        ),
+                        rx.button(
+                            "1x",
+                            id="speed-btn-1",
+                            on_click=lambda: InteractiveSageState.set_speed_multiplier(1.0),
+                            size="1",
+                            variant=rx.cond(InteractiveSageState.speed_multiplier == 1.0, "solid", "outline"),
+                            color_scheme="amber",
+                            cursor="pointer",
+                            aria_label="Set simulation speed to 1x",
+                            style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px", "padding": "0 6px"},
+                        ),
+                        rx.button(
+                            "2x",
+                            id="speed-btn-2",
+                            on_click=lambda: InteractiveSageState.set_speed_multiplier(2.0),
+                            size="1",
+                            variant=rx.cond(InteractiveSageState.speed_multiplier == 2.0, "solid", "outline"),
+                            color_scheme="amber",
+                            cursor="pointer",
+                            aria_label="Set simulation speed to 2x",
+                            style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px", "padding": "0 6px"},
+                        ),
+                        rx.button(
+                            "4x",
+                            id="speed-btn-4",
+                            on_click=lambda: InteractiveSageState.set_speed_multiplier(4.0),
+                            size="1",
+                            variant=rx.cond(InteractiveSageState.speed_multiplier == 4.0, "solid", "outline"),
+                            color_scheme="amber",
+                            cursor="pointer",
+                            aria_label="Set simulation speed to 4x",
+                            style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px", "padding": "0 6px"},
+                        ),
+                        spacing="1",
+                    ),
+                    rx.button(
+                        "END EXERCISE",
+                        on_click=InteractiveSageState.end_scenario,
+                        size="1",
+                        color_scheme="red",
+                        variant="soft",
+                        cursor="pointer",
+                        style={"font_family": "'IBM Plex Mono', monospace", "font_size": "10px"},
+                    ),
+                    rx.button(
+                        "?",
+                        on_click=InteractiveSageState.toggle_keyboard_help,
+                        size="1",
+                        variant="outline",
+                        color_scheme="gray",
+                        cursor="pointer",
+                        aria_label="Keyboard shortcuts help",
+                        style={"font_family": "'IBM Plex Mono', monospace", "font_size": "11px"},
+                    ),
+                    spacing="2",
+                    align="center",
+                ),
+                width="100%",
+                height="48px",
+                padding="0 12px",
+                align="center",
+                background="#101725",
+                border_bottom="1px solid #1F262C",
+                flex_shrink="0",
+            ),
+            # ===== MAIN 3-COLUMN BLUE-ROOM CONSOLE =====
+            rx.flex(
+                # LEFT RAIL (255px)
                 rx.vstack(
-                    scenario_selector.scenario_selector_panel(
-                        InteractiveSageState.current_scenario_name,
-                        InteractiveSageState.change_scenario,
-                        best_grade=InteractiveSageState.current_scenario_best_grade,
-                    ),
-                    scenario_selector.mission_briefing_panel(
-                        InteractiveSageState.briefing_description,
-                        InteractiveSageState.briefing_objectives,
-                        InteractiveSageState.briefing_success_criteria,
-                        InteractiveSageState.briefing_time_limit,
-                    ),
+                    tactical_console.contact_roster_panel(InteractiveSageState),
                     sd_console.sd_console_master_panel(
                         InteractiveSageState.active_filters,
                         InteractiveSageState.active_overlays,
                         InteractiveSageState.brightness,
                         InteractiveSageState,
                     ),
-                    # Secondary panels fold away: the blue room kept the
-                    # operator's eyes on the scope, not on housekeeping
+                    _collapsed_drawer(
+                        "MISSION ORDERS",
+                        scenario_selector.mission_briefing_panel(
+                            InteractiveSageState.briefing_description,
+                            InteractiveSageState.briefing_objectives,
+                            InteractiveSageState.briefing_success_criteria,
+                            InteractiveSageState.briefing_time_limit,
+                        ),
+                    ),
                     _collapsed_drawer(
                         "VACUUM TUBE MAINTENANCE",
                         tube_maintenance.tube_maintenance_panel(
-                            InteractiveSageState.maintenance
+                            InteractiveSageState.maintenance,
+                            on_replace_tube=InteractiveSageState.complete_tube_replacement,
+                            ok_count=InteractiveSageState.tube_ok_count,
+                            degrading_count=InteractiveSageState.tube_degrading_count,
+                            failed_count=InteractiveSageState.tube_failed_count,
                         ),
                     ),
                     _collapsed_drawer(
@@ -3292,112 +3588,8 @@ def index() -> rx.Component:
                             effects_volume=InteractiveSageState.effects_volume,
                             alerts_volume=InteractiveSageState.alerts_volume,
                             mute_all=InteractiveSageState.mute_all,
-                            state_class=InteractiveSageState
+                            state_class=InteractiveSageState,
                         ),
-                    ),
-                    # Network view toggle (Priority 6)
-                    rx.button(
-                        rx.cond(
-                            InteractiveSageState.show_network_view,
-                            "RADAR VIEW",
-                            "NETWORK VIEW"
-                        ),
-                        on_click=InteractiveSageState.toggle_network_view,
-                        size="3",
-                        style={
-                            "width": "100%",
-                            "background": rx.cond(
-                                InteractiveSageState.show_network_view,
-                                "#2F4230",
-                                "#2C353D"
-                            ),
-                            "color": "#D8DCD0",
-                            "border": "2px solid #1F262C",
-                            "font-family": "'IBM Plex Mono', 'Courier New', monospace",
-                            "cursor": "pointer",
-                            "font-weight": "bold"
-                        }
-                    ),
-                    # Network legend (show when network view active)
-                    rx.cond(
-                        InteractiveSageState.show_network_view,
-                        network_stations.network_legend_panel()
-                    ),
-                    width="300px",
-                    spacing="4"
-                ),
-                
-                # CENTER COLUMN: Radar Scope + Tutorial
-                rx.vstack(
-                    # Workflow Progress Bar (Requirement #1)
-                    workflow_progress_bar(InteractiveSageState.current_workflow_step),
-                    
-                    # Standing cost of failure, always visible once nonzero
-                    rx.cond(
-                        InteractiveSageState.cities_lost > 0,
-                        rx.box(
-                            rx.text(
-                                "CITIES LOST: " + InteractiveSageState.cities_lost.to_string(),
-                                color="#E04438",
-                                font_family="'IBM Plex Mono', 'Courier New', monospace",
-                                font_weight="bold",
-                                font_size="14px",
-                            ),
-                            padding="6px 14px",
-                            background="#3B2724",
-                            border="2px solid #E04438",
-                            border_radius="4px",
-                        ),
-                    ),
-
-                    # Radar scope (Canvas with inline initialization)
-                    rx.box(
-                        radar_scope_with_init(),
-                        width="800px",
-                        height="800px",
-                        border="2px solid #1F262C",
-                        border_radius="8px"
-                    ),
-                    
-                    # Tutorial sidebar (collapsible)
-                    rx.cond(
-                        InteractiveSageState.tutorial_active,
-                        tutorial_system.tutorial_sidebar_compact(
-                            on_open=InteractiveSageState.open_full_tutorial
-                        )
-                    ),
-                    
-                    width="820px",
-                    spacing="4"
-                ),
-                
-                # RIGHT COLUMN: Simulation Controls + CPU Trace + Light Gun + Interceptors
-                rx.vstack(
-                    simulation_controls.simulation_control_panel(
-                        InteractiveSageState.is_paused,
-                        InteractiveSageState.speed_multiplier,
-                        InteractiveSageState.world_time,
-                        InteractiveSageState.pause_simulation,
-                        InteractiveSageState.resume_simulation,
-                        InteractiveSageState.set_speed_multiplier,
-                        time_limit=InteractiveSageState.scenario_time_limit,
-                        time_remaining=InteractiveSageState.scenario_time_remaining,
-                        on_end_scenario=InteractiveSageState.end_scenario,
-                    ),
-                    # Unified Operator Workflow Panel (Requirement #1)
-                    # Replaces separate light gun and interceptor panels
-                    unified_action_panel(
-                        InteractiveSageState.selected_track,
-                        InteractiveSageState
-                    ),
-                    # Keep light gun controls for explicit arming if needed, but panel handles it
-                    light_gun.light_gun_controls(
-                        on_arm=InteractiveSageState.arm_lightgun
-                    ),
-                    system_messages.system_messages_panel(
-                        messages=InteractiveSageState.system_messages_log,
-                        max_height="250px",
-                        on_clear=InteractiveSageState.clear_system_messages
                     ),
                     _collapsed_drawer(
                         "CPU TRACE",
@@ -3405,19 +3597,94 @@ def index() -> rx.Component:
                             InteractiveSageState.cpu_trace
                         ),
                     ),
-                    width="350px",
-                    spacing="4"
+                    rx.button(
+                        rx.cond(
+                            InteractiveSageState.show_network_view,
+                            "RADAR VIEW",
+                            "NETWORK VIEW",
+                        ),
+                        on_click=InteractiveSageState.toggle_network_view,
+                        size="1",
+                        width="100%",
+                        style={
+                            "background": rx.cond(
+                                InteractiveSageState.show_network_view,
+                                "#2F4230",
+                                "#2C353D",
+                            ),
+                            "color": "#D8DCD0",
+                            "border": "1px solid #46535E",
+                            "font_family": "'IBM Plex Mono', monospace",
+                            "cursor": "pointer",
+                            "font_weight": "bold",
+                        },
+                    ),
+                    rx.cond(
+                        InteractiveSageState.show_network_view,
+                        network_stations.network_legend_panel(),
+                    ),
+                    width="255px",
+                    min_width="240px",
+                    max_width="265px",
+                    height="100%",
+                    overflow_y="auto",
+                    spacing="2",
+                    padding="8px",
+                    flex_shrink="0",
                 ),
-                
-                spacing="5",
-                align="start"
+                # CENTER HERO SCOPE
+                rx.center(
+                    rx.box(
+                        radar_scope_with_init(),
+                        style={
+                            "width": "min(calc(100vh - 68px), calc(100vw - 630px))",
+                            "height": "min(calc(100vh - 68px), calc(100vw - 630px))",
+                            "min_width": "420px",
+                            "min_height": "420px",
+                            "border": "2px solid #46535E",
+                            "border_radius": "10px",
+                            "box_shadow": "0 0 32px rgba(0, 0, 0, 0.75)",
+                            "background": "#000000",
+                        },
+                    ),
+                    flex="1",
+                    height="100%",
+                    padding="8px",
+                    min_width="0",
+                ),
+                # RIGHT DOCKED TACTICAL STATION (340px)
+                rx.vstack(
+                    tactical_console.docked_tactical_console(InteractiveSageState),
+                    tactical_console.interceptor_fleet_strip(InteractiveSageState),
+                    system_messages.system_messages_panel(
+                        messages=InteractiveSageState.system_messages_log,
+                        max_height="175px",
+                        on_clear=InteractiveSageState.clear_system_messages,
+                    ),
+                    width="340px",
+                    min_width="320px",
+                    max_width="355px",
+                    height="100%",
+                    overflow_y="auto",
+                    spacing="2",
+                    padding="8px",
+                    flex_shrink="0",
+                ),
+                width="100%",
+                height="calc(100vh - 48px)",
+                overflow="hidden",
+                align="stretch",
             ),
-            
-            spacing="5",
-            padding="20px"
+            width="100vw",
+            height="100vh",
+            overflow="hidden",
+            background="#101725",
+            display="flex",
+            flex_direction="column",
+            on_mount=InteractiveSageState.on_page_load,
         ),
-        
-        # Pre-mission briefing overlay: the hook before the clock starts
+
+        # Pre-mission briefing overlay
         rx.cond(
             ~InteractiveSageState.mission_started & ~InteractiveSageState.scenario_complete,
             rx.box(
@@ -3434,9 +3701,8 @@ def index() -> rx.Component:
                                           font_family="'IBM Plex Mono', monospace"),
                     ),
                     rx.text(
-                        "Defended cities are marked on the scope. A hostile "
-                        "that crosses a bomb release line has beaten you.",
-                        color="#E04438", size="2",
+                        "Defended cities are marked on the scope. Click any track directly (or on the Active Tracks roster) to hook, interrogate IFF [I], classify [H/F], and scramble [A].",
+                        color="#F2D8A0", size="2",
                     ),
                     rx.cond(
                         InteractiveSageState.briefing_time_limit != "",
@@ -3466,47 +3732,13 @@ def index() -> rx.Component:
                 background="#101725",
                 border="3px solid #46535E",
                 border_radius="10px",
-                padding="34px",
+                padding="30px",
                 z_index="1000",
                 box_shadow="0 0 60px rgba(0,0,0,0.85)",
             ),
         ),
 
-        # Overlay panels (fixed position)
-        rx.cond(
-            InteractiveSageState.show_classification_panel,
-            track_classification_panel.track_classification_panel(
-                track_id=InteractiveSageState.classifying_track_id,
-                track_type=InteractiveSageState.classifying_track_type,
-                correlation_state=InteractiveSageState.classifying_correlation_state,
-                confidence_level=InteractiveSageState.classifying_confidence_level,
-                altitude=InteractiveSageState.classifying_altitude,
-                speed=InteractiveSageState.classifying_speed,
-                heading=InteractiveSageState.classifying_heading,
-                x=InteractiveSageState.classifying_x,
-                y=InteractiveSageState.classifying_y,
-                on_classify_hostile=InteractiveSageState.classify_track_hostile,
-                on_classify_friendly=InteractiveSageState.classify_track_friendly,
-                on_classify_unknown=InteractiveSageState.classify_track_unknown,
-                on_ignore=InteractiveSageState.ignore_track,
-                on_close=InteractiveSageState.close_classification_panel,
-                iff_status=InteractiveSageState.classifying_iff_status,
-                on_challenge_iff=InteractiveSageState.challenge_iff,
-                height_text=InteractiveSageState.classifying_height_text,
-                position_text=InteractiveSageState.classifying_position_text,
-                height_status=InteractiveSageState.classifying_height_status,
-                on_request_height=InteractiveSageState.request_height,
-                crosstell_status=InteractiveSageState.classifying_crosstell_status,
-                on_request_crosstell=InteractiveSageState.request_crosstell,
-            )
-        ),
-        
-        rx.cond(
-            InteractiveSageState.show_correlation_help,
-            track_classification_panel.correlation_help_panel()
-        ),
-        
-        # System Inspector Overlay (Priority 3) - Toggle with Shift+I
+        # System Inspector Overlay (Shift+I)
         system_inspector.system_inspector_overlay(
             show=InteractiveSageState.show_system_inspector,
             accumulator=InteractiveSageState.cpu_accumulator,
@@ -3525,23 +3757,17 @@ def index() -> rx.Component:
             active_interceptors=InteractiveSageState.active_interceptor_count,
             world_time=InteractiveSageState.world_time,
             speed_multiplier=InteractiveSageState.speed_multiplier,
-            on_close=InteractiveSageState.toggle_system_inspector
+            on_close=InteractiveSageState.toggle_system_inspector,
         ),
-        
-        # Scenario Debrief Panel (Priority 4) - Shows after scenario completion
+
+        # Scenario Debrief Panel
         scenario_debrief.scenario_debrief_panel(InteractiveSageState),
-        
-        # Native React component handles data via props - no hidden divs needed!
-        
-        # Inject CSS and scripts
-        rx.html(crt_effects.CRT_DISPLAY_CSS),  # Authentic P7 phosphor CRT effects
+
+        rx.html(crt_effects.CRT_DISPLAY_CSS),
         rx.html(radar_scope.RADAR_SCOPE_CSS),
         rx.html(tube_maintenance.TUBE_ANIMATIONS_CSS),
 
-        # DATA BRIDGE (server -> canvas): React keeps data-* attributes in sync
-        # with state on every diff; crt_radar.js reads them each display refresh.
-        # (The old <script> tag injection only executed once per hard page load,
-        # so the scope showed a frozen snapshot of the world.)
+        # DATA BRIDGE (server -> canvas & audio)
         rx.el.div(
             id="sage-data-bridge",
             custom_attrs={
@@ -3557,13 +3783,14 @@ def index() -> rx.Component:
                 "data-lightgun-armed": InteractiveSageState.lightgun_armed_flag,
                 "data-brightness": InteractiveSageState.brightness,
                 "data-radar-plots": InteractiveSageState.radar_plots_json_var,
+                "data-sound-mute": InteractiveSageState.sound_mute_flag,
+                "data-sound-effects": InteractiveSageState.sound_effects_str,
+                "data-sound-alerts": InteractiveSageState.sound_alerts_str,
             },
             style={"display": "none"},
         ),
 
-        # CLICK BRIDGE (canvas -> server): the light gun writes the clicked track
-        # id into this hidden input using the native value setter + input event,
-        # which fires the bound Reflex handler with the track id.
+        # CLICK BRIDGE (canvas -> server)
         rx.el.input(
             id="sage-track-click-bridge",
             type="text",
@@ -3574,38 +3801,22 @@ def index() -> rx.Component:
             tab_index=-1,
         ),
 
-        # Network station rendering system (Priority 6)
         rx.script(network_stations.NETWORK_RENDERING_SCRIPT),
-
-        # Enhanced CRT Radar scope with P7 phosphor simulation - external script
         crt_effects.load_crt_script(),
-
-        # Sound Effects System (Priority 5) - config managed through UI event handlers
-        rx.script(sound_effects.SOUND_PLAYER_SCRIPT),
-
-        # (Light gun -> server dispatch lives in crt_radar.js: inline scripts in
-        # the SSR'd page never execute, so critical wiring stays in static files.)
-        
-        max_width="100%",
-        background="#101725",
-        on_mount=InteractiveSageState.on_page_load
-        )
     )
 
 
 # Create the Reflex app
 app = rx.App(
     stylesheets=[
-        # Typography per the material system (theme.py): IBM Plex Mono for
-        # teletype/readouts, IBM Plex Sans Condensed for engraved legends.
-        # IBM built the Q-7; the family fits.
-        "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap"
+        "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap"
     ],
     head_components=[
-        # Priority 8: Authentic SAGE tabular display system
-        rx.script(src="/dot_matrix_font.js"),          # 5x7 character matrix font
-        rx.script(src="/tabular_track_display.js"),    # 5-feature (A/B/C/D/E) track format
-        rx.script(src="/crt_radar.js")                  # Main CRT rendering (includes history trails)
-    ]
+        rx.script(src="/dot_matrix_font.js"),
+        rx.script(src="/tabular_track_display.js"),
+        rx.script(src="/sage_audio.js"),
+        rx.script(src="/sage_keyboard.js"),
+        rx.script(src="/crt_radar.js"),
+    ],
 )
 app.add_page(index, route="/")

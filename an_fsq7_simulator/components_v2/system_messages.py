@@ -51,69 +51,52 @@ def format_timestamp() -> str:
 
 
 def message_row(msg: SystemMessage) -> rx.Component:
-    """Single message row in the log"""
+    """Compact two-line teletype message row that never clips horizontally."""
     style = MESSAGE_STYLES.get(msg.category, MESSAGE_STYLES["INFO"])
-    
-    return rx.hstack(
-        # Timestamp
+
+    return rx.vstack(
+        rx.hstack(
+            rx.text(
+                msg.timestamp,
+                font_family="'IBM Plex Mono', 'Courier New', monospace",
+                font_size="9px",
+                color="#8B949C",
+            ),
+            rx.badge(
+                msg.category,
+                color_scheme="gray",
+                variant="soft",
+                size="1",
+                style={
+                    "background": "#2C353D",
+                    "color": style["color"],
+                    "border": "1px solid #1F262C",
+                    "font_size": "9px",
+                },
+            ),
+            spacing="2",
+            align="center",
+            width="100%",
+        ),
         rx.text(
-            msg.timestamp,
+            rx.cond(
+                msg.details != "",
+                msg.message + " — " + msg.details,
+                msg.message,
+            ),
             font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_size="10px",
-            color="#8B949C",
-            width="80px",
-            flex_shrink="0"
-        ),
-        
-        # Icon
-        rx.text(
-            style["icon"],
-            font_size="12px",
-            color=style["color"],
-            width="20px",
-            flex_shrink="0"
-        ),
-        
-        # Category badge
-        rx.badge(
-            msg.category,
-            color_scheme="gray",
-            variant="soft",
-            size="1",
-            style={
-                "background": f"{style['color']}22",
-                "color": style["color"],
-                "border": f"1px solid {style['color']}44"
-            }
-        ),
-        
-        # Message text
-        rx.text(
-            msg.message,
-            font_family="'IBM Plex Mono', 'Courier New', monospace",
-            font_size="11px",
             color="#D8DCD0",
-            flex_grow="1"
+            line_height="1.35",
+            width="100%",
+            style={"word_break": "break-word"},
         ),
-        
-        # Details (if any)
-        rx.cond(
-            msg.details != "",
-            rx.text(
-                msg.details,
-                font_family="'IBM Plex Mono', 'Courier New', monospace",
-                font_size="10px",
-                color="#8B949C",
-                font_style="italic"
-            )
-        ),
-        
-        spacing="2",
-        padding="4px 8px",
+        spacing="1",
+        padding="5px 8px",
         border_bottom="1px solid #2C353D",
-        _hover={"background": "#46535E"},
+        _hover={"background": "#2C353D"},
         width="100%",
-        align="center"
+        align="start",
     )
 
 

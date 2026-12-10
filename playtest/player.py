@@ -97,7 +97,17 @@ class SagePlayer:
     # -- lifecycle -----------------------------------------------------
     def __enter__(self) -> "SagePlayer":
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(headless=self._headless)
+        for ch in (None, "chrome", "msedge"):
+            try:
+                kwargs = {"headless": self._headless}
+                if ch:
+                    kwargs["channel"] = ch
+                self._browser = self._pw.chromium.launch(**kwargs)
+                break
+            except Exception:
+                continue
+        if self._browser is None:
+            self._browser = self._pw.chromium.launch(headless=self._headless)
         ctx = self._browser.new_context(viewport={"width": 1440, "height": 1000})
         self.page = ctx.new_page()
         self.page.on("console", lambda m: self.console_lines.append(f"[{m.type}] {m.text}"))

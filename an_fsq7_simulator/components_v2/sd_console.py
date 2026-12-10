@@ -35,19 +35,25 @@ def console_button(
     Styled console button with lit/unlit states
     """
     button_props = {
-        "background": rx.cond(active, "#2C353D", "#46535E"),
-        "color": rx.cond(active, "#D8DCD0", "#3E4953"),
-        "border": rx.cond(active, "2px solid #1F262C", "2px solid #2C353D"),
+        "background": rx.cond(active, "#2F4230", "#2C353D"),
+        "color": rx.cond(active, "#D8DCD0", "#8B949C"),
+        "border": rx.cond(active, "1px solid #6FBF73", "1px solid #1F262C"),
         "size": size,
         "font_family": "'IBM Plex Mono', 'Courier New', monospace",
         "font_weight": "bold",
+        "font_size": "10px",
+        "padding": "0 4px",
+        "width": "100%",
+        "overflow": "hidden",
+        "text_overflow": "ellipsis",
+        "white_space": "nowrap",
         "_hover": {
-            "background": rx.cond(active, "#2F4230", "#2C353D"),
-            "border_color": "#1F262C",
+            "background": rx.cond(active, "#2F4230", "#3E4953"),
+            "border_color": "#46535E",
             "color": "#D8DCD0",
         },
-        "box_shadow": rx.cond(active, "0 0 10px #6FBF73", "none"),
-        "transition": "all 0.2s",
+        "box_shadow": "none",
+        "transition": "all 0.15s",
     }
     if on_click is not None:
         button_props["on_click"] = on_click
@@ -404,12 +410,12 @@ def sd_console_master_panel(
             width="100%",
         ),
         
-        padding="1.5rem",
+        padding="0.6rem",
         background="#101725",
-        border="2px solid #1F262C",
-        border_radius="8px",
-        max_height="100vh",
-        overflow_y="auto",
+        border="1px solid #1F262C",
+        border_radius="6px",
+        width="100%",
+        overflow_x="hidden",
     )
 
 

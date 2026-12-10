@@ -118,9 +118,16 @@ class CRTRadarScope {
         console.log('[CRT] Regeneration cycle: 2.6s from display drums, no sweep (SD console authentic)');
         console.log('[CRT] Overlays:', Array.from(this.overlays));
         
-        // Light gun click handler
+        // Light gun click handler & hover feedback
         this.onTrackClick = null;
+        this.hoveredTrackId = null;
+        this._pendingLightGunTimer = null;
         this.canvas.addEventListener('click', (e) => this.handleClick(e));
+        this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+        this.canvas.addEventListener('mouseleave', () => {
+            this.hoveredTrackId = null;
+            this.canvas.style.cursor = window.__SAGE_LIGHTGUN_ARMED__ ? 'crosshair' : 'default';
+        });
         
         this.animationId = null;
         this.stopped = false;
@@ -136,51 +143,68 @@ class CRTRadarScope {
         }
     }
     
-    handleClick(e) {
+    _screenToNorm(clientX, clientY) {
         const rect = this.canvas.getBoundingClientRect();
-        let clickX = (e.clientX - rect.left) / rect.width;
-        let clickY = (e.clientY - rect.top) / rect.height;
-        // Under sector expansion the picture is drawn through a zoom
-        // transform: invert it so the gun hits what the operator SEES
+        let nx = (clientX - rect.left) / rect.width;
+        let ny = (clientY - rect.top) / rect.height;
         if (this.expansion_level > 1) {
             const sw = 1 / 7, sh = 1 / 7;
             const cx = this.selected_sector_col * sw + sw / 2;
             const cy = this.selected_sector_row * sh + sh / 2;
-            clickX = cx + (clickX - 0.5) / this.expansion_level;
-            clickY = cy + (clickY - 0.5) / this.expansion_level;
+            nx = cx + (nx - 0.5) / this.expansion_level;
+            ny = cy + (ny - 0.5) / this.expansion_level;
         }
-        
-        console.log('[CRT] Canvas clicked at:', clickX.toFixed(3), clickY.toFixed(3));
-        
-        // Find nearest track within threshold
+        return { x: nx, y: ny };
+    }
+
+    _findNearestTrack(nx, ny, threshold = 0.065) {
         let nearestTrack = null;
-        let nearestDist = 0.05;  // 5% of screen
-        
+        let nearestDist = threshold;
         if (this.tracks && this.tracks.length > 0) {
             this.tracks.forEach(track => {
-                const dx = track.x - clickX;
-                const dy = track.y - clickY;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                
+                const dx = track.x - nx;
+                const dy = track.y - ny;
+                const dist = Math.sqrt(dx * dx + dy * dy);
                 if (dist < nearestDist) {
                     nearestDist = dist;
                     nearestTrack = track;
                 }
             });
         }
-        
+        return nearestTrack;
+    }
+
+    handleMouseMove(e) {
+        const pt = this._screenToNorm(e.clientX, e.clientY);
+        const hit = this._findNearestTrack(pt.x, pt.y, 0.055);
+        this.hoveredTrackId = hit ? hit.id : null;
+        this.canvas.style.cursor = (hit || window.__SAGE_LIGHTGUN_ARMED__) ? 'crosshair' : 'default';
+    }
+
+    handleClick(e) {
+        const pt = this._screenToNorm(e.clientX, e.clientY);
+        const clickX = pt.x;
+        const clickY = pt.y;
+        console.log('[CRT] Canvas clicked at:', clickX.toFixed(3), clickY.toFixed(3));
+
+        const nearestTrack = this._findNearestTrack(clickX, clickY, 0.065);
         if (nearestTrack) {
-            // The real Model B light gun is a photomultiplier: it fires when
-            // the symbol under the muzzle is next PAINTED (C702 ch.V). So the
-            // selection resolves at the next 2.6s regeneration - the trigger
-            // pull just arms the gun against that symbol.
+            // Brief photomultiplier capture flash (~180ms) for tactile light-gun
+            // feel without forcing a frustrating 2.6s wait on every hook.
             this.pendingLightGun = {
                 trackId: nearestTrack.id,
                 x: nearestTrack.x,
                 y: nearestTrack.y,
                 clickTime: Date.now(),
             };
-            console.log('[CRT] Light gun held on', nearestTrack.id, '- awaiting next repaint');
+            if (this._pendingLightGunTimer) {
+                clearTimeout(this._pendingLightGunTimer);
+            }
+            this._pendingLightGunTimer = setTimeout(() => {
+                this._pendingLightGunTimer = null;
+                this.resolvePendingLightGun();
+            }, 180);
+            console.log('[CRT] Light gun locked on', nearestTrack.id);
         } else {
             console.log('[CRT] No track found near click (tracks:', this.tracks ? this.tracks.length : 0, ')');
         }
@@ -256,11 +280,13 @@ class CRTRadarScope {
         this.ctx.fillRect(0, 0, this.width, this.height);
         this.ctx.save();
 
-        // Circular CRT mask (19" tube face - C702 fig 2-4)
+        // Subtle circular CRT bezel ring (keeps corner-ingress contacts visible & clickable!)
         const scopeRadius = Math.min(this.width, this.height) / 2;
+        this.ctx.strokeStyle = 'rgba(255, 180, 100, 0.14)';
+        this.ctx.lineWidth = 1.5;
         this.ctx.beginPath();
-        this.ctx.arc(this.width / 2, this.height / 2, scopeRadius, 0, Math.PI * 2);
-        this.ctx.clip();
+        this.ctx.arc(this.width / 2, this.height / 2, scopeRadius - 2, 0, Math.PI * 2);
+        this.ctx.stroke();
 
         // Sector zoom applies to the composite (stamps are stored unzoomed)
         if (this.expansion_level > 1) {
@@ -290,10 +316,11 @@ class CRTRadarScope {
         this.ctx.globalAlpha = 1;
 
         // Operator-facing affordances stay steady (these are OUR UI, not
-        // phosphor): sector grid, selection ring, held light-gun reticle
+        // phosphor): sector grid, tactical vectors, city threat rings, selection/hover rings
         if (this.show_sector_grid) {
             this.drawSectorGrid();
         }
+        this.drawTacticalVectors(now);
         this.drawSelectionRings();
 
         this.ctx.restore();
@@ -938,6 +965,75 @@ class CRTRadarScope {
         // Call renderNetworkStations method if it was added by network_stations.py
         if (typeof this.renderNetworkStations === 'function' && this.networkStations) {
             this.renderNetworkStations(this.networkStations);
+        }
+    }
+
+    drawTacticalVectors(now) {
+        const ctx = this.ctx;
+        readSAGEDataBridge();
+        const liveInterceptors = Array.isArray(window.__SAGE_INTERCEPTORS__)
+            ? window.__SAGE_INTERCEPTORS__
+            : (this.interceptors || []);
+        const tracksById = new Map((this.tracks || []).map(t => [t.id, t]));
+
+        // 1. Live intercept vector lines from active fighters to assigned targets
+        liveInterceptors.forEach(fighter => {
+            if (!fighter.assigned_target_id) return;
+            if (!['SCRAMBLING', 'AIRBORNE', 'INTERCEPTING', 'ENGAGING'].includes(fighter.status)) return;
+            const target = tracksById.get(fighter.assigned_target_id);
+            if (!target) return;
+            ctx.save();
+            ctx.strokeStyle = fighter.status === 'ENGAGING' ? 'rgba(224, 68, 56, 0.85)' : 'rgba(111, 191, 115, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(fighter.x * this.width, fighter.y * this.height);
+            ctx.lineTo(target.x * this.width, target.y * this.height);
+            ctx.stroke();
+            ctx.restore();
+        });
+
+        // 2. Defended city bomb-release warning rings when a hostile/unknown approaches
+        const geo = this.geoData;
+        if (geo && Array.isArray(geo.cities)) {
+            const pulse = 0.55 + 0.45 * Math.sin(now / 260);
+            geo.cities.forEach(city => {
+                let minHostileDist = 1.0;
+                (this.tracks || []).forEach(t => {
+                    if (t.track_type === 'friendly') return;
+                    const d = Math.hypot(t.x - city.x, t.y - city.y);
+                    if (d < minHostileDist) minHostileDist = d;
+                });
+                if (minHostileDist < 0.16) {
+                    ctx.save();
+                    const urgent = minHostileDist < 0.09;
+                    ctx.strokeStyle = urgent
+                        ? `rgba(224, 68, 56, ${(0.45 + 0.45 * pulse).toFixed(2)})`
+                        : `rgba(242, 169, 59, ${(0.25 + 0.3 * pulse).toFixed(2)})`;
+                    ctx.lineWidth = urgent ? 2 : 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.arc(city.x * this.width, city.y * this.height, 0.045 * this.width, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+        }
+
+        // 3. Hover reticle for effortless track targeting
+        if (this.hoveredTrackId) {
+            const ht = tracksById.get(this.hoveredTrackId);
+            if (ht) {
+                const hx = ht.x * this.width;
+                const hy = ht.y * this.height;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(242, 216, 160, 0.65)';
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
         }
     }
 

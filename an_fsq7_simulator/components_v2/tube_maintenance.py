@@ -59,13 +59,13 @@ def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
     return rx.box(
         rx.text(
             symbol,
-            font_size="1.2rem",
+            font_size="1rem",
             color=text_color,
             font_family="'IBM Plex Mono', 'Courier New', monospace",
             font_weight="bold",
         ),
-        width="40px",
-        height="40px",
+        width="32px",
+        height="32px",
         display="flex",
         align_items="center",
         justify_content="center",
@@ -75,25 +75,24 @@ def tube_status_indicator(tube: TubeState, on_click=None) -> rx.Component:
         cursor=rx.cond((tube.status == "failed") | (tube.status == "degrading"), "pointer", "default"),
         transition="all 0.2s",
         animation=animation,
-        # on_click removed for now - TODO: wire up event handler
-        # title removed for now - format not supported for Vars
+        on_click=on_click,
+        custom_attrs={"data-tube-id": tube.id.to_string()},
     )
 
 
-def tube_rack_grid(tubes: List[TubeState]) -> rx.Component:
-    """
-    8x8 grid of vacuum tubes
-    Simplified to use rx.foreach instead of Python iteration
-    """
-    # Display first 8 tubes only (simplified for State Var compatibility)
+def tube_rack_grid(tubes: List[TubeState], on_replace_tube=None) -> rx.Component:
+    """Interactive 16-tube rack bay wired to tube replacement."""
     return rx.flex(
         rx.foreach(
-            tubes[:8],
-            lambda tube: tube_status_indicator(tube)
+            tubes[:16],
+            lambda tube: tube_status_indicator(
+                tube,
+                on_click=(lambda: on_replace_tube(tube.id)) if on_replace_tube is not None else None,
+            ),
         ),
         wrap="wrap",
         spacing="1",
-        max_width="400px",
+        max_width="220px",
     )
 
 
@@ -279,180 +278,92 @@ def performance_gauge(performance: float) -> rx.Component:
     )
 
 
-def tube_statistics(maintenance: MaintenanceState) -> rx.Component:
-    """
-    Statistics panel showing tube health overview
-    Note: Simplified to avoid iterating over State Var
-    """
-    # TODO: Implement dynamic counting with rx.foreach or computed vars
-    ok_count = 25000  # Placeholder
-    degrading_count = 0
-    failed_count = 0
-    warming_count = 0
-    total = 25000
-    
+def tube_statistics(
+    maintenance: MaintenanceState,
+    ok_count=None,
+    degrading_count=None,
+    failed_count=None,
+) -> rx.Component:
+    """Live tube rack health counts (64 monitored tubes)."""
+    ok_val = ok_count if ok_count is not None else 64
+    deg_val = degrading_count if degrading_count is not None else 0
+    fail_val = failed_count if failed_count is not None else 0
+
     return rx.box(
-        panel_chrome.legend_text("TUBE STATUS"),
-        
+        panel_chrome.legend_text("TUBE RACK STATUS (64)"),
         rx.grid(
-            # OK tubes
             rx.box(
-                rx.text("OPERATIONAL", font_size="0.8rem", color="#8B949C"),
+                rx.text("OK", font_size="0.7rem", color="#8B949C"),
                 rx.text(
-                    f"{ok_count}",
+                    ok_val,
                     font_family="'IBM Plex Mono', 'Courier New', monospace",
-                    font_size="1.5rem",
-                    color="#D8DCD0",
+                    font_size="1.1rem",
+                    color="#6FBF73",
                     font_weight="bold",
                 ),
             ),
-            # Degrading tubes
             rx.box(
-                rx.text("DEGRADING", font_size="0.8rem", color="#8B949C"),
+                rx.text("WEAR", font_size="0.7rem", color="#8B949C"),
                 rx.text(
-                    f"{degrading_count}",
+                    deg_val,
                     font_family="'IBM Plex Mono', 'Courier New', monospace",
-                    font_size="1.5rem",
+                    font_size="1.1rem",
                     color="#F2A93B",
                     font_weight="bold",
                 ),
             ),
-            # Failed tubes
             rx.box(
-                rx.text("FAILED", font_size="0.8rem", color="#8B949C"),
+                rx.text("FAILED", font_size="0.7rem", color="#8B949C"),
                 rx.text(
-                    f"{failed_count}",
+                    fail_val,
                     font_family="'IBM Plex Mono', 'Courier New', monospace",
-                    font_size="1.5rem",
+                    font_size="1.1rem",
                     color="#E04438",
                     font_weight="bold",
                 ),
             ),
-            # Warming up
-            rx.box(
-                rx.text("WARMING UP", font_size="0.8rem", color="#8B949C"),
-                rx.text(
-                    f"{warming_count}",
-                    font_family="'IBM Plex Mono', 'Courier New', monospace",
-                    font_size="1.5rem",
-                    color="#EFE8D8",
-                    font_weight="bold",
-                ),
-            ),
-            columns="2",
-            spacing="4",
-            margin_bottom="1rem",
+            columns="3",
+            spacing="2",
+            width="100%",
         ),
-        
-        # Warning messages
-        rx.cond(
-            failed_count > 0,
-            rx.box(
-                rx.text(
-                    f"⚠ {failed_count} tube(s) require immediate replacement!",
-                    color="#E04438",
-                    font_size="0.9rem",
-                    font_weight="bold",
-                ),
-                padding="0.5rem",
-                background="#3B2724",
-                border="1px solid #E04438",
-                border_radius="4px",
-                animation="blink 1s infinite",
-            ),
-            rx.box(),
-        ),
-        
-        rx.cond(
-            degrading_count > 0,
-            rx.box(
-                rx.text(
-                    f"⚠ {degrading_count} tube(s) showing wear. Replace soon.",
-                    color="#F2A93B",
-                    font_size="0.85rem",
-                ),
-                padding="0.5rem",
-                background="#3B3326",
-                border="1px solid #F2A93B",
-                border_radius="4px",
-                margin_top="0.5rem",
-            ),
-            rx.box(),
-        ),
-        
-        padding="1rem",
+        padding="0.6rem",
         background="#101725",
         border="1px solid #1F262C",
         border_radius="4px",
     )
 
 
-def tube_maintenance_panel(maintenance: MaintenanceState) -> rx.Component:
-    """
-    Complete tube maintenance panel
-    Shows grid, statistics, performance, and replacement interface
-    """
+def tube_maintenance_panel(
+    maintenance: MaintenanceState,
+    on_replace_tube=None,
+    ok_count=None,
+    degrading_count=None,
+    failed_count=None,
+) -> rx.Component:
+    """Interactive tube maintenance panel wired to live rack state."""
     return rx.box(
-        panel_chrome.legend_plate("VACUUM TUBE MAINTENANCE"),
-        
-        # Performance gauge
         performance_gauge(1.0 - maintenance.performance_penalty),
-        
-        rx.divider(margin_y="1rem"),
-        
-        # Statistics
-        tube_statistics(maintenance),
-        
-        rx.divider(margin_y="1rem"),
-        
-        # Tube rack
-        rx.box(
-            panel_chrome.legend_text("TUBE RACK"),
-            rx.text(
-                "Click failed or degrading tubes to replace",
-                color="#8B949C",
-                font_size="0.85rem",
-                margin_bottom="0.75rem",
-            ),
-            
-            tube_rack_grid(maintenance.tubes),
-            
-            # Legend
-            rx.hstack(
-                rx.hstack(
-                    rx.text("▓", color="#D8DCD0", font_weight="bold"),
-                    rx.text("OK", color="#8B949C", font_size="0.8rem"),
-                    spacing="1",
-                ),
-                rx.hstack(
-                    rx.text("▒", color="#F2A93B", font_weight="bold"),
-                    rx.text("Degrading", color="#8B949C", font_size="0.8rem"),
-                    spacing="1",
-                ),
-                rx.hstack(
-                    rx.text("✗", color="#E04438", font_weight="bold"),
-                    rx.text("Failed", color="#8B949C", font_size="0.8rem"),
-                    spacing="1",
-                ),
-                rx.hstack(
-                    rx.text("◌", color="#EFE8D8", font_weight="bold"),
-                    rx.text("Warming", color="#8B949C", font_size="0.8rem"),
-                    spacing="1",
-                ),
-                spacing="4",
-                margin_top="1rem",
-            ),
+        rx.divider(margin_y="0.5rem"),
+        tube_statistics(
+            maintenance,
+            ok_count=ok_count,
+            degrading_count=degrading_count,
+            failed_count=failed_count,
         ),
-        
-        # TODO: Add replacement modal when needed
-        # tube_replacement_modal(...),
-        
-        padding="1.5rem",
+        rx.divider(margin_y="0.5rem"),
+        rx.box(
+            panel_chrome.legend_text("TUBE BAY (CLICK TO REPLACE)"),
+            tube_rack_grid(maintenance.tubes, on_replace_tube=on_replace_tube),
+            padding="0.5rem",
+            background="#101725",
+            border="1px solid #1F262C",
+            border_radius="4px",
+        ),
+        padding="0.65rem",
         background="#101725",
-        border="2px solid #1F262C",
-        border_radius="8px",
-        max_height="100vh",
-        overflow_y="auto",
+        border="1px solid #1F262C",
+        border_radius="6px",
+        width="100%",
     )
 
 
