@@ -110,11 +110,76 @@
     const engine = new SAGEAudioEngine();
     window.sageAudio = engine;
     window.sageSound = engine;
+    window.__SAGE_AUDIO_LOG__ = [];
     window.playSound = function (soundId, category) {
+        window.__SAGE_AUDIO_LOG__.push({ soundId, category: category || 'effects', t: Date.now() });
+        if (window.__SAGE_AUDIO_LOG__.length > 50) window.__SAGE_AUDIO_LOG__.shift();
         try {
             engine.play(soundId, category);
         } catch (e) {
             // AudioContext may be blocked before first user gesture
         }
     };
+
+    // Observe #sage-data-bridge data-messages so server simulation events
+    // (SPLASH, DEFENSE FAILED, HOSTILE, IFF, INTERCEPT, TUBE) automatically
+    // trigger authentic 1959 synthesized audio cues without inline scripts.
+    let lastMsgCount = -1;
+    function processMessageAudio() {
+        const b = document.getElementById('sage-data-bridge');
+        if (!b || !b.dataset.messages) return;
+        let msgs;
+        try {
+            msgs = JSON.parse(b.dataset.messages);
+        } catch (e) {
+            return;
+        }
+        if (!Array.isArray(msgs)) return;
+        if (lastMsgCount === -1) {
+            lastMsgCount = msgs.length;
+            return;
+        }
+        if (msgs.length <= lastMsgCount) {
+            lastMsgCount = msgs.length;
+            return;
+        }
+        const added = msgs.slice(lastMsgCount);
+        lastMsgCount = msgs.length;
+        for (const m of added) {
+            const text = String(m.message || '').toUpperCase();
+            const cat = String(m.category || '').toUpperCase();
+            if (text.includes('SPLASH')) {
+                window.playSound('engagement_success', 'effects');
+            } else if (text.includes('DEFENSE FAILED')) {
+                window.playSound('city_hit', 'alerts');
+            } else if (text.includes('HOSTILE CLASSIFIED')) {
+                window.playSound('hostile_alert', 'alerts');
+            } else if (text.includes('FRIENDLY CLASSIFIED')) {
+                window.playSound('friendly_ok', 'effects');
+            } else if (text.includes('INTERCEPTOR ASSIGNED') || text.includes('AIRBORNE')) {
+                window.playSound('intercept_launch', 'effects');
+            } else if (cat === 'IFF' || text.includes('IFF')) {
+                window.playSound('iff_chirp', 'effects');
+            } else if (text.includes('TUBE')) {
+                window.playSound('tube_replace', 'effects');
+            }
+        }
+    }
+
+    function attachBridgeObserver() {
+        const b = document.getElementById('sage-data-bridge');
+        if (!b) {
+            setTimeout(attachBridgeObserver, 500);
+            return;
+        }
+        processMessageAudio();
+        const obs = new MutationObserver(() => processMessageAudio());
+        obs.observe(b, { attributes: true, attributeFilter: ['data-messages'] });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachBridgeObserver);
+    } else {
+        attachBridgeObserver();
+    }
 })();
