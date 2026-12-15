@@ -25,6 +25,10 @@ export const HOUR = 450,
   END = 13 * DAY
 export const assignments = {
   balanced: ['General duty', 'Keep the desks running and do light service on standby.'],
+  chief: [
+    'Chief’s discretion',
+    'Split the detail. Between jobs the chief arranges breaks, reviews, lines and service.',
+  ],
   rest: ['Stagger breaks', 'Recover fatigue throughout the room. Less time for the shop.'],
   service: ['Service standby', 'Repair the idle machine faster. The computer operator works late.'],
   phones: ['Staff the phones', 'Recover a priority line each hour. Liaison takes the strain.'],
@@ -324,7 +328,7 @@ function delegated(s) {
       return
     }
     const fatigue = Math.max(...w.fatigue.slice(0, 2))
-    const delay = 2 + Math.floor(fatigue / 26) + Number(a.order === 'rest')
+    const delay = 2 + Math.floor(fatigue / 26) + Number(effectiveOrder(s) === 'rest')
     if (age < delay) continue
     const both = t.proof === 'both'
     for (const d of both ? ['idDesk', 'liaison'] : [t.proof]) {
@@ -441,7 +445,7 @@ function monitor(s) {
       a.plantCheck = s.time + SHIFT * 2
   }
   const tired = Math.max(...w.fatigue)
-  if (s.time >= a.staffCheck && tired >= 75 && a.order !== 'rest') {
+  if (s.time >= a.staffCheck && tired >= 75 && effectiveOrder(s) !== 'rest') {
     const name = a.teams[a.team].names[w.fatigue.indexOf(tired)]
     if (
       page(
@@ -566,6 +570,7 @@ function control(s, kind, id, d) {
     return true
   }
   if (kind === 'assign') {
+    if (d === 'chief' && !a.director) return false
     if (!Number.isInteger(id) || id < 0 || id > 2 || !Object.hasOwn(assignments, d)) return false
     if (a.orders[id] !== d)
       a.current.events.push({

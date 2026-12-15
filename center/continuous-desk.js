@@ -39,7 +39,7 @@ export function strip(s, begun) {
   if (!begun || s.done) return ''
   const on = a.auto
   return (
-    `<div class="authority ${a.alert ? 'recall' : on ? 'away' : ''}"><i></i><span>${a.alert ? 'Recalled' : on ? 'Delegated' : 'You have control'}<small>${assignments[a.order][0]} · Relief ${tod((a.shift + 1) * SHIFT)}</small></span></div>` +
+    `<div class="authority ${a.alert ? 'recall' : on ? 'away' : ''}"><i></i><span>${a.alert ? 'Recalled' : on ? 'Delegated' : 'You have control'}<small>${a.order === 'chief' ? 'Chief · ' + assignments[effectiveOrder(s)][0] : assignments[a.order][0]} · Relief ${tod((a.shift + 1) * SHIFT)}</small></span></div>` +
     (a.director?.active ? key('board', 'Detail', '', 'console-key duty-key') : '') +
     key('roster', 'Orders', '', 'console-key') +
     key(
@@ -137,6 +137,7 @@ export function orders(s, selected) {
  <div class="watch-tabs">${a.teams.map((t, i) => key('team', t.name + '<small>' + tod(i * SHIFT) + '</small>', i, selected === i ? 'lit' : '')).join('')}</div>
  <p class="minor">${team.names.map((name, i) => name + ' ' + team.fatigue[i]).join(' · ')} fatigue</p>
  <div class="crisis-options">${Object.entries(assignments)
+   .filter(([v]) => a.director || v !== 'chief')
    .map(([v, [name, desc]]) =>
      key(
        'assign',
@@ -145,14 +146,24 @@ export function orders(s, selected) {
        'order-key ' + (a.orders[selected] === v ? 'lit' : ''),
      ),
    )
-   .join('')}</div></div>
+   .join('')}</div>${
+   a.director
+     ? key(
+         'allTeams',
+         'Set all shifts to ' + assignments[a.orders[selected]][0],
+         a.orders[selected],
+         'secondary',
+         a.orders.every((o) => o === a.orders[selected]),
+       )
+     : ''
+ }</div>
  <div><h3>When to call you back</h3><div class="crisis-options">${Object.entries(recalls)
    .filter(([v]) => a.director || v !== 'director')
    .map(([v, name]) => key('recall', name, v, 'console-key ' + (v === a.recall ? 'lit' : '')))
    .join('')}</div>
  <p class="minor">${urgent ? 'The chief handles the daily detail, ordinary trouble, news and command calls. Serious problems still stop the clock.' : a.recall === 'director' ? 'Handle the first referral, the daily detail and trouble in the room. Your chief answers routine calls. Earlier promises still come back to you.' : a.recall === 'all' ? 'Stop on each incoming inquiry, as well as news and trouble.' : 'Stop for disputed calls, major news, problems on the floor and daily assignments.'}</p>
  <h3>${a.teams[a.team].name} shift · on duty</h3>
- <p class="minor">${a.director?.active ? key('board', 'Direct the detail', '', 'console-key') : ''}${effectiveOrder(s) !== a.order ? 'Special duty caught up. Back on general duty. ' : ''}${a.teams[a.team].names.join(', ')}. ${assignments[a.order][0]}. ${a.order === 'service' ? 'Servicing standby ' + 'AB'[1 - s.duty] + '.' : ''} The next crew takes over at ${stamp((a.shift + 1) * SHIFT)}.</p>
+ <p class="minor">${a.director?.active ? key('board', 'Direct the detail', '', 'console-key') : ''}${a.order === 'chief' ? 'Chief selected ' + assignments[effectiveOrder(s)][0] + '. ' : effectiveOrder(s) !== a.order ? 'Special duty caught up. Back on general duty. ' : ''}${a.teams[a.team].names.join(', ')}. ${assignments[a.order][0]}. ${a.order === 'service' ? 'Servicing standby ' + 'AB'[1 - s.duty] + '.' : ''} The next crew takes over at ${stamp((a.shift + 1) * SHIFT)}.</p>
  <div class="actions launch-crew">${a.alert ? key('page', 'Answer recall', '', 'primary') : key('run', 'Delegate across shifts', 'continuous', 'primary') + key('run', 'Delegate until ' + tod((a.shift + 1) * SHIFT), 'watch') + (a.auto ? key('take', 'Take control') : '')}</div>
  <small>Orders take effect immediately and stay with the crew. You can take over at any time.</small>
  </div></div>`
@@ -215,7 +226,7 @@ export function ending(s) {
  <div class="actions">${key('journal', 'Duty book', '', 'primary')}${key('new', 'New campaign')}${key('menu', 'Watch menu')}</div></div></div>`
 }
 export const guide = `<h3>Running the center</h3>
- <p>From midnight October 16 to the end of October 28 the board never clears for relief. Night, Day and Evening work eight hours each. Choose <b>Delegate</b> until the next relief or across shifts. Try <b>Director’s desk</b> to concentrate on staffing and major decisions. Set each crew’s standing orders. A delegated crew works the desk and may get a report wrong.</p>
+ <p>From midnight October 16 to the end of October 28 the board never clears for relief. Night, Day and Evening work eight hours each. Choose <b>Delegate</b> until the next relief or across shifts. Try <b>Director’s desk</b> to concentrate on staffing and major decisions. Choose <b>Chief’s discretion</b> to let a shift split the work and tend to the room between jobs. Set each crew’s standing orders. A delegated crew works the desk and may get a report wrong.</p>
  <p>Press <b>D</b> to delegate or take control. Use <b>T</b> or the speed key for real time through 14,400×, or <b>Until needed</b> to reach a recall immediately. The clock stops when the room calls you. <b>Take over</b> with the evidence gathered so far. Keep working while paused, or resume. Hand back control with <b>Delegate</b>.</p>
  <h3>Directing the detail</h3><p>In a new campaign two jobs compete for the relief detail each day. Pick one, then try matching a shift order to either job. Working in parallel gives each job an hour of work per hour. Putting both crews together gets one job done faster but adds fatigue and slows replies. File up to two correct reports yourself to release a clerk for 30 minutes each. You can see the expected shortfall before time moves. <b>Watch first result</b> stops after the first job so you can change orders. If a call interrupts, reopen <b>Detail</b> to continue. Missed jobs affect wear, staff, trust or the switchboard.</p>
  <p>A flight on the scope can bring help. Select its circle, then <b>Bring in relief</b>. You start with two seats and earn another for every three referred reports you file correctly yourself. One trip costs a seat, a favor and two priority lines. Choose the job before you send the flight.</p>

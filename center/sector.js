@@ -980,6 +980,16 @@ function shiftKey(k, v) {
       selectedCrew = Number(v)
       show(modal)
       break
+    case 'allTeams':
+      if (s.tour.director && s.tape.length <= 65533 && v === s.tour.orders[selectedCrew]) {
+        const scroll = panel.scrollTop
+        for (const [i, order] of s.tour.orders.entries()) if (order !== v) instruct(s, 'assign', i, v)
+        store()
+        paint()
+        show(modal)
+        panel.scrollTop = scroll
+      }
+      break
     case 'recall':
     case 'assign': {
       const scroll = panel.scrollTop
