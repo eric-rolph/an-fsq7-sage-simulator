@@ -167,6 +167,13 @@ export class Sound {
         this.tone(t + i * spacing, hz(note), 0.088 / (1 + i * 0.25), length, 0.017, this.tape)
       })
     switch (name) {
+      case 'shutter':
+        this.noise(t, 3100, 0.34, 0.046)
+        ping(430, 0.13, 0.085, 0, 91, 'triangle')
+        this.noise(t + 0.083, 950, 0.27, 0.14)
+        this.noise(t + 0.19, 4000, 0.07, 0.36)
+        ping(96, 0.067, 0.34, 0.16, 66, 'triangle')
+        break
       case 'click':
         this.noise(t, 2800, 0.17, 0.033)
         ping(370, 0.095, 0.068, 0, 140, 'triangle')

@@ -990,7 +990,7 @@ function operate(action, value) {
       location.href = '../'
       return
     case 'mode':
-      location.href = daily ? './live.html' : './live.html?daily'
+      location.href = daily ? './dispatch.html' : './dispatch.html?daily'
       return
     case 'menu':
       return menu()

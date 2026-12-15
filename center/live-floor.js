@@ -39,6 +39,12 @@ function queue(s, active) {
     const due = call.limit - s.time
     const eta = times.get(job.id)
     const inPrint = edition?.ids.includes(job.id)
+    const channel = job.direct ? 'Direct line' : 'Q-7'
+    const note = p.setup
+      ? channel +
+        ' · ' +
+        (call.reel < s.reel ? 'Archiving' : 'Photo in ' + ((call.reel + 1) * 80 - s.time) + 's')
+      : job.weight + ' ' + (job.weight === 1 ? 'sheet' : 'sheets')
     const slack = inPrint && eta ? edition.due - s.time - eta : null
     const priority = p.rush === job.id
     const expedited = !priority && jobs.length > 1 ? forecast(p, seconds, job.id).get(job.id) : null
@@ -51,9 +57,9 @@ function queue(s, active) {
     return `<li class="${priority ? 'lf-first' : ''}">
       <div>
         <strong><small>${pad(job.id)}</small> ${call.title}</strong>
-        <div class="lf-location">${rooms[job.floor]} · ${job.weight} ${job.weight === 1 ? 'sheet' : 'sheets'}</div>
+        <div class="lf-location">${rooms[job.floor]} · ${note}</div>
         <div class="lf-eta ${!eta || eta > due ? 'lf-late' : ''}">
-          ${eta ? 'Sign in ' + eta + 's' : 'Past watch end'} · ${due < 0 ? -due + 's overdue' : 'Due in ' + due + 's'}
+          ${eta ? (p.setup ? 'Post in ' : 'Sign in ') + eta + 's' : 'Past watch end'} · ${due < 0 ? -due + 's overdue' : 'Due in ' + due + 's'}
         </div>
         ${
           inPrint
@@ -69,9 +75,13 @@ function queue(s, active) {
       </button>
     </li>`
   })
-  const waiting = s.calls.find((c) => c.filed === null && c.at <= s.time)
+  const waiting = s.calls.find((c) => c.filed === null && c.at <= s.time && (!p.setup || c.reel === s.reel))
   const last = s.calls.filter((c) => c.signed != null).sort((a, b) => b.signed - a.signed)[0]
-  const empty = `<div class="lf-empty"><strong>No papers waiting</strong>
+  const empty = p.setup
+    ? `<div class="lf-empty"><strong>No changes in transit</strong>
+    ${waiting ? 'Use the light pen on the glass to send the next change.' : 'The wall is up to date.'}
+    <div><strong>${p.setup.task}</strong>${p.setup.left ? 'Keep ' + p.setup.needed + ' at ' + rooms[p.setup.floor] + ' for ' + p.setup.left + ' more seconds.' : 'Projection ready. You can move your spare operators.'}</div></div>`
+    : `<div class="lf-empty"><strong>No papers waiting</strong>
     ${waiting ? 'File “' + waiting.title + '” on the glass to start work.' : 'New reports enter here when you file them on the glass.'}
     ${
       last
@@ -81,12 +91,12 @@ function queue(s, active) {
     }
     </div>`
   return `<div class="lf-paper-top">
-      <h3>Work queue</h3><span>${pad(signed)} signed</span>
+      <h3>Work queue</h3><span>${pad(signed)} ${p.setup ? 'posted' : 'signed'}</span>
     </div>
     <div class="lf-path">Telephone → Computer → Display → Command</div>
     ${jobs.length ? '<ol>' + lines.join('') + '</ol>' : empty}
     <div class="lf-note">
-      ${jobs.length ? 'Times assume this workload. Rush one file to the front at every desk.' : 'Command must sign each file by its deadline. Each operator does one unit of work per second.'}
+      ${p.setup ? 'A direct call skips the computer. Rush a change to move it ahead of others in every room.' : jobs.length ? 'Times assume this workload. Rush one file to the front at every desk.' : 'Command must sign each file by its deadline. Each operator does one unit of work per second.'}
     </div>`
 }
 

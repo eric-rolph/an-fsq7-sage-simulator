@@ -1,0 +1,19 @@
+SAGE Radar Watch
+
+The 25 original intercom lines feature three fictional members of the
+Boston film exercise crew. Their voices blend stock synthetic voices.
+The recording contains no archival or personal voice samples.
+
+Evelyn   af_heart and af_sky
+Mae      af_kore and af_bella
+Ray      am_michael and am_onyx
+
+Speech was rendered locally with Kokoro-82M v1.0 (Apache 2.0) and
+kokoro-onnx 0.6.1. Switch clicks, squelch, line hum, speaker response
+and room reflections were synthesized for this recording. The game
+ships a mono MP3. Captions and cue times are in watch-voice.js.
+
+Model and training credits
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+https://github.com/thewh1teagle/kokoro-onnx

@@ -75,7 +75,7 @@
         <h2>Direction Center</h2>
         <nav aria-label="Games and instructions">
           <button class="primary" id="liveWatch">
-            <i data-icon="play"></i><span>Live watch</span><i data-icon="arrow"></i>
+            <i data-icon="play"></i><span>Radar watch</span><i data-icon="arrow"></i>
           </button>
           <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
           <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
@@ -92,10 +92,10 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
-          const live = JSON.parse(localStorage.getItem('sage.live.v1.career'))
+          const live = JSON.parse(localStorage.getItem('sage.radar.v1.career'))
           $('liveWatch').querySelector('span').textContent = live?.tape?.length
-            ? 'Resume watch'
-            : 'Live watch'
+            ? 'Resume radar'
+            : 'Radar watch'
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
           $('play').querySelector('span').textContent = stored?.history?.length
             ? 'Resume North Star'
