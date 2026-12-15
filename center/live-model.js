@@ -56,11 +56,13 @@ export function startLive(seed, level = 0, grants = [], previous = [], mode = 'c
   const key = (seed ^ Math.imul(level + 1, 0x745ca593)) >>> 0
   const prior = previous.at(-1)
   const calls = dispatches(key, level, prior)
-  const editions = calls.flatMap((c, i) =>
-    c.at === calls[i - 1]?.at
-      ? [{ at: c.at, due: c.at + [34, 37, 36][level], ids: [i, i + 1], printed: null }]
-      : [],
-  )
+  const editions = calls.flatMap((c, i) => {
+    const other = calls[i - 1]
+    if (c.at !== other?.at) return []
+    // The final pair carries four sheets even with a signed phone reply.
+    const extra = c.size + other.size >= 4 ? 4 : 0
+    return [{ at: c.at, due: c.at + [34, 37, 36][level] + extra, ids: [i, i + 1], printed: null }]
+  })
   return {
     version: 1,
     seed,
