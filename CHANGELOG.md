@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Direction Center, a three-watch training simulation with a four-floor animated building,
+  staff assignments, a duplex computer workload model, department calls and lasting improvements.
+  Play the light pen and switchboard by hand or delegate both tasks to the crew.
+- A shared home screen with separate progress for Direction Center and Night Shift.
+  See the [field guide](docs/DIRECTION_CENTER.md) for controls, historical references and tests.
 - Night Shift, a static browser game featuring six rescue shifts, a daily challenge,
   and Overtime waves. Route flights by drawing, tapping or keyboard. Replay up to
   eight seconds with the console's rewind control.

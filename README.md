@@ -1,16 +1,20 @@
-# SAGE • Night Shift
+# SAGE • Direction Center
 
-**[Play Night Shift in your browser](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Controls and development](docs/NIGHT_SHIFT.md)
+**[Play in your browser](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Start a watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Field guide and development](docs/DIRECTION_CENTER.md)
 
-[![Night Shift artwork with an operator looking at the Boston sector on a stormy night](game/art/night.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+[![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Center, 1963. Ocean 17 has lost its compass. The crew can hear you, and you have one screen to get them home.
+Boston, 1963. Your first class needs a working display. The console disagrees with its test card and the next class is already on the phone. You have seven operators, four floors and fifteen minutes.
 
-Draw routes around moving storms, keep crossing flights apart and decide when to divert. The clock waits for your first route. Two eight-second rewinds give you a chance to change what happens next.
+Run the center for three watches. Assign the crew, schedule both halves of the AN/FSQ-7, take a seat at the light pen or switchboard, and negotiate for help. Forecast the next turn before committing. Your choice of equipment or staff carries into the next watch.
 
-Play six story shifts, a daily challenge or **Overtime** under **Shift select**. The game runs on desktop and touch screens. Scores and stars stay in your browser.
+Direction Center is a fictional training simulation inspired by the people and computing rooms of SAGE. The [historical notes](docs/DIRECTION_CENTER.md#history-and-fiction) explain what the game compresses for play. Progress stays in your browser.
 
-Night Shift is a fictional civil rescue game inspired by the SAGE console. The original Python simulator remains available separately.
+## Night Shift
+
+[Play the separate civil rescue game](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html) · [Controls and development](docs/NIGHT_SHIFT.md)
+
+Draw routes around moving storms, keep flights apart and decide when to divert. Play six story shifts, a daily challenge or **Overtime**.
 
 ## Original AN/FSQ-7 SAGE Computer Simulator
 

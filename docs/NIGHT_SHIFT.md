@@ -1,6 +1,6 @@
 # Night Shift
 
-[Play on GitHub Pages](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+[Play on GitHub Pages](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html)
 
 Night Shift imagines a civilian rescue watch in a 1963 SAGE computer room. Flight times, geography, fuel and separation are fictional game rules. The original Reflex simulator still has its own app, documentation and tests.
 
@@ -36,7 +36,7 @@ From the repository root, serve the static directory. There is no app server to 
 uv run python -m http.server 8762 --directory game --bind 127.0.0.1
 ```
 
-Open [the game locally](http://127.0.0.1:8762/). In a second terminal run the JavaScript suite using Node.js 22 or newer, then exercise real controls in Chrome.
+Open [the game locally](http://127.0.0.1:8762/night-shift.html). In a second terminal run the JavaScript suite using Node.js 22 or newer, then exercise real controls in Chrome.
 
 ```sh
 node --test tests/night-shift/engine.test.mjs
@@ -53,7 +53,7 @@ GitHub Pages publishes the root of `gh-pages`, a split of the committed `game/` 
 
 ```sh
 git subtree push --prefix game origin gh-pages
-uv run python tests/night-shift/browser_smoke.py https://eric-rolph.github.io/an-fsq7-sage-simulator/
+uv run python tests/night-shift/browser_smoke.py https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html
 ```
 
 Wait for the Pages deployment to finish before running the live smoke test. If a different static host is used, give it the contents of `game/` as its document root.

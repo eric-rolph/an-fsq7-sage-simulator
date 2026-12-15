@@ -1,13 +1,15 @@
 # Agent Development Guide
 
-## Night Shift browser game
+## Direction Center and Night Shift browser games
 
-The stand-alone game lives in `game/` on main. Its only runtime is a browser. See
-`docs/NIGHT_SHIFT.md` for local serving, Node.js tests, uv Playwright checks and the
+The stand-alone games live in `game/` on main. Their only runtime is a browser.
+The shared menu links to `center/` and `night-shift.html`. See
+`docs/DIRECTION_CENTER.md` and `docs/NIGHT_SHIFT.md` for serving, Node.js tests, uv Playwright checks and the
 GitHub Pages release process. Only the contents of `game/` are published.
 Keep URLs relative to the project subpath. Game-specific checks are in
 `tests/night-shift/`. The Reflex and historical fidelity constraints below
-apply to the original simulator. The fictional game uses continuously moving
+apply to the original simulator. Direction Center uses the same model for the
+forecast and committed turn. Its training exercises are fictional. Night Shift uses continuously moving
 symbols for direct drawing, with an amber pulse, shape cues and a responsive
 flight strip area that stacks below the scope in portrait orientation.
 

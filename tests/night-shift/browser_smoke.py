@@ -100,7 +100,7 @@ def phone(page: Page) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("url", nargs="?", default="http://127.0.0.1:8762/")
+    parser.add_argument("url", nargs="?", default="http://127.0.0.1:8762/night-shift.html")
     parser.add_argument("--channel", default="chrome", help="Use chromium for Playwright's own browser.")
     args = parser.parse_args()
     errors = []
