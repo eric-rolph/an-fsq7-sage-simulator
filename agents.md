@@ -3,6 +3,7 @@
 ## Direction Center and Night Shift browser games
 
 The stand-alone games live in `game/` on main. Their only runtime is a browser.
+The continuous tour at `center/live.html` uses `sage.continuous.v1`. Check the 39 shifts with `uv run python tests/night-shift/continuous_smoke.py`. Keep the [evening campaign](docs/EVENINGS.md) at `?evenings` and its `sage.crisis.v1` journal independent.
 The primary game is [Thirteen Days](docs/THIRTEEN_DAYS.md) at `center/live.html`. [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) uses `?short` or `?daily` on that page. [Radar Watch](docs/RADAR_WATCH.md) lives at `center/film.html` and [Dispatch Desk](docs/LIVE_WATCH.md) lives at `center/dispatch.html`. Each uses a separate save. Preserve deterministic decisions and seed order when changing saved games. The menu also leads to `center/?desk=radar`, `center/` and `night-shift.html`. The radar, computer and management desks share one replayable watch. When changing the computer desk, run `uv run python tests/night-shift/check_cpu.py` to compare all four traces with the repo CPU. See
 `docs/DIRECTION_CENTER.md` and `docs/NIGHT_SHIFT.md` for serving, Node.js tests, uv Playwright checks and the
 GitHub Pages release process. Only the contents of `game/` are published.

@@ -13,7 +13,7 @@ def play(page, root, steps, width, pictures, limit):
     page.clock.install(time=start)
     page.clock.pause_at(start + timedelta(minutes=1))
     page.goto(root)
-    page.locator("#liveWatch").click()
+    page.goto(root + "center/live.html?evenings")
     page.evaluate("document.fonts.ready")
     popup = page.locator("#boardPanel")
     canvas = page.locator("#glass")

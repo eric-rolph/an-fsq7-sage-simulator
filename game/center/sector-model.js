@@ -3,6 +3,8 @@
 import { stories, alternates } from './sector-stories.js'
 import { runBatch } from './core.js'
 import * as crisis from './crisis-world.js'
+import { runPlant, effort as shiftEffort } from './continuous-plant.js'
+const effort = (s, d, rush) => (s.tour ? shiftEffort : crisis.effort)(s, d, rush)
 
 export const orders = {
   known: 'Confirm ID',
@@ -152,13 +154,13 @@ export function begin(seed = 0, watch = 0, prior = []) {
     tape: [],
   }
 }
-function say(s, voice, msg) {
+export function say(s, voice, msg) {
   const item = { time: s.time, voice, msg, index: ++s.serial }
   s.activity.push(item)
   s.events.push(item)
 }
 
-function spawn(s) {
+export function spawn(s) {
   for (const item of s.deck.filter((t) => t.at === s.time)) {
     if (s.world) crisis.materialize(s, item)
     s.tracks.push({
@@ -237,7 +239,7 @@ function speed(s, d, rush) {
   return Math.max(1, rate)
 }
 
-function tickPlant(s, forecast = false) {
+export function tickPlant(s, forecast = false) {
   if (s.moving && !--s.moving && !forecast) say(s, '', desks[s.spare] + ' has the extra operator.')
   if (s.penalty && s.time >= s.until) {
     if (!s.world && s.watch === 0) s.lines++
@@ -254,7 +256,16 @@ function tickPlant(s, forecast = false) {
   const b = s.duty,
     a = 1 - b
   const temp = s.heat[b]
-  s.heat[a] = Math.max(0, s.heat[a] - 2)
+  if (s.tour)
+    runPlant(
+      s,
+      b,
+      s.queue.some((q) => q.desk === 'idDesk' && !q.rush),
+      active(s, 'plant'),
+      forecast,
+      say,
+    )
+  else s.heat[a] = Math.max(0, s.heat[a] - 2)
   if (s.switching) {
     if (!--s.switching) {
       s.duty = a
@@ -262,15 +273,21 @@ function tickPlant(s, forecast = false) {
     }
   } else {
     const busy = s.queue.some((q) => q.desk === 'idDesk' && !q.rush)
-    const extra = s.world ? crisis.runRoom(s, b, busy, active(s, 'plant'), forecast, say) : 0
+    const extra = s.world && !s.tour ? crisis.runRoom(s, b, busy, active(s, 'plant'), forecast, say) : 0
     const step = (busy ? 3 : s.time % 2) - (active(s, 'plant') ? 2 : 0) + extra
-    s.heat[b] = Math.min(100, Math.max(0, temp + step))
+    if (!s.tour) s.heat[b] = Math.min(100, Math.max(0, temp + step))
     if (s.heat[b] >= 100) {
       s.switching = 12
       s.stalls++
       if (s.world) s.world.wear[b] = crisis.clamp(s.world.wear[b] + 6)
       if (!forecast)
-        say(s, 'warm', 'Forced changeover. Identification delayed 12s. Priority lines still work.')
+        say(
+          s,
+          'warm',
+          s.tour
+            ? 'Forced changeover. Identification delayed 1m 36s. Priority lines still work.'
+            : 'Forced changeover. Identification delayed 12s. Priority lines still work.',
+        )
     } else if (temp < 80 && s.heat[b] >= 80 && !forecast)
       say(s, 'warm', 'Identification is slowing. Switch computers or send your spare to Computer.')
   }
@@ -295,19 +312,22 @@ export function eta(s, t, d) {
   if (!t || t.closed || !validDesk(d) || answered(t, d)) return 0
   const copy = { ...s, queue: s.queue.map((q) => ({ ...q })), heat: [...s.heat] }
   if (s.world) {
-    copy.world = structuredClone(s.world)
+    if (s.tour) {
+      const { team, teams, plant, order } = s.tour
+      Object.assign(copy, structuredClone({ world: s.world, tour: { team, teams, plant, order } }))
+    } else copy.world = structuredClone(s.world)
     copy.hours = [...s.hours]
   }
   let target = copy.queue.find((q) => q.id === t.id && q.desk === d)
   if (!target) {
     target = job(copy, t, d)
     copy.queue.push(target)
-    if (copy.world) crisis.effort(copy, d, false)
+    if (copy.world) effort(copy, d, false)
   }
   while (copy.queue.includes(target) && copy.time - s.time < 180) {
     copy.time++
     tickPlant(copy, true)
-    if (copy.world && copy.time === copy.plan.decision) crisis.bulletin(copy, () => {})
+    if (copy.world && !copy.tour && copy.time === copy.plan.decision) crisis.bulletin(copy, () => {})
     for (const late of open(s).filter((x) => x.due === copy.time && x !== t)) {
       copy.queue = copy.queue.filter((q) => q.id !== late.id)
       dispute(copy)
@@ -329,7 +349,7 @@ const effects = {
   help: 'Rescue tied up a line checking your report.',
 }
 
-function closeTrack(s, t, order) {
+export function closeTrack(s, t, order) {
   const right = order === t.answer && supported(t)
   t.filed = order
   t.closed = true
@@ -388,6 +408,7 @@ export function result(s) {
 }
 
 function finish(s) {
+  if (s.tour) return
   if (s.world && (!s.brief || s.brief === 'waiting')) return
   if (s.reports.length === s.deck.length && !s.done) {
     s.done = true
@@ -430,7 +451,7 @@ export function decision(s) {
   return s.choice === null && s.time >= at && s.time < at + 24
 }
 
-function act(s, kind, id, d) {
+export function act(s, kind, id, d) {
   const t = get(s, id)
   if (s.done) return false
   switch (kind) {
@@ -442,12 +463,12 @@ function act(s, kind, id, d) {
       if (!t || t.closed || !validDesk(d) || booked(s, t, d) || answered(t, d)) return false
       t.calls = (t.calls || 0) + 1
       s.queue.push(job(s, t, d))
-      if (s.world) crisis.effort(s, d, false)
+      if (s.world) effort(s, d, false)
       update(s, t)
       say(
         s,
         d === 'idDesk' ? 'id' : 'liaison',
-        t.id + ' · ' + desks[d] + ' answering in ' + eta(s, t, d) + 's.',
+        t.id + ' · ' + desks[d] + ' answering in ' + (s.tour ? 8 : 1) * eta(s, t, d) + 's.',
       )
       break
     case 'relay': {
@@ -468,7 +489,7 @@ function act(s, kind, id, d) {
       s.queue.splice(s.queue.indexOf(q), 1)
       s.queue.unshift(q)
       q.rush = true
-      if (s.world) crisis.effort(s, d, true)
+      if (s.world) effort(s, d, true)
       say(s, '', t.id + ' · Priority line, ' + eta(s, t, d) + 's to answer.')
       break
     }
@@ -481,12 +502,16 @@ function act(s, kind, id, d) {
       if (s.spare === id || s.penalty === 'spare' || s.moving || !Object.hasOwn(desks, id)) return false
       s.spare = id
       s.moving = 3
-      say(s, 'move', 'Relief walking to ' + desks[id] + ' · 3s.')
+      say(s, 'move', 'Relief walking to ' + desks[id] + (s.tour ? ' · 24s.' : ' · 3s.'))
       break
     case 'swap':
       if (s.switching) return false
       s.switching = s.world ? crisis.changeTime(s) : 4
-      say(s, 'switch', 'Computer changeover · Identification held for ' + s.switching + 's.')
+      say(
+        s,
+        'switch',
+        'Computer changeover · Identification held for ' + s.switching * (s.tour ? 8 : 1) + 's.',
+      )
       break
     case 'assist':
       return !!s.world && crisis.support(s, id, say)

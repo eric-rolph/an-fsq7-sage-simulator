@@ -1,0 +1,603 @@
+// One sector clock. Every speed, the skip key and journal replay use step().
+// The delegated desk submits the same requests and reports as the player.
+import {
+  begin,
+  say,
+  spawn,
+  act,
+  tickPlant,
+  closeTrack,
+  decision,
+  open,
+  booked,
+  answered,
+  supported,
+} from './sector-model.js'
+import { worldStart, prepareDay, callFromDivision, clamp, context } from './crisis-world.js'
+import { standing } from './crisis-sky.js'
+import { initPlant, rotate } from './continuous-plant.js'
+import { wires } from './continuous-wire.js'
+
+export const HOUR = 450,
+  SHIFT = 8 * HOUR,
+  DAY = 3 * SHIFT,
+  END = 13 * DAY
+export const assignments = {
+  balanced: ['General duty', 'Keep the desks running and do light service on standby.'],
+  rest: ['Stagger breaks', 'Recover fatigue throughout the room. Less time for the shop.'],
+  service: ['Service standby', 'Repair the idle machine faster. The computer operator works late.'],
+  phones: ['Staff the phones', 'Recover a priority line each hour. Liaison takes the strain.'],
+  records: ['Review files', 'Every 90 minutes lower worry and clear one dispute. Identification works late.'],
+}
+export const recalls = { normal: 'Trouble & news', urgent: 'Emergencies only', all: 'Every flight' }
+const pick = (s, salt, limit) => {
+  let a = (s.seed ^ Math.imul(s.time + 127, 2654435761) ^ Math.imul(salt + 37, 2246822519)) >>> 0
+  a = Math.imul(a ^ (a >>> 16), 0x7feb352d)
+  return ((a ^ (a >>> 15)) >>> 0) % limit
+}
+const service = (s, i, initial = false) => {
+  const w = s.world,
+    lap = s.tour.cycles[i]++
+  const span = 265 + pick(s, 40 + i, 150)
+  const t = standing(s.seed, s.watch + lap * 3, w.pressure, w.weather, w.trust)[i]
+  // Use a service number per departure. The slot address stays constant.
+  if (lap) {
+    const number = 10 + ((i * 13 + lap * 7 + s.seed) % 89)
+    t.code = t.code.slice(0, 2) + number
+    t.name = t.name.replace(/\d+$/, number)
+  }
+  const at = s.time - (initial ? i * 53 : 0)
+  return { ...t, at, until: at + span }
+}
+function rotateAir(s) {
+  for (let i = 0; i < 5; i++) {
+    const t = s.routine[i]
+    if (t.until > s.time) continue
+    if (
+      (s.brief === 'waiting' && s.flash.id === t.id) ||
+      s.tracks.some((x) => !x.closed && x.relay?.[0] === t.id)
+    )
+      continue
+    // Only one instance of a service code can appear on a desk.
+    let fresh = service(s, i)
+    while (s.routine.some((other) => other.code === fresh.code)) fresh = service(s, i)
+    s.routine[i] = fresh
+    s.tour.current.transits++
+  }
+  if (s.tracks.some((t) => t.closed && s.time - t.stamp >= 42)) {
+    s.tracks = s.tracks.filter((t) => !t.closed || s.time - t.stamp < 42)
+    s.reports = s.reports.filter((r) => s.tracks.some((t) => t.id === r.id))
+  }
+}
+
+function plan(s) {
+  prepareDay(s)
+  const n = s.plan
+  n.start = 0
+  n.decision += s.watch * DAY + 20 * HOUR
+  n.briefAt += s.watch * DAY + 20 * HOUR
+  s.choice = s.brief = null
+  s.flash = null
+  s.plan.choices = s.plan.choices.map(([label, desc]) => [
+    label,
+    desc.replace(/(\d+)s\b/g, (_, v) => Number(v) * 8 + 's'),
+  ])
+}
+function startShift(s, index) {
+  const a = s.tour,
+    w = s.world
+  rotate(s, index % 3)
+  a.shift = index
+  a.order = a.orders[a.team]
+  a.current = {
+    index,
+    at: s.time,
+    order: a.order,
+    transits: 0,
+    calls: 0,
+    good: 0,
+    misses: [],
+    personal: 0,
+    saved: 0,
+    resolved: 0,
+    pages: 0,
+    stalls: s.stalls,
+    events: [],
+  }
+  s.assist = null
+  s.priorityUses = 0
+  s.lines = clamp(Math.max(s.lines, 2 + Number(w.trust >= 80) - Number(w.trust < 35)), 5)
+  if (index) {
+    say(
+      s,
+      '',
+      a.teams[a.team].name +
+        ' shift on duty. ' +
+        open(s).length +
+        (open(s).length === 1 ? ' call' : ' calls') +
+        ' handed over.',
+    )
+    if (a.auto && a.until === index)
+      page(
+        s,
+        'relief',
+        'End of delegation',
+        'Your instructions ran to this handover. The new crew has inherited the board.',
+        true,
+      )
+  }
+}
+function endShift(s) {
+  const a = s.tour,
+    r = a.current,
+    w = s.world
+  r.stalls = s.stalls - r.stalls
+  r.trust = w.trust
+  r.wear = [...w.wear]
+  r.fatigue = [...w.fatigue]
+  r.files = w.backlog.length
+  r.inFlight = open(s).length
+  r.rushed = s.priorityUses
+  r.assist = s.assist
+  a.history.push(r)
+  if (a.team === 2) {
+    s.prior.push({ day: s.watch, choice: s.choice, brief: s.brief, trust: w.trust })
+    if (s.time !== END) {
+      w.day = ++s.watch
+      plan(s)
+    }
+  }
+}
+function page(s, kind, title, message, critical = false, id = null) {
+  const a = s.tour
+  if (kind === 'flight' && a.recall !== 'all' && a.current.flightPages >= 2) return false
+  if (a.alert || !a.auto || (a.recall === 'urgent' && !critical)) return false
+  a.alert = { kind, title, message, at: s.time, id, critical }
+  if (kind === 'flight') a.current.flightPages = (a.current.flightPages || 0) + 1
+  a.current.pages++
+  if (kind !== 'wire') a.current.events.push({ at: s.time, text: title })
+  say(s, '', title + ' · Director requested.')
+  return true
+}
+function readWire(s) {
+  const a = s.tour,
+    w = s.world
+  const item = wires[a.wire + 1]
+  if (!item || item.at !== s.time) return
+  a.wire++
+  w.wirePressure = item.pressure
+  w.worry = clamp(w.worry + item.worry)
+  w.pressure = context(w)
+  a.current.events.push({ at: s.time, text: item.title })
+  say(s, 'wire', item.source + ' · ' + item.title)
+  if (item.major) {
+    page(s, 'wire', item.title, item.text)
+    a.next = Math.min(a.next, s.time + 9)
+    if (item.pressure >= 4) {
+      for (const q of s.queue) if (q.desk === 'liaison' && !q.rush) q.left += s.plan.phoneDelay
+      w.fatigue[1] = clamp(w.fatigue[1] + s.plan.phoneDelay)
+      a.extras.push({ at: s.time + 16, history: null })
+    }
+  }
+}
+function arrivals(s) {
+  const a = s.tour,
+    w = s.world
+  if (s.time >= END - 65) return
+  const extra = a.extras.findIndex((x) => x.at <= s.time)
+  if (a.next > s.time && extra < 0) return
+  // Reserve a stable slot for the lifetime of each mark.
+  let slot = 0
+  while (s.tracks.some((t) => t.slot === slot)) slot++
+  if (slot >= 9 || open(s).length >= 4) return
+  const regular = extra < 0
+  const surprise = regular ? null : a.extras.splice(extra, 1)[0]
+  const historyIndex = w.backlog.findIndex((h) => h.ready <= s.time)
+  const history = regular
+    ? historyIndex === -1
+      ? null
+      : w.backlog.splice(historyIndex, 1)[0]
+    : surprise.history
+  const span =
+    s.time < 60
+      ? 46
+      : Math.max(26, 48 - 3 * w.pressure - (w.weather === 'fog' ? 4 : 0) - Number(!regular) * 3)
+  const item = {
+    at: s.time,
+    due: s.time + span,
+    slot,
+    history,
+    origin: !history ? 'new' : regular ? 'amend' : 'return',
+  }
+  s.deck = [item]
+  spawn(s)
+  s.deck = []
+  const track = s.tracks.at(-1)
+  track.serial = w.serial
+  const names = a.teams[a.team].names
+  for (const field of ['lead', 'liaison', 'idDesk', 'after'])
+    track[field] = track[field].replace(/Evelyn|Mae|Ray/g, (m) => names[['Evelyn', 'Mae', 'Ray'].indexOf(m)])
+  // The computer room cannot sign a disputed story for the director.
+  const crowded = open(s).length > 1
+  track.refer =
+    w.serial === 3 ||
+    (track.proof === 'both' && (crowded || pick(s, 9, 100) < (Math.max(...w.fatigue) > 77 ? 19 : 5)))
+  track.risk = pick(s, 11, 100)
+  if (regular) {
+    const gap = [550, 325, 370][a.team] - w.pressure * 37 - (w.weather === 'clear' ? 0 : 26)
+    a.next = s.time + Math.max(75, Math.floor((gap * (60 + pick(s, 3, 81))) / 100))
+    if (w.serial < 4) a.next = [0, 19, 42, 46][w.serial]
+    else if (pick(s, 5, 100) < 3 + w.pressure * 2 + Math.floor(w.worry / 18))
+      a.extras.push({ at: s.time + 6 + pick(s, 6, 10), history: null })
+  }
+  if (a.auto && (a.recall === 'all' || track.refer)) {
+    if (track.refer && !booked(s, track, 'idDesk')) act(s, 'ask', track.id, 'idDesk')
+    track.paged = page(
+      s,
+      'flight',
+      track.id + ' · ' + track.name,
+      track.refer
+        ? 'Identification has the first request. The crew needs your judgment. ' + track.lead
+        : track.lead,
+      track.refer && (crowded || w.serial === 3 || track.answer === 'help'),
+      track.id,
+    )
+  }
+}
+export function continuous(seed = 0) {
+  const s = begin(seed)
+  const w = (s.world = worldStart())
+  s.deck = []
+  s.heat = [...w.heat]
+  s.tour = {
+    shift: 0,
+    wire: -1,
+    cycles: [0, 0, 0, 0, 0],
+    auto: false,
+    until: 39,
+    recall: 'normal',
+    orders: ['balanced', 'balanced', 'balanced'],
+    history: [],
+    extras: [],
+    next: 0,
+    alert: null,
+    staffCheck: 0,
+    plantCheck: 0,
+    passed: 0,
+  }
+  initPlant(s)
+  startShift(s, 0)
+  readWire(s)
+  plan(s)
+  s.routine = Array.from({ length: 5 }, (_, i) => service(s, i, true))
+  arrivals(s)
+  return { seed, s }
+}
+
+// The shift chief can schedule the two desks, use a relay or spend a line.
+// The same clock still runs for the other calls while the crew deliberates.
+function delegated(s) {
+  const a = s.tour,
+    w = s.world
+  const tasks = open(s).sort((l, r) => l.due - r.due)
+  if (!s.switching && s.heat[s.duty] >= 75 && s.heat[1 - s.duty] < 60) act(s, 'swap')
+  if (!s.moving && s.penalty !== 'spare' && s.time % 6 === 0 && s.time >= (a.staffUntil ?? 0)) {
+    const spare =
+      s.heat[s.duty] > 58 ? 'plant' : s.queue.some((q) => q.desk === 'liaison') ? 'liaison' : 'idDesk'
+    if (s.spare !== spare) act(s, 'crew', spare)
+  }
+  for (const t of tasks) {
+    const age = s.time - t.at,
+      left = t.due - s.time
+    if (
+      !t.paged &&
+      left <= 12 &&
+      !supported(t) &&
+      page(
+        s,
+        'flight',
+        t.id + ' · Time running out',
+        'The desk is still waiting for evidence. A priority line or a relay could save this call.',
+        tasks.length > 1,
+        t.id,
+      )
+    ) {
+      t.paged = true
+      return
+    }
+    const fatigue = Math.max(...w.fatigue.slice(0, 2))
+    const delay = 2 + Math.floor(fatigue / 26) + Number(a.order === 'rest')
+    if (age < delay) continue
+    const both = t.proof === 'both'
+    for (const d of both ? ['idDesk', 'liaison'] : [t.proof]) {
+      if (answered(t, d)) continue
+      const q = booked(s, t, d)
+      if (q) {
+        if (!q.rush && s.lines && left <= 12) act(s, 'rush', t.id, d)
+        continue
+      }
+      if (d === 'liaison' && t.relay) act(s, 'relay', t.id, t.relay[0])
+      else act(s, 'ask', t.id, d)
+    }
+    if (!supported(t)) continue
+    if (s.time - Math.max(...Object.values(t.replies)) < delay + (t.refer ? 5 : 0)) continue
+    // Uncertain calls can go wrong, especially if a page was passed back.
+    const risk =
+      (t.refer ? 55 : 0) +
+      Math.max(0, Math.floor((fatigue - 55) / 3)) +
+      (tasks.length - 1) * 4 +
+      w.pressure -
+      Math.floor((w.skill[0] + w.skill[1]) / 12)
+    const uncertain = t.risk < risk
+    const order = uncertain ? (t.answer === 'unknown' ? 'known' : 'unknown') : t.answer
+    act(s, 'file', t.id, order)
+  }
+  if (decision(s) && s.time - s.plan.decision >= 4) {
+    const policy = s.plan.policy
+    const yes =
+      policy === 'records'
+        ? w.backlog.some((h) => h.kind === 'review')
+        : policy === 'shop'
+          ? Math.max(...w.wear) > 26
+          : policy === 'phones'
+            ? s.lines > 0
+            : policy === 'loan'
+              ? tasks.length < 2
+              : true
+    act(s, 'choose', yes ? 0 : 1)
+  }
+  if (s.brief === 'waiting' && s.time - s.plan.briefAt >= 7) act(s, 'show', s.flash.id)
+}
+function division(s) {
+  const n = s.plan
+  if (s.time === n.decision) {
+    say(s, 'chief', n.titleCall + ' · Director wanted.')
+    page(s, 'chief', n.titleCall, n.call)
+  }
+  if (s.time === n.decision + 24 && s.choice === null) {
+    s.world.worry = clamp(s.world.worry + 6)
+    say(s, '', 'The chief went ahead without you. Public worry rose.')
+  }
+  if (s.time === n.briefAt) {
+    const p = s.routine[pick(s, 18, 5)]
+    s.flash = {
+      ...p,
+      due: s.time + 32,
+      text: 'The next office wants a name for the briefing.',
+      result: 'The next office copied ' + p.code + '.',
+    }
+    callFromDivision(s)
+    s.brief = 'waiting'
+    say(s, 'bulletin', 'Command wants ' + p.name + ' · ' + p.code + '.')
+    if (s.flash.aid === 'crew' && Math.max(...s.world.fatigue) >= 85)
+      page(s, 'flash', 'Relief on a flight', s.flash.text)
+  }
+  if (s.brief === 'waiting' && s.time === s.flash.due) {
+    s.brief = 'missed'
+    s.world.trust = clamp(s.world.trust - 3)
+    say(s, 'wrong', 'The briefing broke up. Trust down three.')
+  }
+}
+function monitor(s) {
+  const a = s.tour,
+    w = s.world
+  if (!a.auto || a.alert) return
+  const r = a.current
+  if (r.misses.length >= 2 && !r.reviewed) {
+    const ids = r.misses
+      .slice(-2)
+      .map((m) => m.id)
+      .join(' and ')
+    r.reviewed = page(
+      s,
+      'review',
+      'Two reports disputed',
+      ids +
+        ' have both come back this shift. Trust is down to ' +
+        w.trust +
+        '. Check fatigue or assign Review files to clear the disputed entries.',
+      true,
+    )
+    if (r.reviewed) return
+  }
+  const worst = Math.max(...w.wear)
+  if (s.time >= a.plantCheck && ((worst >= 65 && a.order !== 'service') || Math.min(...s.heat) >= 80)) {
+    const b = w.wear.indexOf(worst)
+    if (
+      page(
+        s,
+        'plant',
+        'Shop needs time',
+        'Computer ' +
+          'AB'[b] +
+          ' has ' +
+          worst +
+          ' wear. Service works on standby. Check which bank is on duty and give the relief crew orders.',
+        worst >= 85 || Math.min(...s.heat) >= 80,
+      )
+    )
+      a.plantCheck = s.time + SHIFT * 2
+  }
+  const tired = Math.max(...w.fatigue)
+  if (s.time >= a.staffCheck && tired >= 75 && a.order !== 'rest') {
+    const name = a.teams[a.team].names[w.fatigue.indexOf(tired)]
+    if (
+      page(
+        s,
+        'crew',
+        name + ' needs relief',
+        'Fatigue has reached ' + tired + '. Cover a short break in Center, or stagger breaks for this shift.',
+        tired >= 90,
+      )
+    )
+      a.staffCheck = s.time + SHIFT
+  }
+}
+function step(s) {
+  const a = s.tour,
+    w = s.world
+  s.time++
+  tickPlant(s)
+  if (s.time % SHIFT === 0) {
+    endShift(s)
+    if (s.time === END) {
+      s.done = true
+      a.auto = false
+      say(s, 'farewell', 'Midnight. Your thirteen days are over.')
+      return
+    }
+    startShift(s, s.time / SHIFT)
+  }
+  if (s.time % (4 * HOUR) === 0 && pick(s, 13, 100) < 67) {
+    const weather = ['clear', 'clear', 'rain', 'wind', 'fog'][pick(s, 14, 5)]
+    if (weather !== w.weather)
+      say(s, '', 'Weather desk · ' + (weather === 'clear' ? 'Clearing skies.' : weather + ' moving in.'))
+    w.weather = weather
+  }
+  readWire(s)
+  w.pressure = context(w)
+  rotateAir(s)
+  arrivals(s)
+  for (const t of s.tracks) {
+    if (t.closed) continue
+    if (t.due <= s.time) closeTrack(s, t, null)
+    else if (t.due - s.time === 10) say(s, 'clock', t.id + ' · Only 80 seconds left.')
+  }
+  division(s)
+  monitor(s)
+  if (a.auto && !a.alert) delegated(s)
+  // Only the live console log is a rolling window. The duty book lasts
+  // through all 39 shifts and the save retains the complete input journal.
+  if (s.activity.length > 140) s.activity.splice(0, s.activity.length - 100)
+}
+
+// stop=true pauses compressed manual time at the next console event.
+// A delegated watch always stops on a page, even across a very large step.
+export function elapse(s, ticks, stop = false) {
+  s.events = []
+  for (let i = 0; i < ticks && !s.done && !s.tour.alert; i++) {
+    step(s)
+    if (!s.tour.auto && stop && s.events.length) break
+    if (s.events.length > 24) s.events.splice(0, s.events.length - 10)
+  }
+}
+function control(s, kind, id, d) {
+  const a = s.tour
+  if (s.done) return false
+  if (kind === 'take') {
+    if (!a.auto) return false
+    a.alert = null
+    a.rejoin = true
+    a.auto = false
+    say(s, '', 'You have the console. Calls in progress stay on the board.')
+    return true
+  }
+  if (kind === 'delegate') {
+    if (a.alert || !['watch', 'continuous'].includes(id)) return false
+    a.auto = true
+    a.rejoin = false
+    a.until = id === 'watch' ? a.shift + 1 : 39
+    say(s, '', a.teams[a.team].name + ' shift has the console. Orders · ' + assignments[a.order][0] + '.')
+    return true
+  }
+  if (kind === 'release') {
+    if (!a.alert) return false
+    if (a.alert.kind === 'relief') a.until = a.shift + 1
+    a.alert = null
+    a.passed++
+    say(s, '', 'The shift chief is handling it.')
+    return true
+  }
+  if (kind === 'assign') {
+    if (!Number.isInteger(id) || id < 0 || id > 2 || !Object.hasOwn(assignments, d)) return false
+    if (a.orders[id] !== d)
+      a.current.events.push({
+        at: s.time,
+        text: a.teams[id].name + ' shift ordered to ' + assignments[d][0].toLowerCase() + '.',
+      })
+    a.orders[id] = d
+    if (a.team === id) {
+      a.order = d
+      a.current.order = d
+    }
+    say(s, '', a.teams[id].name + ' orders · ' + assignments[d][0] + '.')
+    return true
+  }
+  if (kind === 'recall') {
+    if (!Object.hasOwn(recalls, id)) return false
+    a.recall = id
+    return true
+  }
+  if (a.alert) return false
+  if (!['ask', 'rush', 'relay', 'file', 'read', 'crew', 'show', 'swap', 'assist', 'choose'].includes(kind))
+    return false
+  if (a.auto && !['read', 'swap', 'assist', 'choose', 'show', 'crew'].includes(kind)) return false
+  const ok = act(s, kind, id, d)
+  if (ok && a.auto && kind === 'crew') {
+    a.staffUntil = Math.min(s.time + HOUR, (a.shift + 1) * SHIFT)
+    say(s, '', 'The chief will keep your relief assignment for an hour or until handover.')
+  }
+  return ok
+}
+export function instruct(s, ...command) {
+  const sizes = {
+    assign: 3,
+    delegate: 2,
+    recall: 2,
+    take: 1,
+    release: 1,
+    ask: 3,
+    rush: 3,
+    relay: 3,
+    file: 3,
+    read: 2,
+    crew: 2,
+    show: 2,
+    swap: 1,
+    assist: 2,
+    choose: 2,
+  }
+  if (
+    s.tape.length >= 65536 ||
+    sizes[command[0]] !== command.length ||
+    command.some((v) => typeof v !== 'string' && !Number.isInteger(v))
+  )
+    return false
+  s.events = []
+  if (!control(s, ...command)) return false
+  s.tape.push([s.time, ...command])
+  return true
+}
+export function snapshot({ s }) {
+  return JSON.stringify({ version: 'dc02-312-1', seed: s.seed, time: s.time, tape: s.tape })
+}
+export function recover(data) {
+  const { version, seed, time, tape } = JSON.parse(data)
+  if (
+    version !== 'dc02-312-1' ||
+    seed !== seed >>> 0 ||
+    !Number.isInteger(time) ||
+    time < 0 ||
+    time > END ||
+    !Array.isArray(tape) ||
+    tape.length > 65536
+  )
+    throw Error('Invalid tour')
+  const run = continuous(seed),
+    s = run.s
+  for (const [at, ...cmd] of tape) {
+    if (
+      !Number.isInteger(at) ||
+      at < s.time ||
+      at > time ||
+      cmd.length > 3 ||
+      cmd.some((v) => typeof v !== 'string' && !Number.isInteger(v))
+    )
+      throw Error('Invalid order')
+    elapse(s, at - s.time)
+    if (s.time !== at || !instruct(s, ...cmd)) throw Error('Unknown order')
+  }
+  elapse(s, time - s.time)
+  if (s.time !== time) throw Error('Missing recall')
+  return run
+}

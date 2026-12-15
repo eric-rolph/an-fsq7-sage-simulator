@@ -4,13 +4,13 @@
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, October 16, 1962. Two hospital flights are coming in. One pilot has asked for a doctor. Evelyn has the crew list, Mae is on the phone and another flight has a message for you. A new diamond lights up on the glass.
+Boston Air Defense Sector, October 16, 1962. Five minutes into the midnight shift, a hospital flight needs a doctor. Identification has already requested the crew list. Another pilot has a message. The night chief wants you at the console.
 
-In **Thirteen Days**, you take the evening watch in a SAGE direction center throughout the Cuban Missile Crisis. The people, computers and open files stay with you. When you hand over the room, decide what the other shifts should do with their spare hours. On October 22 the President speaks to the nation. How much help will your switchboard have?
+In **Thirteen Days**, run a SAGE direction center continuously for all 312 hours of the Cuban Missile Crisis. Set standing orders for three rotating crews. Every call, deadline, computer and open file carries across handovers. Give the chief the room until relief or delegate across shifts. Decide when the crew should call you back.
 
-Touch **A17** and ask **Identification** for the amendment. **Space** pauses while you work. **Next event** skips quiet stretches. **Center** shows who needs a break and which machine needs time in the shop. The **Duty book** keeps your decisions alongside the history of each day. The game saves in this browser.
+Start with **Delegate** and **Trouble & news**. Use the speed key to run from real time to 14,400×. **Until needed** advances straight to the next recall. Take over with the clock stopped and the crew’s evidence on the board. Check **Center** for fatigue and wear and the **Duty book** for the shift history. The game saves in this browser.
 
-The shorter [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) still has its three-night campaign, daily challenge and separate saves.
+The [evening campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) and [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) keep their separate saves.
 
 The previous [Radar Watch film game](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) and [its guide](docs/RADAR_WATCH.md) remain available with the original saves.
 

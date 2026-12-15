@@ -53,7 +53,7 @@ export function takeOver(s) {
 }
 export function crewValue(s, i) {
   const f = s.world.fatigue[i]
-  return `<span class="person ${f >= 70 ? 'tired' : ''}">${crewNames[i]} · ${f}</span>`
+  return `<span class="person ${f >= 70 ? 'tired' : ''}">${s.tour?.teams[s.tour.team].names[i] ?? crewNames[i]} · ${f}</span>`
 }
 function roster(s) {
   const w = s.world
