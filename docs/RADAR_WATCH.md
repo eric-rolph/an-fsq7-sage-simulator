@@ -1,6 +1,6 @@
 # SAGE • Radar Watch
 
-[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Today's exercise](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Dispatch Desk](LIVE_WATCH.md) · [Exercise North Star](DIRECTION_CENTER.md)
+[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) · [Today's exercise](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html?daily) · [Dispatch Desk](LIVE_WATCH.md) · [Exercise North Star](DIRECTION_CENTER.md)
 
 The wall upstairs and the console in front of you are showing different copies of the same civilian training film. The crew has 80 seconds until the camera records what you've put on the wall.
 

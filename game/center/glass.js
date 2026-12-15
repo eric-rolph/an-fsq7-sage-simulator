@@ -1,6 +1,14 @@
 import { drawCoast } from '../coast.js'
 import { lettering } from './stencil.js'
-import { copyCues, copySymbol, freshSince, graticule, openSpace, penLinks } from './glass-ink.js'
+import {
+  copyCues,
+  copySymbol,
+  freshSince,
+  graticule,
+  openSpace,
+  penLinks,
+  sectorSymbol,
+} from './glass-ink.js'
 
 // The glass is a view of the supplied exercise cards. All drawing and pen
 // coordinates use the same 1,000-unit diameter, independently of pixel ratio.
@@ -214,7 +222,12 @@ function layout(view, cell) {
     const factor = Math.min(6 * zoom, 80 / (Math.hypot(dx, dy) || 1))
     const guide = view.guide?.includes(id)
     const copy = Boolean(glyph || record.lines || violet || queued || fresh || alert || guide)
-    const rows = labels ? (record.lines?.slice(0, 3) ?? [id, kind[0].toUpperCase() + ' ' + code, value]) : []
+    // The watch chief may ask for a flight by its second row. Preserve
+    // those names on phones and collapse only completed player reports.
+    const compact = record.compact && id !== selected && cell > 4 && records.length > 8 && zoom === 1
+    const rows = labels
+      ? (record.lines?.slice(0, compact ? 1 : 3) ?? [id, kind[0].toUpperCase() + ' ' + code, value])
+      : []
     points.push({
       x: px,
       y: py,
@@ -226,6 +239,9 @@ function layout(view, cell) {
       side,
       trail,
       copy,
+      sector: record.sector,
+      dim: record.dim,
+      urgent: record.urgent,
       glyph,
       violet,
       queued,
@@ -263,8 +279,9 @@ function history(c, view, points, cell) {
       // The longer civil replay retains a faint curve of earlier samples.
       // Keep the original decay and nine linear dots for short exercises.
       const decay = p.trail ? 0.99891 : 0.998
+      const strength = p.sector ? (p.dim && !p.selected ? 0.58 : 1) : 0.83
       for (let age = 1; age <= (p.trail?.length ?? 9); age++) {
-        c.globalAlpha = 0.83 * Math.pow(decay, age * 60 * 2.6)
+        c.globalAlpha = strength * Math.pow(decay, age * 60 * 2.6)
         if (p.trail) {
           const [x, y] = p.trail[age - 1]
           circle(c, 500 + (x - center.x) * zoom, 500 + (y - center.y) * zoom, cell * 0.68)
@@ -279,6 +296,7 @@ function history(c, view, points, cell) {
 }
 
 function symbols(c, p, cell, flash = false, cool = c) {
+  if (p.sector) return sectorSymbol(c, p, cell, flash)
   if (p.copy) return copySymbol(c, cool, p, cell, flash)
   c.save()
   c.fillStyle = c.strokeStyle = flash ? FLASH : AMBER

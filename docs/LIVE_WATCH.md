@@ -2,7 +2,7 @@
 
 [Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html) · [Try today's reports](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html?daily) · [Play the turn-based campaign](DIRECTION_CENTER.md)
 
-This is the earlier paperwork campaign. [Radar Watch](RADAR_WATCH.md) is the main console game.
+This is the earlier paperwork campaign. [Air Defense Watch](AIR_DEFENSE_WATCH.md) is the main console game.
 
 Three offices in New England are trying to agree on a single picture of the evening's traffic. Your first call is easy. A few minutes later, the paper wants two notices at once and a clerk is still looking for the original. Do you give up a callback, file an open question or move a member of the crew?
 

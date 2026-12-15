@@ -11,6 +11,8 @@ def play(page, root, touch):
     page.clock.pause_at(start + timedelta(minutes=1))
     page.goto(root)
     page.locator("#liveWatch").click()
+    page.locator('[data-do="menu"]').click()
+    page.get_by_role("link", name="Film archive").click()
     page.evaluate("document.fonts.ready")
 
     def press(sel):

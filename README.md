@@ -1,14 +1,16 @@
 # SAGE • Direction Center
 
-**[Play Radar Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [How to play](docs/RADAR_WATCH.md)
+**[Play Air Defense Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Operator's guide](docs/AIR_DEFENSE_WATCH.md)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston, 1963. Your console shows a loose amber plus over the coast. The wall upstairs has an empty square with the same ID. Touch them both with the light pen. The dotted line between them tells you which copies the crew will join.
+Boston Air Defense Sector, October 1962. Three aircraft have appeared on your board. Someone penciled “Navy” next to the entry. Air Division wants a name. Who will put their voice behind it?
 
-**Radar Watch** puts the moving picture and the four floors of the direction center side by side. Send a change through the Q-7 or spend a scarce direct call. Move staff to prepare the next photograph. You can see what happens to the posting time when a person leaves Computer for Command.
+**Air Defense Watch** puts you at a SAGE console and in charge of the crew around it. Follow a flight on the glass, request records, listen to the people on the phone and decide what you can report. Your spare operator can help a busy desk or keep a hot computer running. Lend them to the next sector and you may get a favor back when the President goes on the air.
 
-Start with **Take the watch**. Touch the plus inside the corners, then **Send · Q-7**. Move a spare operator to Command for the first photograph. **Space** pauses time while you plan. Three watches cover 36 changes and nine photographs. Today's watch has a separate browser save.
+Touch the diamond marked **A17** and ask **Identification** about the amended flight plan. **Space** pauses the clock while you work. **Next event** skips quiet stretches. Three fictional watches cover 21 decisions. New campaigns and the daily watch draw on 27 cases. The [historical notes](docs/AIR_DEFENSE_WATCH.md#the-history-behind-the-room) explain the setting and what the game invents.
+
+The previous [Radar Watch film game](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) and [its guide](docs/RADAR_WATCH.md) remain available with the original saves.
 
 The previous [Dispatch Desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html) campaign keeps its own progress. Its [operator guide](docs/LIVE_WATCH.md) covers telephone disputes and the evening edition.
 

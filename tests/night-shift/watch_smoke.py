@@ -192,7 +192,7 @@ def career(page: Page) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "url", nargs="?", default="http://127.0.0.1:8763/center/live.html"
+        "url", nargs="?", default="http://127.0.0.1:8763/center/film.html"
     )
     parser.add_argument(
         "--channel", default="chrome", help="Use chromium for Playwright's own browser."

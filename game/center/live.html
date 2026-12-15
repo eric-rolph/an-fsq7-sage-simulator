@@ -4,38 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#08141f" />
-    <title>SAGE • The radar watch</title>
+    <title>SAGE • Air Defense Watch</title>
     <meta
       name="description"
-      content="Run a fictional 1963 direction center. Work a round CRT, control the crew and keep two air pictures in agreement before the next briefing."
+      content="Boston Air Defense Sector, October 1962. Work a SAGE console and direct the crew through three fictional Cold War watches."
     />
     <link rel="icon" href="../art/star.svg" />
     <link rel="stylesheet" href="../style.css" />
     <link rel="stylesheet" href="room.css" />
     <link rel="stylesheet" href="radar.css" />
-    <link rel="stylesheet" href="proof.css" />
-    <link rel="stylesheet" href="patch.css" />
-    <link rel="stylesheet" href="computer.css" />
     <link rel="stylesheet" href="live.css" />
-    <link rel="stylesheet" href="live-floor.css" />
-    <link rel="stylesheet" href="watch.css" />
-    <link rel="stylesheet" href="watch-crew.css" />
-    <script type="module" src="watch.js"></script>
+    <link rel="stylesheet" href="sector.css" />
+    <script type="module" src="sector.js"></script>
   </head>
-  <body class="live watch">
+  <body class="live sector">
     <main class="instrument" id="live">
       <header class="watch-head">
         <button type="button" data-do="menu" class="watch-name" aria-label="Watch menu">
-          <i data-icon="star"></i><span>SAGE<small id="watchName">Radar watch</small></span>
+          <i data-icon="star"></i> <span>SAGE<small id="watchName">Boston Air Defense Sector</small></span>
         </button>
-        <div class="time-bank"><label id="dateCode">Boston</label><time id="at">18:00:00</time></div>
+        <div class="time-bank"><label id="dateCode"></label><time id="at"></time></div>
         <div class="time-keys">
-          <button data-do="pause" id="hold" title="Pause or resume (Space)" aria-label="Pause watch"></button>
-          <button data-do="speed" id="speed" title="Change clock speed">1×</button>
+          <button data-do="pause" id="hold" aria-label="Pause watch" title="Pause or resume (Space)"></button>
+          <button data-do="speed" id="speed" title="Clock speed">1×</button>
         </div>
-        <div class="shot-clock"><label id="reel">Picture 1 / 3</label><b id="countdown">80s</b></div>
-        <div class="on-time"><label>Posted</label><b id="onTime"></b></div>
-        <button class="tool" id="logButton" data-do="log">
+        <div class="on-time"><label>Watch</label><b id="watchNo"></b></div>
+        <div class="on-time"><label>Accepted</label><b id="score"></b></div>
+        <button class="tool" id="logButton" data-do="log" aria-label="Watch log">
           <i data-icon="manual"></i><span>Watch log</span>
         </button>
         <div class="switches">
@@ -50,18 +45,23 @@
             <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
           </div>
           <div class="select-bank">
-            <label>Picture</label>
-            <button class="plunger" data-do="layer" data-value="both">Compare</button>
-            <button class="plunger" data-do="layer" data-value="local">Local</button>
-            <button class="plunger" data-do="layer" data-value="wall">Wall</button>
-            <label>Overlays</label>
+            <label>Tracks</label>
+            <button class="plunger" data-do="filter" data-value="all">All</button>
+            <button class="plunger" data-do="filter" data-value="open">Open</button>
+            <button class="plunger" data-do="filter" data-value="calls">Calls</button>
+            <label>Display</label>
             <button class="plunger" data-do="grid">Grid</button>
             <button class="plunger" data-do="map">Map</button>
             <button class="plunger" data-do="trails">History</button>
             <button class="plunger" data-do="labels">Data</button>
             <label>Expand</label>
             <button class="plunger" data-do="zoom">2 ×</button>
-            <button class="plunger" data-do="list">Index</button>
+            <button class="plunger" data-do="index">Index</button>
+            <button class="plunger" data-do="home">Reset</button>
+            <div class="dial">
+              <label for="intensity">Intensity</label
+              ><input id="intensity" type="range" min="50" max="140" value="112" step="2" />
+            </div>
           </div>
           <div class="visor">
             <div class="barrel">
@@ -69,68 +69,54 @@
                 <canvas
                   id="glass"
                   role="img"
-                  aria-label="Compare the local film with the wall. Touch a symbol or its tag. The Index gives keyboard access."
+                  aria-label="Situation display. Touch a diamond to work an unidentified track or a circle to inspect a flight. The Index provides keyboard access."
                 ></canvas>
               </div>
             </div>
             <div class="sd-tag">SD &nbsp; 02</div>
-            <div class="sd-led" id="liveLED"><i></i> Live</div>
-          </div>
-          <div class="transport">
-            <div class="dial">
-              <label for="intensity">Intensity</label
-              ><input id="intensity" type="range" min="50" max="140" value="108" step="2" />
-            </div>
-            <div class="film-controls">
-              <time id="screenClock"></time>
-              <button class="plunger" data-do="tape" id="tape" title="Earlier picture (T)">Tape</button>
-              <button class="plunger" data-do="live">Live</button>
-              <button class="plunger" data-do="zoomHome">Reset</button>
-            </div>
+            <div class="sd-led" id="lamp"><i></i> Ready</div>
           </div>
         </section>
-        <div class="live-wire" aria-label="Flight desk">
-          <button class="voice-card" data-do="speak" aria-label="Play the last intercom message">
+        <section class="live-wire" aria-label="Watch director">
+          <button class="voice-card" data-do="speak" aria-label="Replay intercom">
             <i id="caller" class="face face1"></i>
             <span
-              ><b><i data-icon="headset"></i><span id="speaker">Evelyn</span> · Intercom</b
-              ><span id="spoken"></span
+              ><b><i data-icon="headset"></i><span id="speaker"></span> · Intercom</b><span id="spoken"></span
             ></span>
           </button>
-          <div id="ticket" class="film-order" aria-live="polite">
+          <div class="command-line" id="chief" hidden></div>
+          <div id="inbox" class="inbox" aria-label="Open tracks"></div>
+          <article id="order" class="film-order">
             <div class="pinbar"></div>
             <div class="ticket-meta"><span id="meta"></span><span id="by"></span></div>
             <h3 id="subject"></h3>
-            <p id="instruction"></p>
+            <div id="words" aria-live="polite"></div>
+          </article>
+          <section id="controls"></section>
+        </section>
+        <section class="station metal" id="station" aria-label="Direction center">
+          <div class="crew-bank">
+            <div class="st-heading"><label>Relief operator</label><span id="relief"></span></div>
+            <div id="crew"></div>
           </div>
-          <div id="keys">
-            <div id="pen"></div>
-            <div id="tools">
-              <button data-do="clear">Clear</button><button data-do="hint">Hint</button>
-              <button data-do="jump" id="jump">Next event ↠</button>
-            </div>
+          <div id="machine">
+            <span class="plate">AN/FSQ-7<small>Heat</small></span>
+            <div id="computers"></div>
+            <button class="plunger" data-do="swap" id="swap">Switch</button>
           </div>
-          <div id="work">
-            <div class="workbar">
-              <label id="workLabel">Wall queue</label
-              ><button data-do="floor" id="openFloor">Crew roster</button>
-            </div>
-            <div id="slips"></div>
-          </div>
-          <button id="projection" data-do="setup"><strong id="task"></strong><span id="need"></span></button>
-          <div id="crew"></div>
-        </div>
+        </section>
       </div>
-      <footer class="watch-strip">
-        <div class="symbol-key">
-          <span><b>+</b> Local</span><span><b>□</b> Wall</span><span><b>⊞</b> Paired</span>
+      <footer class="ticker">
+        <strong>DC–02</strong><span id="status" role="status"></span>
+        <div class="legend">
+          <span>◇ <small>Open</small></span
+          ><span>○ <small>Known</small></span
+          ><span>CALL <small>Reply</small></span>
         </div>
-        <span id="status" role="status"></span>
-        <button data-do="log" id="watchLog">Log ›</button>
+        <button data-do="log">Log ›</button>
       </footer>
     </main>
-    <dialog id="sheet" aria-labelledby="panelTitle"></dialog>
-    <dialog id="roster" aria-label="Manage center"></dialog>
+    <dialog id="boardPanel" aria-labelledby="panelTitle"></dialog>
     <noscript>This game uses JavaScript.</noscript>
   </body>
 </html>
