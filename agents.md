@@ -3,7 +3,7 @@
 ## Direction Center and Night Shift browser games
 
 The stand-alone games live in `game/` on main. Their only runtime is a browser.
-The menu leads to `center/?desk=radar`, `center/` and `night-shift.html`. The radar, computer and management desks share one replayable watch. When changing the computer desk, run `uv run python tests/night-shift/check_cpu.py` to compare all four traces with the repo CPU. See
+The primary game is `center/live.html`. See [Live Watch](docs/LIVE_WATCH.md) for the clock, action replay and browser checks. Preserve deterministic decisions and seed order when changing saved games. The menu also leads to `center/?desk=radar`, `center/` and `night-shift.html`. The radar, computer and management desks share one replayable watch. When changing the computer desk, run `uv run python tests/night-shift/check_cpu.py` to compare all four traces with the repo CPU. See
 `docs/DIRECTION_CENTER.md` and `docs/NIGHT_SHIFT.md` for serving, Node.js tests, uv Playwright checks and the
 GitHub Pages release process. Only the contents of `game/` are published.
 Keep URLs relative to the project subpath. Game-specific checks are in

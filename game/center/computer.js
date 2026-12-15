@@ -179,7 +179,9 @@ export function mountComputer(root, options, finish) {
       : run.pass
         ? practice
           ? 'The ticket matches.'
-          : 'Match. File to gain 2 computer units this turn.'
+          : options.live
+            ? 'Match. File for 25 seconds of help at Computer.'
+            : 'Match. File to gain 2 computer units this turn.'
         : (copy ? 'The rows differ.' : 'The total is off.') + ' Adjust the start and retest for free.'
     status.textContent = tip + ' ' + cost
   }
@@ -255,7 +257,9 @@ export function mountComputer(root, options, finish) {
       (practice
         ? 'Practice complete.'
         : filed
-          ? 'Two extra computer units this turn.'
+          ? options.live
+            ? 'Computer gains an extra hand for 25 seconds.'
+            : 'Two extra computer units this turn.'
           : 'One director action spent.')
     cue(filed ? 'clear' : 'warning')
     submit.focus()

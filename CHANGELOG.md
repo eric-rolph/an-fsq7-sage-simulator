@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [Live Watch](docs/LIVE_WATCH.md), a real-time campaign of 36 civilian training reports over three watches, with a separate daily challenge. Pause, change speed or advance to an event. Resume on the same device.
+- Moving reports, time-based requests, paired notices, saved display pictures, 30 voiced intercom lines and three shift endings.
+- A crew roster with transfer times, a signature forecast, a shared work queue, four hands-on assignments, heat, limited drum space and five upgrades. The browser CPU runs a batch for every filing.
+
 - Exercise North Star, a fictional 1963 command-post exercise with a round situation display, light pen, replay keys, 23 briefings, a voiced intercom and a shared watch board. Disputes, department calls and three-star ratings affect crew capacity across three watches.
 - A computer desk that runs the repository’s array sum and copy examples in the browser. Trace tests compare both original and corrected runs against the Python simulator.
 - Crew chief staffing proposals, keyboard shortcuts, saved callback decisions and browser tests covering the new desks on desktop and touch screens.

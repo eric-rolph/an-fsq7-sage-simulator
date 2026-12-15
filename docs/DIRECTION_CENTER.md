@@ -1,5 +1,9 @@
 # SAGE • Direction Center
 
+[Play Live Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) for a continuous shift with moving flight reports, crew transfers and real-time deadlines. Its [operator guide](LIVE_WATCH.md) covers the clock, jobs, callbacks and daily challenge. This page covers the separate turn-based campaign.
+
+## Exercise North Star
+
 [Take the radar console](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=radar) · [Manage the center](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Computer desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=computer) · [Field guide](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?read=manual)
 
 Boston, 1963. During Exercise North Star, the captain needs one account of the airspace. The airline and the exercise office have both used flight number 42. The same number comes back hours later. Will the original paperwork still tell you what you need to know?

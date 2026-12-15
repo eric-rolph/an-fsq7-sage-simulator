@@ -1,10 +1,20 @@
 # SAGE • Direction Center
 
-**[Play Exercise North Star](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=radar)** · [Manage the center](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Computer desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=computer) · [Field guide](docs/DIRECTION_CENTER.md)
+**[Play Live Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [How to play](docs/LIVE_WATCH.md)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston, 1963. Command wants one picture of the airspace. Three desks are sending conflicting reports. The captain wants Flight 42 on the board, and the exercise office has used that number too.
+Boston, 1963. The evening paper has room for two more notices. One clerk is on the phone, the duty computer is running hot and a passenger list has two sets of figures. You have 34 seconds to get both notices signed.
+
+**Live Watch** puts seven people under your direction. Read reports on the round display, recall earlier pictures and decide which accounts need a signed reply. Watch the sheets travel through four rooms. Move an operator, work a desk yourself or send an urgent file to the front of the queue. Get through three watches and 36 calls. Unresolved questions follow you into the next hour.
+
+Start with **Take the watch**. Match the middle row of a label to your first ticket. **Space** pauses the clock while you work. **R** opens the crew roster. Progress saves in this browser. The daily challenge has a separate save.
+
+## Exercise North Star
+
+[Play the turn-based campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=radar) · [Manage the center](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Computer desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=computer) · [Field guide](docs/DIRECTION_CENTER.md)
+
+The captain wants Flight 42 on the board, and the exercise office has used that number too.
 
 Use the light pen on a round CRT, compare replay frames and decide what the evidence supports. With only two callbacks each watch, you have to choose which disputes to settle. Leave the roster to the crew chief or take over all four floors, step through a computer program and work the switchboard. Your actions at every desk affect the same watch.
 
