@@ -126,8 +126,11 @@ function arrange(records, cell) {
       [p.x - w, below[1]],
       [p.x, below[1]],
     ]
+    // The new hour-long replay supplies a stable side for each flight.
+    // Retain it while zoomed too, unless it would run outside the glass.
+    const preferred = { left, right, above, below }[p.side]
     const boxes = options.map(([x, y], i) => {
-      const box = { x, y, w, h, cell, cost: i }
+      const box = { x, y, w, h, cell, cost: i + (preferred && options[i] !== preferred ? 30 : 0) }
       const far = Math.hypot(Math.abs(x + w / 2 - 500) + w / 2, Math.abs(y + h / 2 - 500) + h / 2)
       box.cost += Math.max(0, far - 469) * 50
       for (const q of records) {
@@ -187,7 +190,7 @@ function arrange(records, cell) {
 function layout(view, cell) {
   const { center, zoom, records, labels, selected, marked } = view
   const points = []
-  for (const { x, y, id, dx, dy, kind, code, value } of records) {
+  for (const { x, y, id, dx, dy, kind, code, value, side, trail } of records) {
     const px = 500 + (x - center.x) * zoom
     const py = 500 + (y - center.y) * zoom
     if (distance(px, py) > 476) continue
@@ -201,6 +204,8 @@ function layout(view, cell) {
       dy,
       vx: dx * factor,
       vy: dy * factor,
+      side,
+      trail,
       lines,
       selected: selected === id,
       marked: marked.includes(id),
@@ -224,11 +229,17 @@ function history(c, view, points, cell) {
   }
   if (trails) {
     for (const p of points) {
-      // Derive the traces in exercise time so freeze and rewind are exact.
-      // Same decay as the legacy glass at 60 Hz, sampled every 2.6 s.
-      for (let age = 1; age <= 9; age++) {
-        c.globalAlpha = 0.83 * Math.pow(0.998, age * 60 * 2.6)
-        circle(c, p.x - p.dx * zoom * age, p.y - p.dy * zoom * age, cell * 0.68)
+      // The longer civil replay retains a faint curve of earlier samples.
+      // Keep the original decay and nine linear dots for short exercises.
+      const decay = p.trail ? 0.99891 : 0.998
+      for (let age = 1; age <= (p.trail?.length ?? 9); age++) {
+        c.globalAlpha = 0.83 * Math.pow(decay, age * 60 * 2.6)
+        if (p.trail) {
+          const [x, y] = p.trail[age - 1]
+          circle(c, 500 + (x - center.x) * zoom, 500 + (y - center.y) * zoom, cell * 0.68)
+        } else {
+          circle(c, p.x - p.dx * zoom * age, p.y - p.dy * zoom * age, cell * 0.68)
+        }
         c.fill()
       }
     }

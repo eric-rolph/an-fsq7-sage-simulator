@@ -1,0 +1,19 @@
+SAGE Live Watch
+
+The 30 original intercom lines feature three fictional characters.
+The performances use blends of stock synthetic voices. No archival or
+personal voice recordings appear in the game.
+
+Evelyn   af_heart and af_sky
+Mae      af_kore and af_bella
+Ray      am_michael and am_onyx
+
+Speech was rendered locally with Kokoro-82M v1.0 (Apache 2.0) and
+kokoro-onnx 0.6.1. The switch clicks, squelch, line hum, speaker response
+and room reflections were synthesized for this recording. The game ships
+the finished mono MP3. Live Voice captions and timings are in live-voice.js.
+
+Model and training credits
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+https://github.com/thewh1teagle/kokoro-onnx

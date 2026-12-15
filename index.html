@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07141d" />
     <meta
       name="description"
-      content="Boston, 1963. Take the radar console in Exercise North Star. Reconcile conflicting flight reports, brief command and run a four-floor SAGE direction center."
+      content="Boston, 1963. Take a live SAGE watch at the radar console, run the computer room and get a shared flight picture to command on time."
     />
     <title>SAGE — Direction Center · AN/FSQ-7</title>
     <link rel="icon" href="./art/star.svg" />
@@ -74,10 +74,11 @@
         <h1>SAGE</h1>
         <h2>Direction Center</h2>
         <nav aria-label="Games and instructions">
-          <button class="primary" id="play">
-            <i data-icon="play"></i><span>Radar console</span><i data-icon="arrow"></i>
+          <button class="primary" id="liveWatch">
+            <i data-icon="play"></i><span>Live watch</span><i data-icon="arrow"></i>
           </button>
-          <button id="manage"><i data-icon="layers"></i>Manage center</button>
+          <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
+          <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
           <button id="guide"><i data-icon="manual"></i>Field guide</button>
           <button id="rescue"><i data-icon="fast"></i>Night Shift · Rescue</button>
         </nav>
@@ -91,17 +92,22 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
+          const live = JSON.parse(localStorage.getItem('sage.live.v1.career'))
+          $('liveWatch').querySelector('span').textContent = live?.tape?.length
+            ? 'Resume watch'
+            : 'Live watch'
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
           $('play').querySelector('span').textContent = stored?.history?.length
-            ? 'Resume console'
-            : 'Radar console'
+            ? 'Resume North Star'
+            : 'North Star · Turn-based'
         } catch {}
       }
       saved()
       window.addEventListener('pageshow', saved)
+      $('liveWatch').onclick = () => (location.href = './center/live.html')
       $('play').onclick = () => (location.href = './center/?desk=radar')
       $('manage').onclick = () => (location.href = './center/')
-      $('guide').onclick = () => (location.href = './center/?read=manual')
+      $('guide').onclick = () => (location.href = './center/live.html?guide')
       $('rescue').onclick = () => (location.href = './night-shift.html')
       $('full').hidden = !document.fullscreenEnabled
       $('full').onclick = () =>
@@ -113,7 +119,7 @@
         $('full').setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen')
       })
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && document.activeElement === document.body) $('play').click()
+        if (e.key === 'Enter' && document.activeElement === document.body) $('liveWatch').click()
       })
     </script>
   </body>

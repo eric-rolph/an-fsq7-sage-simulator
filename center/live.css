@@ -1,0 +1,1004 @@
+.live {
+  --trim: clamp(10px, 1.65vh, 24px);
+  --stem: clamp(15px, 1.12vw, 22px);
+  background: radial-gradient(ellipse at 42% -25%, #45596a, #172c3b 62%, #0a1620);
+  scrollbar-color: #445968 #14222a;
+}
+#live {
+  height: 100dvh;
+  min-height: 660px;
+}
+.watch-head,
+.plant-foot,
+.time-keys,
+.watch-name,
+.voice-card b,
+.tool,
+.live .line,
+.inbox,
+.scoreline,
+.live .call-actions,
+.watch-slots,
+.mini-legend {
+  display: flex;
+  align-items: center;
+}
+.watch-head,
+.plant-foot {
+  position: relative;
+  min-height: clamp(62px, 8.2vh, 98px);
+  box-shadow: 0 5px 12px #020d1766;
+  background: linear-gradient(168deg, #1b3040, #091620);
+  gap: clamp(12px, 2.1vw, 50px);
+  padding: 6px max(2.1vw, calc(50% - 980px));
+}
+.watch-name {
+  font:
+    700 clamp(23px, 1.9vw, 43px)/1 Barlow,
+    sans-serif;
+  gap: 0.45em;
+  text-align: left;
+  margin-right: auto;
+}
+.watch-name i {
+  font-size: 1.7em;
+  color: var(--paper);
+}
+.watch-name small,
+.watch-head label,
+.plant-foot small {
+  display: block;
+  font:
+    700 clamp(13px, 0.96vw, 20px)/1.15 Barlow,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #adc1ca;
+}
+.watch-name small {
+  margin-top: 3px;
+  color: var(--glow);
+}
+.time-bank time,
+.on-time b,
+#screenClock,
+.plants,
+.live .ticket-meta,
+.digital {
+  font:
+    500 clamp(19px, 1.6vw, 34px)/1.2 Mono,
+    monospace;
+  letter-spacing: 0.02em;
+}
+.time-bank time,
+.on-time b {
+  display: block;
+  color: #ffbe80;
+}
+.time-keys {
+  gap: 6px;
+}
+.time-keys button,
+.live .tool,
+.live .console-key {
+  border: 1px solid #647c85;
+  border-radius: 4px;
+  background: linear-gradient(#354d5a, #233643);
+  box-shadow:
+    0 2px 2px #040d15,
+    inset 0 1px 0 #d0e4ef24;
+  font:
+    700 var(--stem)/1.1 Barlow,
+    sans-serif;
+  min-height: clamp(37px, 4.9vh, 58px);
+  padding: 7px 15px;
+  letter-spacing: 0.06em;
+}
+.time-keys button {
+  width: clamp(40px, 3.3vw, 65px);
+  padding: 0;
+  font-size: clamp(18px, 1.45vw, 25px);
+}
+.time-keys #hold[data-paused='true'] {
+  background: #ffb065;
+  color: #1a2631;
+}
+.live button:enabled:hover {
+  filter: brightness(1.18);
+}
+.watch-head .tool {
+  gap: 0.53em;
+}
+.tool svg {
+  font-size: 1.26em;
+  color: #ffbc7b;
+}
+.live .tool.ringing {
+  border-color: #ffa05f;
+  background: linear-gradient(#a94b28, #642914);
+  box-shadow: 0 0 15px #fe8b433b;
+  color: #fff8e4;
+}
+.rail-time {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #384d56;
+}
+#elapsed {
+  display: block;
+  background: linear-gradient(90deg, #d9804c, #ffc986);
+  height: 100%;
+  max-width: 100%;
+  width: 0;
+}
+.live-work {
+  width: 100%;
+  max-width: min(2040px, calc(122dvh + 410px));
+  padding: var(--trim);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 33vw, 610px);
+  gap: var(--trim);
+  min-height: 0;
+  flex: 1;
+}
+.live .sd-panel {
+  padding: clamp(12px, 1.7vh, 28px) clamp(14px, 1.25vw, 25px);
+  gap: clamp(10px, 1.3vh, 22px);
+  grid-template-columns: clamp(95px, 8.5vw, 162px) minmax(0, 1fr);
+}
+.live .select-bank {
+  gap: clamp(6px, 0.92vh, 14px);
+}
+.live .plunger {
+  height: clamp(29px, 4.35vh, 62px);
+}
+.live .transport {
+  padding: clamp(9px, 1.1vh, 17px) 0 0;
+  gap: 10px;
+}
+.live .film-controls {
+  gap: clamp(5px, 0.7vw, 12px);
+}
+.live .film-controls button {
+  min-width: 2.4em;
+  padding: 0 0.8em;
+}
+#screenClock {
+  color: #ffc88e;
+  background: #1d1710;
+  box-shadow:
+    0 1px 0 #a6babd,
+    inset 0 2px 4px #000;
+  line-height: 1;
+  border-radius: 3px;
+  font-size: clamp(14px, 1.12vw, 26px);
+  padding: 0.55em;
+}
+.live .sd-led.past i {
+  background: #a2eace;
+  box-shadow: 0 0 12px #59dea7;
+}
+.live-wire {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  gap: clamp(9px, 1.45vh, 22px);
+  min-width: 0;
+  min-height: 0;
+}
+#edition[hidden] {
+  display: none;
+}
+#edition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 33px;
+  padding: 4px 8px;
+  background: #422e1c;
+  border: 1px solid #bb905d;
+  border-radius: 4px;
+  color: #ffcf86;
+  font:
+    600 clamp(12px, 1vw, 18px) Mono,
+    monospace;
+}
+#edition:hover {
+  background: #614027;
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  #edition {
+    order: -5;
+  }
+}
+.live .voice-card {
+  flex: none;
+  min-height: clamp(62px, 8vh, 108px);
+  justify-content: start;
+  text-transform: none;
+  text-align: left;
+  font:
+    500 clamp(14px, 1.04vw, 21px)/1.33 Plex,
+    sans-serif;
+  letter-spacing: 0;
+  gap: 13px;
+}
+.live .voice-card .face {
+  width: clamp(54px, 7.8vh, 102px);
+  margin: 0;
+  border: 1px solid #6d8791;
+  border-radius: 4px;
+}
+.live .voice-card b {
+  gap: 0.45em;
+  font:
+    700 var(--stem)/1.2 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--glow);
+  letter-spacing: 0.07em;
+  margin-bottom: 3px;
+}
+.inbox {
+  gap: 6px;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 1px 0 4px;
+}
+.inbox:empty {
+  display: none;
+}
+.inbox button {
+  gap: 8px;
+  min-height: 36px;
+  min-width: max-content;
+  padding: 5px 10px;
+  white-space: nowrap;
+  flex: 1;
+  border: 1px solid #577180;
+  background: linear-gradient(#283f4d, #1c303b);
+  border-radius: 4px;
+  font:
+    500 clamp(13px, 1vw, 21px)/1.15 Mono,
+    monospace;
+}
+.inbox button small {
+  color: #ffb472;
+}
+.inbox button[aria-pressed='true'] {
+  color: #14252e;
+  background: #ffb46d;
+  border-color: #ffdc99;
+}
+.inbox button[aria-pressed='true'] small {
+  color: #49301c;
+}
+.inbox button.due {
+  box-shadow: inset 0 -4px 0 #ff5428;
+}
+.live .film-order {
+  padding: clamp(15px, 2.1vh, 32px) clamp(16px, 1.6vw, 30px);
+  min-height: max-content;
+}
+.live .ticket-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: clamp(12px, 0.99vw, 19px);
+  text-transform: uppercase;
+  color: #833e25;
+}
+.live .film-order h3 {
+  font-size: clamp(23px, 2vw, 43px);
+}
+.live .film-order h3 em {
+  font-style: normal;
+  color: #973716;
+}
+.live .film-order p {
+  font:
+    500 clamp(16px, 1.24vw, 25px)/1.37 Plex,
+    sans-serif;
+  color: #172b35;
+}
+.live .hint {
+  font-size: clamp(14px, 1.04vw, 22px);
+  margin-top: 0.76em;
+  border-top: 1px solid #a68d68;
+  padding-top: 0.65em;
+  color: #5d4937;
+  line-height: 1.35;
+}
+.live .hint.error,
+.live .hot {
+  color: #96290e;
+}
+.live .hint.reply {
+  color: #0c614b;
+}
+.paper-route {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  margin: 12px 0 0;
+}
+.paper-route span {
+  flex: 1;
+  position: relative;
+  font:
+    700 clamp(13px, 1.05vw, 19px)/1.2 Barlow,
+    sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+  background: #c8b99c;
+  padding: 7px 2px;
+  color: #5e5039;
+  letter-spacing: 0.05em;
+  border-radius: 2px;
+}
+.paper-route .working {
+  color: #fff5dc;
+  background: #994320;
+}
+.paper-route .cleared {
+  background: #29564d;
+  color: #ecffd9;
+}
+.live .metal.file-keys {
+  display: grid;
+  gap: clamp(8px, 1.1vh, 17px);
+  padding: clamp(12px, 1.6vh, 27px);
+  background: linear-gradient(#394d58, #20323d);
+  border-color: #667f8a;
+}
+.live .call-actions,
+.live .line {
+  gap: 10px;
+  justify-content: space-between;
+}
+.live .call-actions button {
+  flex: 1;
+}
+.live .file-keys button.primary,
+.live .file-keys button.secondary {
+  min-height: clamp(40px, 5.6vh, 75px);
+  padding: 6px 9px;
+  font-size: clamp(16px, 1.31vw, 25px);
+}
+.live .file-keys button.secondary,
+.live .secondary {
+  border: 1px solid #758791;
+  border-radius: 4px;
+  background: linear-gradient(#465c68, #2e4350);
+  color: #f9f1db;
+  box-shadow: 0 2px 0 #0f1f29;
+}
+.live .file-keys .finding {
+  min-height: clamp(36px, 5.4vh, 64px);
+  font-size: clamp(17px, 1.25vw, 26px);
+  color: #fff4db;
+}
+.live .file-keys .finding:hover {
+  color: #183342;
+}
+.live .file-keys .finding kbd {
+  font:
+    500 13px Mono,
+    monospace;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  width: 1.6em;
+  text-align: center;
+  opacity: 0.67;
+}
+.live .line button,
+.live .text-key {
+  font-size: clamp(14px, 1vw, 20px);
+  color: var(--glow);
+}
+.live .keylist button {
+  min-height: clamp(34px, 5.1vh, 65px);
+}
+.live .keylist.table {
+  grid-template-columns: repeat(2, 1fr);
+}
+.live .keylist.table button {
+  font-size: clamp(12px, 1vw, 17px);
+  letter-spacing: 0;
+  height: clamp(31px, 4.2vh, 54px);
+}
+.live .keylist.table button small {
+  display: none;
+}
+.live .register {
+  font-size: clamp(14px, 1.06vw, 22px);
+  padding: 9px 12px;
+  min-height: clamp(46px, 6vh, 92px);
+  text-align: center;
+  gap: 3px;
+}
+.live .register span {
+  letter-spacing: 0.02em;
+}
+.live .helper {
+  font:
+    500 clamp(13px, 1vw, 20px)/1.3 Plex,
+    sans-serif;
+  color: #c1d0d7;
+}
+.live .file-keys .paper-stat {
+  padding: 6px 3px;
+}
+.live .file-keys .paper-stat b {
+  color: var(--glow);
+  font:
+    500 var(--stem) Mono,
+    monospace;
+}
+.plant-foot {
+  border-top: 1px solid #647581;
+  gap: clamp(14px, 2vw, 46px);
+  min-height: clamp(65px, 8.6vh, 110px);
+  box-shadow: 0 -2px 7px #01091336;
+}
+#building {
+  text-align: left;
+  min-height: clamp(46px, 6.4vh, 78px);
+}
+#building i {
+  font-size: 1.2em;
+}
+#building small {
+  font-size: clamp(12px, 0.88vw, 17px);
+  margin-top: 2px;
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex: 1;
+  gap: clamp(8px, 1.25vw, 26px);
+  max-width: 1000px;
+}
+.rooms button {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 7px;
+  color: #cedce1;
+  font-size: var(--stem);
+  min-height: 42px;
+  align-content: center;
+}
+.rooms button b {
+  color: var(--glow);
+  font:
+    500 0.88em Mono,
+    monospace;
+}
+.rooms button i {
+  grid-column: 1/-1;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 3px), #10202b calc(10% - 3px) 10%),
+    linear-gradient(to right, var(--mint) var(--fill), #354753 var(--fill));
+  height: 7px;
+}
+.rooms .busy i {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 3px), #10202b calc(10% - 3px) 10%),
+    linear-gradient(to right, #ffa36c var(--fill), #354753 var(--fill));
+}
+.plant-state {
+  display: block;
+  text-align: left;
+  width: clamp(236px, 23vw, 430px);
+  font-size: var(--stem);
+  color: var(--glow);
+}
+.plant-state small {
+  margin-top: 4px;
+  letter-spacing: 0;
+  text-transform: none;
+  font:
+    500 clamp(12px, 0.96vw, 18px)/1.25 Plex,
+    sans-serif;
+}
+.live #sheet:not(.task) {
+  width: min(550px, 92vw);
+  padding: clamp(22px, 3vw, 34px);
+  scrollbar-width: thin;
+}
+.live #sheet:not(.task) h2 {
+  font:
+    700 clamp(26px, 2.35vw, 39px)/1.03 Barlow,
+    sans-serif;
+}
+.live #sheet .actions {
+  gap: 8px;
+  margin-top: 18px;
+}
+.live #sheet .actions button {
+  min-height: 42px;
+  height: auto;
+  padding: 10px 13px;
+  text-align: left;
+}
+.live #sheet .actions .grant {
+  display: grid;
+  justify-items: start;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  letter-spacing: 0.04em;
+  font-size: 18px;
+}
+.live #sheet .grant small {
+  font:
+    500 14px/1.25 Plex,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #d2dee2;
+}
+.live .scoreline {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #53677680;
+}
+.live .scoreline span {
+  color: #b8cbd3;
+}
+.live .scoreline time {
+  font:
+    500 13px Mono,
+    monospace;
+  color: var(--glow);
+}
+.live .scoreline b {
+  flex: none;
+}
+.live #sheet details {
+  margin-top: 16px;
+}
+.live #sheet summary {
+  cursor: pointer;
+  color: #ffbc84;
+}
+.live #sheet .watch-slots {
+  gap: 8px;
+}
+.live #sheet .watch-slots button {
+  min-height: 48px;
+  font-size: 14px;
+  padding: 8px;
+}
+.live #sheet .logline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 14px;
+}
+.live #sheet button:enabled:hover {
+  filter: brightness(1.2);
+}
+.live #sheet code {
+  color: #ffce97;
+}
+.live .stars {
+  font-size: 1.4em;
+  letter-spacing: 0.15em;
+  color: var(--glow);
+}
+.live .meter {
+  height: 8px;
+  background: #23333c;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.live .meter div {
+  height: 100%;
+  background: #8ccfb4;
+}
+@media (max-height: 769px) and (min-width: 941px) {
+  .live {
+    --trim: 10px;
+  }
+  #live {
+    min-height: 638px;
+  }
+  .live .watch-head {
+    min-height: 53px;
+  }
+  .live .plant-foot {
+    min-height: 57px;
+  }
+  .live .film-order {
+    padding: 13px 15px;
+  }
+  .live .film-order p {
+    font-size: 15px;
+  }
+  .live .hint {
+    font-size: 13px;
+    padding-top: 7px;
+    margin-top: 7px;
+  }
+  .live .film-order h3 {
+    font-size: 23px;
+  }
+  .live .voice-card {
+    font-size: 13px;
+    min-height: 53px;
+  }
+  .live .voice-card .face {
+    width: 49px;
+  }
+  .live-wire {
+    gap: 8px;
+  }
+  .live .metal.file-keys {
+    gap: 7px;
+    padding: 10px;
+  }
+  .live .file-keys button.finding {
+    min-height: 35px;
+  }
+  .live .register {
+    font-size: 14px;
+  }
+  .live .select-bank {
+    gap: 5px;
+  }
+}
+@media (max-width: 1120px) {
+  .live .tool {
+    padding: 6px 10px;
+  }
+  .watch-head,
+  .plant-foot {
+    gap: 13px;
+    padding: 7px 14px;
+  }
+  #logButton span {
+    display: none;
+  }
+  .live-work {
+    grid-template-columns: minmax(0, 1fr) 354px;
+  }
+  .live .film-controls button {
+    padding: 0 0.5em;
+  }
+  .live .sd-panel {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .live .select-bank {
+    padding: 2px;
+  }
+  .plant-state {
+    width: 217px;
+  }
+  .rooms button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  #live {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .watch-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    min-height: 52px;
+    gap: 9px;
+    justify-content: space-between;
+  }
+  .watch-head .watch-name {
+    margin-right: 0;
+    font-size: 19px;
+  }
+  .watch-name i,
+  .watch-name small,
+  .watch-head .tool span,
+  .live .watch-head label {
+    display: none;
+  }
+  .live .watch-head .tool,
+  .watch-head .time-keys button,
+  .watch-head .switches button {
+    min-height: 32px;
+    height: 32px;
+    width: 32px;
+    padding: 0;
+  }
+  .watch-head .switches {
+    gap: 5px;
+  }
+  .live .time-bank time,
+  .on-time b {
+    font-size: 16px;
+  }
+  .live-work {
+    display: flex;
+    flex-direction: column;
+    width: min(690px, 100vw);
+    gap: 10px;
+    padding: 9px;
+  }
+  .live-wire {
+    display: contents;
+  }
+  .live-work .inbox {
+    order: -4;
+  }
+  .live-work #ticket {
+    order: -3;
+  }
+  .live-work .file-keys:has(.finding),
+  .live-work .file-keys:has([data-do='jump']) {
+    order: -2;
+  }
+  .live .voice-card {
+    order: 3;
+    min-height: 48px;
+    font-size: 13px;
+  }
+  .live .voice-card .face {
+    width: 44px;
+  }
+  .live .film-order {
+    order: -1;
+    padding: 11px 15px;
+  }
+  .live .film-order h3 {
+    font-size: 20px;
+    margin: 0.2em 0;
+  }
+  .live .film-order p {
+    font-size: 15px;
+    line-height: 1.23;
+  }
+  .live .hint {
+    font-size: 13px;
+    line-height: 1.22;
+    margin-top: 6px;
+    padding: 5px 0 0;
+  }
+  .inbox {
+    order: -2;
+    padding: 1px;
+  }
+  .inbox button {
+    min-height: 29px;
+  }
+  .live .sd-panel {
+    padding: 8px;
+    gap: 5px;
+    grid-template-columns: 63px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .live .select-bank {
+    gap: 6px;
+  }
+  .live .visor {
+    height: calc(min(100vw, 690px) - 109px);
+    min-height: 234px;
+  }
+  .live .barrel {
+    width: 98%;
+  }
+  .live .plunger {
+    height: clamp(23px, 6.25vw, 36px);
+    font-size: 12px;
+  }
+  .live .film-controls {
+    justify-content: end;
+    flex: 1;
+    gap: 5px;
+  }
+  .live .film-controls button {
+    min-width: 24px;
+    padding: 0 6px;
+    flex: 1;
+  }
+  .live #screenClock {
+    font-size: 12px;
+    padding: 5px 4px;
+  }
+  .live .transport {
+    gap: 5px;
+    padding: 7px 2px 3px;
+  }
+  .live .metal.file-keys {
+    padding: 10px;
+    gap: 7px;
+  }
+  .live .keylist button {
+    min-height: 31px;
+  }
+  .live .register {
+    min-height: 35px;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .live .file-keys button.primary,
+  .live .file-keys button.secondary,
+  .live .file-keys button.finding {
+    min-height: 35px;
+    font-size: 16px;
+  }
+  .live .file-keys .keylist.table button {
+    font-size: 12px;
+    height: 32px;
+  }
+  .plant-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    min-height: 52px;
+  }
+  .plant-foot .rooms {
+    display: none;
+  }
+  .plant-state {
+    flex: 1;
+    text-align: right;
+    font-size: 13px;
+  }
+  .plant-state small {
+    font-size: 12px;
+  }
+  .live #building {
+    min-height: 36px;
+    height: 38px;
+    font-size: 14px;
+  }
+  #building i {
+    display: none;
+  }
+  #building small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 505px) {
+  .watch-head,
+  .plant-foot {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .live .time-keys {
+    gap: 4px;
+  }
+  .watch-name {
+    font-size: 17px;
+  }
+  .live .watch-head .tool,
+  .watch-head .time-keys button,
+  .watch-head .switches button {
+    width: 28px;
+    min-height: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .live .time-bank time,
+  .on-time b {
+    font-size: 14px;
+    letter-spacing: -0.03em;
+  }
+  .live .dial {
+    display: none;
+  }
+  .live .plant-state {
+    font-size: 12px;
+  }
+  .live .ticket-meta {
+    font-size: 11px;
+  }
+}
+@media (max-width: 395px) {
+  .watch-head #logButton {
+    display: none;
+  }
+  .live .time-bank time,
+  .on-time b {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (min-width: 625px) {
+  #live {
+    min-height: 372px;
+    height: 100dvh;
+  }
+  .watch-head {
+    min-height: 41px;
+    padding: 4px 10px;
+  }
+  .live-work {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(300px, 1.1fr) minmax(275px, 1fr);
+    padding: 6px;
+    gap: 7px;
+  }
+  .live .sd-panel {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    grid-template-columns: 55px minmax(0, 1fr);
+  }
+  .live .visor {
+    height: 100%;
+    min-height: 0;
+  }
+  .live .barrel {
+    width: min(98cqw, 98cqh);
+  }
+  .live .select-bank {
+    gap: 4px;
+  }
+  .live .film-controls {
+    gap: 4px;
+  }
+  .live .dial,
+  .live .voice-card,
+  .live .helper {
+    display: none;
+  }
+  .live .plunger {
+    height: 22px;
+    font-size: 11px;
+  }
+  .live .plant-foot {
+    position: static;
+    min-height: 44px;
+    padding: 2px 10px;
+  }
+  .live-wire {
+    display: flex;
+    gap: 6px;
+    overflow-y: auto;
+  }
+  .live .inbox {
+    order: -2;
+  }
+  .live .film-order {
+    flex: auto;
+    padding: 9px 12px;
+    min-height: max-content;
+  }
+  .live .film-order h3 {
+    font-size: 16px;
+  }
+  .live .film-order p {
+    font-size: 13px;
+  }
+  .live .hint {
+    font-size: 12px;
+  }
+  .live .metal.file-keys {
+    padding: 7px;
+    gap: 5px;
+  }
+  .live .file-keys button.finding,
+  .live .file-keys button.secondary,
+  .live .file-keys button.primary {
+    min-height: 29px;
+    font-size: 14px;
+  }
+  .live .keylist button {
+    min-height: 28px;
+    font-size: 14px;
+  }
+  .live .inbox button {
+    font-size: 12px;
+    min-height: 28px;
+    padding: 4px;
+  }
+}
