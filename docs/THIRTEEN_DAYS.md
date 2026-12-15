@@ -13,13 +13,33 @@ Boston, 00:00 on October 16, 1962. Three crews run the direction center in eight
 
 If you'd rather work the opening calls, choose **Take control** at midnight. Touch **A17** and ask Identification about the amendment. Use the [common console guide](AIR_DEFENSE_WATCH.md#read-the-console) for the symbols and reporting keys.
 
+## Direct the relief detail
+
+At 00:45 on October 16, a hospital wants to find a boy’s baseball glove. Frank also needs a hand in the computer room. The night crew has one relief detail to send. There are two competing jobs every day, including during the four major news bulletins. The time required depends on the pressure on the switchboard, crew fatigue, computer wear and the open files.
+
+Click a paper slip to send the detail to that job first. The little bars show how much work the plan will finish by each deadline. A red end means a shortfall. Change a shift order while paused and compare the estimates. Orders persist, including those set in advance for the incoming shift.
+
+| Plan | Work completed per hour | Tradeoff |
+| --- | --- | --- |
+| General duty | 75 minutes on one job | The second job waits |
+| Split the work | 60 minutes on each | The first deadline may be too close |
+| Concentrate on one job | 90 minutes on one job | Slower replies and six extra fatigue per operator each hour |
+| Give the watch an unrelated order | 60 minutes on one job | The watch can focus on another problem in the room |
+
+Try **Shop** with the detail on the phones. **Watch first result** advances until one job is settled or the chief needs you. If the detail finishes first it joins the other job. If your specialists finish first they return to their standing orders. Reopen **Detail** to change the plan. The forecast includes the next shift and assumes you leave orders alone. A signed report or a relief flight changes that forecast immediately.
+
+* **Work next flight** puts you at the console for a real inquiry from the running simulation. Other deadlines keep moving as you advance time. The first two correct personal reports during a detail each free up to 30 minutes of work on the selected job. Open **Detail** to check the effect.
+* **Find … on scope** pauses the clock. Find the named flight under a circle on the glass, or use the track index. **Bring in relief** spends one seat, one favor and two priority lines for up to 60 minutes on the selected job. You start with two seats and can use one per day. Filing three referred reports correctly yourself earns another seat.
+* **Run plan** leaves the chief in charge. You can review a finished job in the **Duty book**. Recalls show how many reports the room got right and how trust changed while you were away. At the last relief, check missed deadlines as well as the flight record.
+
 ## Who has the board?
 
 **Take over** stops the clock and puts you at the console with the evidence, queues and remaining time the chief had. You can give orders while paused. Selecting a live diamond while the crew is working also takes control. **Delegate across shifts** leaves the current chief in charge and passes the same responsibility to each successive crew. Delegating until relief brings you back at the next scheduled change.
 
 | Recall setting | When the room calls |
 | --- | --- |
-| Trouble & news | Difficult flights, the daily director decision, major news, fatigue and problems in the machine room |
+| Trouble & news | Difficult flights, daily assignments, command questions, major news, fatigue and problems in the machine room |
+| Director’s desk | The first referral, daily assignments, major news, callbacks on earlier commitments and problems on the floor. The chief handles routine inquiries |
 | Emergencies only | Serious trouble, including multiple disputed reports in one shift. The chief decides routine issues |
 | Every flight | Each new inquiry as well as the usual recalls |
 
@@ -50,7 +70,9 @@ Open **Orders** to give each shift a standing assignment. Night works 00:00–08
 | Stagger breaks | Staff recover faster. The shop gets less time |
 | Service standby | Repair the off-duty computer more quickly. Watch the shop operator’s fatigue |
 | Staff the phones | Regain one priority call per hour, up to five. Liaison works harder |
-| Review files | Every 90 minutes, answer public mail and close one disputed file if possible. Genuine unknowns need new evidence |
+| Review files | Every hour, answer public mail and close one disputed file if possible. A cleared dispute restores one trust. Genuine unknowns need new evidence |
+
+When the standby machine is serviced, the phones are full or the paperwork is caught up, that specialist returns to general duty until needed again. A matching job on the detail still needs staffing. The crew can keep its standing order between shifts.
 
 In **Center**, compare all nine operators’ fatigue and both computers’ wear and heat. Switch duty to get a worn computer into the shop. Once per shift you can spend a favor on two priority calls, cover the most tired operator’s break or use overtime to bring calls forward at a cost to everyone on duty. Heat can fall while the shop still has hours of repairs ahead.
 
@@ -60,7 +82,7 @@ The **Duty book** lists the current shift and every completed relief. Read the i
 
 **Space** pauses or resumes. **T** opens the speed selector, **D** delegates or takes control and **N** advances to the next event or recall. **C** opens Center and **J** opens the duty book. **I** opens the index. **A** and **L** call the desks and **1** through **4** file a report. Use **Esc** or the SAGE name for the watch menu. On smaller phones scroll down for the rest of the controls.
 
-Your browser saves the tour on this site. Switching tabs suspends play. Closing the browser stops time. Reloading restores your crew assignments, open calls and outstanding recall, with the clock paused. **New campaign** asks before replacing this save. The earlier [evening-only campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) retains its own save, as do the other games.
+Your browser saves the tour on this site. Switching tabs suspends play. Closing the browser stops time. Reloading restores your crew assignments, open calls and outstanding recall, with the clock paused. Continuous watches started before the relief detail update finish under their original rules. **New campaign** starts the new rules and asks before replacing your save. The earlier [evening-only campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) retains its own save, as do the other games.
 
 ## The history behind the desk
 

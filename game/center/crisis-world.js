@@ -1,3 +1,4 @@
+import { recordCase, concentrated } from './director-model.js'
 import { calendar } from './crisis-calendar.js'
 import { standing } from './crisis-sky.js'
 import { flight } from './crisis-flights.js'
@@ -109,7 +110,7 @@ function reopened(h, seed, day, serial) {
     h.kind === 'review'
       ? 'The chief returned the disputed entry.'
       : 'The other office called about the open name.'
-  const lead = `${h.id} · ${reason} The same name has come up tonight.${h.tries ? ' Again.' : ''}`
+  const lead = `${h.id} · ${reason} The name has come up again.`
   const variant = dice(seed, day, serial + 25, 4)
   const name = h.name
   if (variant === 0)
@@ -305,6 +306,7 @@ export function jobCost(s, d) {
   return Math.max(
     0,
     w.pressure +
+      (concentrated(s) ? 8 : 0) +
       (w.weather === 'fog' ? 2 : 0) +
       Math.floor(w.fatigue[i] / 20) * 2 -
       Math.floor(w.skill[i] / 12) +
@@ -384,6 +386,7 @@ export function report(s, t, right, say) {
   }
   if (s.tour) {
     const r = s.tour.current
+    recordCase(s, t, right, say)
     r.calls++
     if (!s.tour.auto) r.personal++
     if (right) r.good++
@@ -405,7 +408,9 @@ export function report(s, t, right, say) {
     if (s.tour.auto) t.by = s.tour.teams[s.tour.team].name
     t.actor = s.tour.auto ? 'crew' : 'director'
   }
-  w.trust = clamp(w.trust + (right ? (!s.tour || s.tour.current.good % 7 === 0 ? 1 : 0) : -7))
+  w.trust = clamp(
+    w.trust + (right ? (!s.tour || s.tour.current.good % (s.tour.director ? 10 : 7) === 0 ? 1 : 0) : -7),
+  )
   w.worry = clamp(w.worry + (right ? (s.tour ? -1 : -2) : 9))
   for (const [i, d] of ['idDesk', 'liaison'].entries())
     if (Object.hasOwn(t.replies, d) && right) w.skill[i] = clamp(w.skill[i] + 1, 36)
@@ -450,7 +455,7 @@ function repair(w, n) {
 }
 function penalty(s, d, n) {
   s.penalty = d
-  s.until = s.time + n
+  s.until = s.time + n * (s.tour?.director ? 30 : 1)
 }
 
 export function choiceDetail(s, id) {

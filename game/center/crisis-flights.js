@@ -36,18 +36,18 @@ const pilots = [
 
 // Local colour. These are remarks by the cast, never historical quotations.
 const room = [
-  'The night shift left coffee.',
+  'The coffee is still hot.',
   'A new teletype is clattering.',
   'The colonel is due in.',
-  'The Friday papers are here.',
+  'Friday already, says the clerk.',
   'Half the crew want Sunday off.',
   'Nobody got Sunday off.',
   'The radio is on the desk.',
   'Cuba is on every front page.',
-  'The phones rang all night.',
+  'The pay phone has a queue.',
   'The crew are talking about the UN.',
   'Even the mess hall has a radio.',
-  'No one has touched lunch.',
+  'Nobody’s touched the food.',
   'Somebody opened the curtains.',
 ]
 const outside = {
@@ -236,14 +236,14 @@ const phones = [
   [
     'Navy Mail',
     [
-      'The mail pilot asked to speak to Bill on the next watch. Get the call.',
-      'Bill’s friend is back on the mail run. There’s a call for him.',
+      'The mail pilot asked for his friend Bill at the field. Take the call.',
+      'Bill from the hangar passed us a call from his friend on the mail run.',
     ],
     'Two crew on the manifest. No idea why they’d want Bill in particular.',
     [
       'help',
       '“Bill, there’s smoke coming up between my feet. Get the trucks out for us.”',
-      'Bill called down later. Both men walked away smelling of burnt paper.',
+      'Bill rang from the hangar. Both men walked away smelling of burnt paper.',
     ],
     [
       'known',
@@ -452,6 +452,8 @@ const pairs = [
     [
       'The consulate has one seat on two different lists. Match the passenger.',
       'Two passengers on consular business. Whose ticket has a flight number?',
+      'An embassy car is waiting at the steps. Can we place the man aboard?',
+      'One visitor flew on an open ticket. Get a name before we sign for him.',
     ],
     'Mr. {pilot} is down for {flight}. Mr. {other} holds an open ticket with no flight assigned.',
     '“I’ve got Mr. {voice} aboard. We’ve no other passengers.” That’s our only clue.',
@@ -463,6 +465,8 @@ const pairs = [
     [
       'The next watch wants one of two Guard crews. Check the officers.',
       'One Guard crew is changing hands. Which major has our men?',
+      'West called just as the ambulance request came in. Find our major.',
+      'The field surgeon wants a name. Which Guard party is still ours?',
     ],
     'Our flight is led by Major {pilot}. Major {other} heads the other party.',
     'West accepted Major {voice}’s party. Major {second}’s crew just called for an ambulance.',
@@ -474,6 +478,8 @@ const pairs = [
     [
       'Two mail pilots left the field together. Which one kept the contract?',
       'Somebody lost a mail assignment. Match today’s caller to our list.',
+      'The postmaster won’t sign for the payroll until we place the pilot.',
+      'Pay sacks aboard, says the caller. Check his name against the contract.',
     ],
     'If it’s Captain {pilot}, the contract number is {flight}. The clerk lost the other assignment.',
     '“Captain {voice} on the telephone. I’m carrying the payroll sacks today.”',
@@ -494,8 +500,12 @@ const pairs = [
   [
     'Charter',
     [
-      'Two delegations. Match the interpreter’s voice with the passenger list.',
-      'The chairman’s people have two bookings. Whose interpreter called?',
+      'A chairman wants a car at the steps. Which interpreter is travelling with him?',
+      'One delegation left without booking. Can we place the woman on the phone?',
+      'The committee sent a driver to the wrong gate. Get the interpreter’s name.',
+      'The chairman speaks no English. Check who translated his message.',
+      'One party booked through the committee. Is their interpreter aboard?',
+      'A driver is holding up a name card. Did that woman just call us?',
     ],
     'Miss {pilot} interprets for the men on {flight}. Miss {other}’s group has no booking.',
     '“Miss {voice} speaking for the chairman. He asks if the committee will meet us.”',
@@ -505,8 +515,10 @@ const pairs = [
   [
     'Survey',
     [
-      'Two survey teams have changed desks. Find the chief engineer on ours.',
+      'North is taking a survey party. Match our engineer to the message.',
       'North wants one of the survey parties. Which engineer did they name?',
+      'The mapmakers split up at the gate. Which engineer is on our books?',
+      'The survey office is ringing both centers. Who has our party now?',
     ],
     'Our surveyor is Mr. {pilot}. The other outfit sent Mrs. {other}.',
     'North accepted the {voice} party. The {second} crew stays with you as {flight}.',
@@ -607,8 +619,12 @@ const pairs = [
   [
     'Staff',
     [
-      'Two briefcases went to two staff planes. The general wants our aide accounted for.',
-      'The general’s aide has a duplicate set of orders. Who has his flight?',
+      'The general sent a case on each plane. Who has the aide from our list?',
+      'A driver is waiting at the wrong field. Which lieutenant is still ours?',
+      'The general wants a receipt for his briefcase. Which desk has our courier?',
+      'The general wants a word with his aide. Which center has him?',
+      'Both cases bear the general’s initials. Use the name of the man carrying ours.',
+      'The next sector signed for one staff plane. Did our lieutenant go with it?',
     ],
     'Our aide is Lt. {pilot}. Lt. {other} left with the second case.',
     'The next sector took Lt. {voice}’s plane. Lt. {second} calls it {flight} and stays with us.',
@@ -618,8 +634,14 @@ const pairs = [
   [
     'Cable',
     [
-      'Two technicians signed the same order. Find out who actually boarded.',
-      'Two telephone men went out to the field. Which one had a reserved seat?',
+      'A repair crew is waiting for its foreman. Who did the company put aboard?',
+      'A man went up on short notice. Does the name on the phone match the ticket?',
+      'The hotel switchboard has gone dead. Which telephone man is on the way?',
+      'A mechanic left his tools at the gate. Can we place him by name?',
+      'The company paid for one seat. Who got it when they called for boarding?',
+      'A broken line has cut off a village. Can we place the man they sent?',
+      'One technician was on standby. Which of the men actually boarded?',
+      'The repair truck has room for one more. Which man should the driver expect?',
     ],
     'Mr. {pilot} has a ticket on {flight}. Mr. {other} went on standby with no assigned seat.',
     'The company rang back. “It was {voice} who went up.” They have no further particulars.',
@@ -646,7 +668,7 @@ function mix(word) {
 function setting(day, pressure, weather, trust, load, serial, seed) {
   const remarks = [room[day], ...outside[weather]]
   if (pressure >= 4) remarks.push('The general is listening.', 'Air Division wants an answer.')
-  if (load > 68) remarks.push('Both phones are lit.', 'Mae has three callers waiting.')
+  if (load > 68) remarks.push('Both phones are lit.', 'Three callers are waiting.')
   if (trust < 46) remarks.push('The city editor wants proof.', 'More complaints on the wire.')
   if (trust > 80) remarks.push('The chief wants your opinion.')
   return remarks[(Math.floor(serial / 3) + mix(day ^ seed)) % remarks.length]
@@ -666,7 +688,7 @@ export function flight({ seed, day, serial, pressure, weather, trust, load, rout
   const { book, index } = rotation[place]
   const row = book[(mix(seed ^ book.length) + index * 7) % book.length]
   const [title, questions] = row
-  const question = questions[(Math.floor(serial / rotation.length) + Number(substitute)) % 2]
+  const question = questions[(Math.floor(serial / rotation.length) + Number(substitute)) % questions.length]
   const first = draw(1, pilots.length)
   const pilot = pilots[first]
   const other = pilots[(first + 1 + draw(2, pilots.length - 1)) % pilots.length]

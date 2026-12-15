@@ -118,6 +118,29 @@ def play(page, root, width, pictures):
     press("close")
     press("delegate")
     press("run", "watch")
+    press("jump")
+    expect(title).to_have_text("The missing glove")
+    expect(dialog).to_contain_text("min short")
+    press("staff", "0-service")
+    expect(dialog).not_to_contain_text("min short")
+    shot("detail")
+    press("focus", "1")
+    page.reload()
+    expect(dialog.locator('[data-do="focus"][data-value="1"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    press("focus", "0")
+    press("cover")
+    expect(page.locator("#subject")).to_have_text("Eastern 69")
+    press("ask", "idDesk")
+    press("jump")
+    press("file", "known")
+    expect(page.locator("#words")).to_contain_text("freed a clerk")
+    press("resumeTeam")
+    press("board", inside="#watchstrip")
+    press("checkpoint")
+    expect(dialog).to_contain_text("Jean found the glove")
+    press("resumeTeam", inside="#boardPanel")
     for _ in range(12):
         press("jump")
         if title.text_content() == "End of delegation":
@@ -144,7 +167,9 @@ def play(page, root, width, pictures):
             page.reload()
             expect(title).to_have_text(subject)
         if "Kennedy addresses" in subject:
+            expect(dialog).to_contain_text("Open a family line")
             shot("news")
+            assert dialog.evaluate("e => e.scrollWidth <= e.clientWidth")
         if "Moscow accepts" in subject:
             shot("moscow")
         press("release")
@@ -152,6 +177,7 @@ def play(page, root, width, pictures):
         pages += 1
     expect(title).to_have_text("Last relief")
     expect(dialog).to_contain_text("312 hours complete")
+    expect(dialog).to_contain_text("of 26 jobs on time")
     expect(at).to_have_text("00:00:00")
     shot("end")
     page.reload()

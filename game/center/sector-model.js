@@ -314,7 +314,19 @@ export function eta(s, t, d) {
   if (s.world) {
     if (s.tour) {
       const { team, teams, plant, order } = s.tour
-      Object.assign(copy, structuredClone({ world: s.world, tour: { team, teams, plant, order } }))
+      Object.assign(
+        copy,
+        structuredClone({
+          world: s.world,
+          tour: {
+            team,
+            teams,
+            plant,
+            order,
+            director: s.tour.director && { active: s.tour.director.active },
+          },
+        }),
+      )
     } else copy.world = structuredClone(s.world)
     copy.hours = [...s.hours]
   }
@@ -490,7 +502,7 @@ export function act(s, kind, id, d) {
       s.queue.unshift(q)
       q.rush = true
       if (s.world) effort(s, d, true)
-      say(s, '', t.id + ' · Priority line, ' + eta(s, t, d) + 's to answer.')
+      say(s, '', t.id + ' · Priority line, ' + (s.tour ? 8 : 1) * eta(s, t, d) + 's to answer.')
       break
     }
     case 'file':

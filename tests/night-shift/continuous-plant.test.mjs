@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { effort, initPlant, rotate, runPlant } from '../../game/center/continuous-plant.js'
+import { effectiveOrder, effort, initPlant, rotate, runPlant } from '../../game/center/continuous-plant.js'
 import { changeTime, jobCost, support, worldStart } from '../../game/center/crisis-world.js'
 import { begin, eta, tickPlant } from '../../game/center/sector-model.js'
 
@@ -69,10 +69,12 @@ test('phones and records earn progress for actual time assigned, with no credit 
     { id: 'C54', kind: 'review' },
   ]
   s.tour.order = 'records'
+  const trust = s.world.trust
   work(s, 1.5 * hour - 1)
   assert.equal(s.world.cleared, 0)
   work(s, 1)
   assert.equal(s.world.cleared, 1)
+  assert.equal(s.world.trust, trust)
   assert.equal(s.world.worry, 6)
   assert.deepEqual(s.world.backlog, [{ id: 'A17', kind: 'unknown' }])
   s.tour.order = 'phones'
@@ -85,6 +87,97 @@ test('phones and records earn progress for actual time assigned, with no credit 
   s.lines--
   work(s, 1)
   assert.equal(s.lines, 4)
+})
+
+test('idle specialists return to general duty in director mode and old journals retain the original workload', () => {
+  for (const [desk, order] of ['records', 'phones', 'service'].entries()) {
+    const previous = station()
+    previous.tour.order = order
+    previous.world.backlog = [{ id: 'A17', kind: 'unknown' }]
+    previous.world.wear[1] = 0
+    previous.lines = 6
+    const current = structuredClone(previous)
+    current.tour.director = true
+    const general = structuredClone(current)
+    general.tour.order = 'balanced'
+    assert.equal(effectiveOrder(previous), order)
+    assert.equal(effectiveOrder(current), 'balanced')
+    for (const s of [previous, current, general]) work(s, 2 * hour)
+    assert.equal(current.tour.order, order)
+    assert.deepEqual(current.world, general.world)
+    assert.deepEqual(current.tour.plant, general.tour.plant)
+    assert.deepEqual(current.heat, general.heat)
+    assert.ok(previous.world.fatigue[desk] > current.world.fatigue[desk])
+  }
+})
+
+test('director phone coverage pauses at capacity and resumes when a line is used', () => {
+  const s = station()
+  s.tour.director = true
+  s.lines = 4
+  s.tour.order = 'phones'
+  assert.equal(effectiveOrder(s), 'phones')
+  work(s, hour)
+  assert.equal(s.lines, 5)
+  assert.equal(effectiveOrder(s), 'balanced')
+  work(s, hour - 1)
+  s.lines--
+  assert.equal(effectiveOrder(s), 'phones')
+  work(s, 1)
+  assert.equal(s.lines, 4)
+  assert.equal(s.tour.plant.phones, 1)
+})
+
+test('director service finishes on the idle machine and resumes when it changes places', () => {
+  const s = station()
+  s.tour.director = true
+  s.tour.order = 'service'
+  s.world.wear = [30, 4]
+  assert.equal(effectiveOrder(s), 'service')
+  work(s, hour)
+  assert.equal(s.world.wear[1], 0)
+  assert.equal(effectiveOrder(s), 'balanced')
+  s.switching = changeTime(s)
+  work(s, s.switching)
+  assert.equal(s.duty, 1)
+  assert.equal(effectiveOrder(s), 'service')
+})
+
+test('director records take an hour, restore trust only for a real review and stop when the desk is clear', () => {
+  const s = station()
+  s.tour.director = true
+  s.tour.order = 'records'
+  s.world.worry = 6
+  s.world.trust = 98
+  s.world.backlog = [
+    { id: 'A17', kind: 'unknown' },
+    { id: 'C54', kind: 'review' },
+  ]
+  work(s, hour - 1)
+  assert.equal(s.world.cleared, 0)
+  assert.equal(s.world.trust, 98)
+  const copied = structuredClone(s)
+  runPlant(copied, 0, false, false, true, () => assert.fail('Forecast sent a review'))
+  work(s, 1)
+  assert.deepEqual(s.world, copied.world)
+  assert.equal(s.world.cleared, 1)
+  assert.equal(s.world.trust, 99)
+  assert.equal(s.world.worry, 1)
+  assert.equal(effectiveOrder(s), 'records')
+  work(s, hour)
+  assert.equal(s.world.worry, 0)
+  assert.equal(s.world.trust, 99)
+  assert.equal(effectiveOrder(s), 'balanced')
+  work(s, hour - 1)
+  s.world.backlog.push({ id: 'D91', kind: 'review' }, { id: 'E28', kind: 'review' })
+  assert.equal(effectiveOrder(s), 'records')
+  work(s, 1)
+  assert.equal(s.world.trust, 99)
+  work(s, 2 * hour - 1)
+  assert.equal(s.world.trust, 100)
+  assert.equal(s.world.cleared, 3)
+  assert.deepEqual(s.world.backlog, [{ id: 'A17', kind: 'unknown' }])
+  assert.equal(effectiveOrder(s), 'balanced')
 })
 
 test('service repairs the standby computer. Relieving the hot machine lets the shop work on it', () => {
