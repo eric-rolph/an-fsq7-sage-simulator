@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Night Shift, a static browser game featuring six rescue shifts, a daily challenge,
+  and Overtime waves. Route flights by drawing, tapping or keyboard. Replay up to
+  eight seconds with the console's rewind control.
+- Deterministic engine tests and a desktop and touch Playwright check. See
+  [Night Shift](docs/NIGHT_SHIFT.md) for instructions.
+
 ### Changed
 - **Engraved Chrome: emoji removed, legend plates, IBM Plex** (2026-06-12)
   - All ~40 pictographic emoji replaced with text legends or the

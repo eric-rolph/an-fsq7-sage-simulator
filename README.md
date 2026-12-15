@@ -1,4 +1,18 @@
-# AN/FSQ-7 SAGE Computer Simulator
+# SAGE • Night Shift
+
+**[Play Night Shift in your browser](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Controls and development](docs/NIGHT_SHIFT.md)
+
+[![Night Shift artwork with an operator looking at the Boston sector on a stormy night](game/art/night.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+
+Boston Center, 1963. Ocean 17 has lost its compass. The crew can hear you, and you have one screen to get them home.
+
+Draw routes around moving storms, keep crossing flights apart and decide when to divert. The clock waits for your first route. Two eight-second rewinds give you a chance to change what happens next.
+
+Play six story shifts, a daily challenge or **Overtime** under **Shift select**. The game runs on desktop and touch screens. Scores and stars stay in your browser.
+
+Night Shift is a fictional civil rescue game inspired by the SAGE console. The original Python simulator remains available separately.
+
+## Original AN/FSQ-7 SAGE Computer Simulator
 
 A fully interactive web-based simulator of the AN/FSQ-7 computer, the massive vacuum tube computer used in the SAGE (Semi-Automatic Ground Environment) air defense system during the Cold War era (1958-1983).
 

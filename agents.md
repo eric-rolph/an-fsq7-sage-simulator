@@ -1,5 +1,16 @@
 # Agent Development Guide
 
+## Night Shift browser game
+
+The stand-alone game lives in `game/` on main. Its only runtime is a browser. See
+`docs/NIGHT_SHIFT.md` for local serving, Node.js tests, uv Playwright checks and the
+GitHub Pages release process. Only the contents of `game/` are published.
+Keep URLs relative to the project subpath. Game-specific checks are in
+`tests/night-shift/`. The Reflex and historical fidelity constraints below
+apply to the original simulator. The fictional game uses continuously moving
+symbols for direct drawing, with an amber pulse, shape cues and a responsive
+flight strip area that stacks below the scope in portrait orientation.
+
 Critical patterns and gotchas for AI agents working on this SAGE simulator project.
 
 ---
