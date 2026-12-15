@@ -1022,6 +1022,9 @@ function operate(action, value) {
           '<p>Get both notices signed by ' +
           clock(s.level, group.due) +
           ' to earn 75 points and 25 seconds of extra help at Command. Even if the paper goes to press, keep working toward the regular deadlines.</p>' +
+          (group.ids.some((id) => s.calls[id - 1].reply && s.calls[id - 1].filed === null) && s.rings
+            ? '<p>Try calling back on the disputed account first. You can work the other notice while the clerk checks.</p>'
+            : '<p>Check the press estimate in the crew roster. A desk assignment can give the busiest room an extra hand.</p>') +
           menuActions(callButton('floor', 'Crew roster', 'primary'), callButton('close', 'Return')),
       )
     }

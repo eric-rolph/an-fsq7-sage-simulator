@@ -382,3 +382,39 @@ test('an identified callback stays open on return, and both signatures at press 
     assert.equal(result(s).onTime, 2)
   }
 })
+
+// A complete, unpaused route to all four bonuses. Each new call occupies
+// seven clock ticks, each reply two. No inspection of future paperwork.
+test('a prepared crew can make every edition with time to read the calls', () => {
+  let s = startLive(4)
+  for (const upgrade of ['clerk', 'line', null]) {
+    s.started = true
+    let work = 0
+    while (!s.finished) {
+      const p = s.plant
+      if (s.level === 1 && press(s)?.at === s.time) assert.ok(assign(s, 7))
+      const c = selected(s)
+      if (lamp(s)) assert.ok(favor(s, true))
+      if (p.heat[p.duty === 'A' ? 0 : 1] >= 76) plantAction(p, 'duty', p.duty === 'A' ? 'B' : 'A')
+      if (c && !dialing(s, c) && ++work >= (hasReply(s, c) ? 2 : 7)) {
+        open(s)
+        // Leave one earlier dispute open to save a callback for the last pair.
+        if ((s.level === 2 && c.id === 9) || !ring(s)) {
+          assert.equal(file(s, hasReply(s, c) ? c.confirmed : c.finding), 'accepted')
+        }
+        work = 0
+      }
+      if (press(s)?.at === s.time - 10) {
+        assert.ok(aid(s, 3, true))
+        assert.ok(aid(s, 0, true))
+      }
+      tick(s)
+    }
+    assert.equal(result(s).stars, 3)
+    assert.equal(result(s).editions, s.level === 2 ? 2 : 1)
+    if (upgrade) s = promote(s, upgrade)
+  }
+  const last = s.editions.at(-1)
+  assert.equal(last.due - last.at, 40)
+  assert.equal(Math.max(...last.ids.map((id) => s.calls[id - 1].signed)), last.due - 1)
+})

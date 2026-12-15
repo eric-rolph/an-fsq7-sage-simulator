@@ -24,6 +24,8 @@ Three offices in New England are trying to agree on a single picture of the even
 
 Your seven operators start with two each at Telephone, Computer and Display and one at Command. Walking to another floor takes three seconds. A floor always keeps at least one person. **Rush** moves one job to the front at every remaining desk. The forecasts run the filed work through a copy of the actual simulation, including the time lost walking between rooms. New filings and earned bonuses can change those forecasts.
 
+The final pair of notices comes with four sheets and a 40-second press deadline. Try saving a callback for it. Start the call, work on the other notice while the clerk searches, then check the press estimate in the crew roster. A spare hand at the right desk can save the edition.
+
 Command signs first and copies the log in spare moments. A signed sheet can still occupy one of the five drum slots. If the drum is full, a second person at Command can make more difference than another person at Computer. The duty computer slows at 80 heat and rests at 100. Changing duty pauses computer work for four seconds. Cooling both machines takes six.
 
 You have three director actions at the start of a normal watch. Use one to check a display copy with the light pen, spot a mismatched ledger row, run a small program or complete a telephone patch. A correct check gets that desk an extra hand for 25 seconds. A wrong check still spends the action. Moving people, changing priority and switching computers are free of action costs.
