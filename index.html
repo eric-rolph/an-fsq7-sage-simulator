@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07141d" />
     <meta
       name="description"
-      content="October 16–28, 1962. Lead a SAGE direction center through all thirteen days of the Cuban Missile Crisis."
+      content="October 16–28, 1962. Run a SAGE direction center around the clock through all thirteen days of the Cuban Missile Crisis."
     />
     <title>SAGE — Direction Center · AN/FSQ-7</title>
     <link rel="icon" href="./art/star.svg" />
@@ -93,7 +93,7 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
-          const live = JSON.parse(localStorage.getItem('sage.crisis.v1'))
+          const live = JSON.parse(localStorage.getItem('sage.continuous.v1'))
           $('liveWatch').querySelector('span').textContent = live?.run
             ? 'Resume crisis'
             : 'Thirteen days'

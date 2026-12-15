@@ -40,8 +40,8 @@ function dice(seed, day, channel, count) {
   return ((x ^ (x >>> 16)) >>> 0) % count
 }
 
-function context(w) {
-  const pressure = calendar(w.day).basePressure
+export function context(w) {
+  const pressure = w.wirePressure ?? calendar(w.day).basePressure
   return clamp(
     pressure + (w.worry >= 45 ? 1 : 0) - (w.trust >= 87 && w.worry < 15 && pressure > 1 ? 1 : 0),
     5,
@@ -197,13 +197,12 @@ export function materialize(s, slot) {
   if (history?.day === day) slot.sourceId = history.id
   if (story.proof === 'both') slot.due += 6
   if (w.pressure > s.plan.initialPressure) slot.due -= 2
-  if (story.answer === 'help') slot.due -= day === 0 ? 23 : 3
+  if (story.answer === 'help') slot.due -= day === 0 && (!s.tour || serial === 2) ? 23 : 3
 }
 
-export function openDay(s, world) {
-  const w = (s.world = world),
+export function prepareDay(s) {
+  const w = s.world,
     day = s.watch
-  w.pressure = context(w)
   const n = (s.plan = { ...calendar(day), initialPressure: w.pressure })
   n.choices = n.choices.map(([name, detail]) => [name, detail])
   n.loanTime = 24
@@ -237,6 +236,14 @@ export function openDay(s, world) {
       n.choices[0][1] = 'Her trainee takes over. Liaison slows for 6s. Mae recovers 22 fatigue.'
     } else n.memory = 'The Sunday trainees missed their lesson. Nobody on relief has learned Mae’s board yet.'
   }
+}
+
+export function openDay(s, world) {
+  const w = (s.world = world),
+    day = s.watch
+  w.pressure = context(w)
+  prepareDay(s)
+  const n = s.plan
   s.routine = standing(s.seed, day, w.pressure, w.weather, w.trust)
   const count =
     day === 0 ? 4 : 4 + Math.floor((w.pressure + 1) / 2) + Number(w.weather === 'fog' || w.worry >= 50)
@@ -340,6 +347,18 @@ export function changeTime(s) {
 }
 
 function addArrival(s, say, history = null) {
+  if (s.tour) {
+    if (s.tour.extras.length >= 3) return false
+    s.tour.extras.push({ at: s.time + (history ? 180 : 11), history })
+    say(
+      s,
+      'wire',
+      history
+        ? history.name + ' will call back on the return leg.'
+        : 'The next office passed us an extra flight.',
+    )
+    return true
+  }
   if (s.spill || s.time > 100 || s.deck.length >= 9) return false
   const at = Math.max(s.time + 10, Math.min(116, s.deck.at(-1).at + 6))
   s.spill = append(s, makeSlot(s, at, history ? 'return' : 'new', history))
@@ -363,25 +382,49 @@ export function report(s, t, right, say) {
     kind: right ? 'unknown' : 'review',
     tries: (t.history?.tries ?? -1) + 1,
   }
-  w.trust = clamp(w.trust + (right ? 1 : -7))
-  w.worry = clamp(w.worry + (right ? -2 : 9))
+  if (s.tour) {
+    const r = s.tour.current
+    r.calls++
+    if (!s.tour.auto) r.personal++
+    if (right) r.good++
+    else r.misses.push({ at: s.time, name: t.name, id: t.id })
+    if (t.filed === 'help' && right) r.saved++
+    if (t.history && right && t.filed !== 'unknown') r.resolved++
+    r.latest = { at: s.time, name: t.name, id: t.id, right, order: t.filed, after: t.after }
+    if (!s.tour.auto || t.paged || !right || t.filed === 'help' || t.history || t.filed === 'unknown')
+      r.events.push({
+        at: s.time,
+        text:
+          t.id +
+          (t.history ? ' ← ' + t.history.id : '') +
+          ' · ' +
+          t.name +
+          ' · ' +
+          (right ? t.after : 'Report disputed. Review requested.'),
+      })
+    if (s.tour.auto) t.by = s.tour.teams[s.tour.team].name
+    t.actor = s.tour.auto ? 'crew' : 'director'
+  }
+  w.trust = clamp(w.trust + (right ? (!s.tour || s.tour.current.good % 7 === 0 ? 1 : 0) : -7))
+  w.worry = clamp(w.worry + (right ? (s.tour ? -1 : -2) : 9))
   for (const [i, d] of ['idDesk', 'liaison'].entries())
     if (Object.hasOwn(t.replies, d) && right) w.skill[i] = clamp(w.skill[i] + 1, 36)
   if (t.history && t.origin === 'amend' && right && t.filed !== 'unknown') w.cleared++
   if (!right || t.filed === 'unknown') {
     if (!right) w.missed++
-    if (w.backlog.length < 8) w.backlog.push(h)
+    if (s.tour) h.ready = s.time + 480
+    if (w.backlog.length < (s.tour ? 12 : 8)) w.backlog.push(h)
     else w.worry = clamp(w.worry + 4)
   }
   if (right && t.filed === 'help') w.saved++
   if (right && t.filed === 'handoff' && ++w.handoffs % 3 === 0) w.favors = clamp(w.favors + 1, 3)
   w.pressure = context(w)
-  if (!right && w.worry >= 35) addArrival(s, say)
+  if (!right && w.worry >= 35 && (!s.tour || s.tour.current.misses.length === 1)) addArrival(s, say)
   if (
     right &&
     !t.history &&
     t.filed === 'known' &&
-    s.time < 58 &&
+    (s.tour ? s.tour.current.calls % 3 === 0 : s.time < 58) &&
     s.watch > 0 &&
     dice(s.seed, s.watch, w.serial + 50, 3) === 0
   )
@@ -486,6 +529,11 @@ export function policy(s, id, say) {
   }
   w.pressure = context(w)
   s.choice = id
+  if (s.tour)
+    s.tour.current.events.push({
+      at: s.time,
+      text: s.plan.titleCall + ' · ' + s.plan.choices[id][0] + (s.tour.auto ? ' (chief)' : ' (you)'),
+    })
   const voice = !yes
     ? ''
     : s.plan.policy === 'shop'
@@ -516,7 +564,14 @@ export function support(s, kind, say) {
     const i = w.fatigue.indexOf(Math.max(...w.fatigue))
     fatigue(w, i, -20)
     s.moving = 18
-    say(s, 'rest', crewNames[i] + ' is getting a break. Relief tied up for 18s.')
+    say(
+      s,
+      'rest',
+      (s.tour?.teams[s.tour.team].names ?? crewNames)[i] +
+        (s.tour
+          ? ' is getting a break. Relief tied up for 2m 24s.'
+          : ' is getting a break. Relief tied up for 18s.'),
+    )
   }
   s.assist = kind
   return true

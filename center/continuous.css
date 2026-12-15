@@ -1,0 +1,253 @@
+/* The watch strip keeps time and authority visible alongside the CRT. */
+#watchstrip:not([hidden]) {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  order: -2;
+}
+#watchstrip .console-key {
+  min-height: 42px;
+  padding: 7px 12px;
+  flex: 0 0 auto;
+}
+#watchstrip .authority {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  color: #eddabc;
+  font:
+    700 clamp(15px, 1.2vw, 21px)/1.2 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+#watchstrip .authority i {
+  border-radius: 50%;
+  background: #ffb67c;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 8px #fe904885;
+}
+#watchstrip .authority.away i {
+  background: #80ddc6;
+  box-shadow: 0 0 8px #7bd6c5;
+}
+#watchstrip .authority.away {
+  color: #9adfc9;
+}
+#watchstrip .recall {
+  color: #ffa476;
+}
+#watchstrip .authority small,
+.watch-tabs small,
+.rate-options small {
+  display: block;
+  color: #c7d8dd;
+  font:
+    500 clamp(11px, 0.85vw, 15px)/1.3 Plex,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#watchstrip .custody,
+.round #controls .custody,
+.round .lit {
+  background: linear-gradient(#286261, #1d4248);
+  border-color: #88c9b4;
+  color: #baffdf;
+}
+.round .watch-head #speed {
+  width: auto;
+  min-width: 58px;
+  padding: 0 8px;
+  letter-spacing: 0.02em;
+  color: #ffcf96;
+}
+.round .news-copy {
+  margin: 14px 0;
+  padding: 12px 0;
+  border: dashed #877152;
+  border-width: 1px 0;
+  font-size: 1em;
+  line-height: 1.36;
+}
+.news-copy strong,
+.news-copy b {
+  display: block;
+}
+.news-copy b {
+  font:
+    600 0.82em/1.3 Mono,
+    monospace;
+  text-transform: uppercase;
+}
+.news-copy strong {
+  font:
+    700 1.3em/1.1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 6px 0;
+}
+.round .watch-tabs,
+.round .rate-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.round .watch-tabs button {
+  border: 1px solid #607583;
+  border-radius: 3px;
+  color: #fae1ba;
+  padding: 7px;
+  background-color: #203745;
+}
+.round .watch-tabs .lit {
+  border-color: #9ce9d8;
+}
+.round .roster-line {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #395364;
+  border-radius: 3px;
+  background: #111f2a;
+}
+.round .roster-line.now {
+  border-color: #86c7b6;
+  background: #15323b;
+}
+.round .roster-line b {
+  color: #89dbc8;
+  font-size: 14px;
+}
+.round .roster-line small {
+  float: right;
+  color: #fac389;
+}
+.round .roster-line > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.round #boardPanel .crisis-options .lit strong {
+  color: #acffdd;
+}
+.round #boardPanel .rate-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.round .rate-options .order-key {
+  padding: 14px;
+}
+.round #boardPanel .rate-options strong {
+  font-size: 25px;
+}
+.round #boardPanel .line-item {
+  font-size: 14px;
+}
+.round .duo .actions {
+  margin-top: 15px;
+}
+.round .duo .actions + small {
+  display: block;
+  color: #c7d8dd;
+  margin-top: 9px;
+}
+.round #controls .pair .primary {
+  width: auto;
+  min-width: 0;
+}
+.round .voice-card {
+  display: none;
+}
+.round .sd-led {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  .round #watchstrip {
+    order: -8;
+  }
+  .round .watch-head #speed {
+    font-size: 14px;
+    min-width: 42px;
+    padding: 0 5px;
+  }
+  #watchstrip .console-key {
+    padding: 6px 10px;
+    min-height: 38px;
+    font-size: 15px;
+  }
+  .round #centerKey {
+    order: -9;
+  }
+  .round #boardPanel .duo {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (max-width: 410px) {
+  .round .watch-head {
+    gap: 4px;
+  }
+  .round .on-time {
+    display: none;
+  }
+  .round #watchstrip .authority {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .round #watchstrip .authority small {
+    font-size: 11px;
+  }
+  #watchstrip .console-key {
+    padding: 5px 7px;
+  }
+}
+
+.relief-dial {
+  margin: 15px 0 19px;
+  font:
+    700 clamp(12px, 0.99vw, 16px)/1 Barlow,
+    sans-serif;
+  color: #635747;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.relief-dial > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.relief-dial span {
+  border-bottom: 3px solid #ab9d80;
+  padding: 7px 0 6px;
+}
+.relief-dial span.present {
+  color: #87351b;
+  border-color: #a53c20;
+}
+.relief-dial .timeline {
+  position: relative;
+  height: 8px;
+  background: repeating-linear-gradient(to right, #77684e 0 1px, transparent 1px calc(100% / 24));
+}
+.relief-dial .timeline i {
+  position: absolute;
+  margin-left: -5px;
+  top: 1px;
+  border: 5px solid transparent;
+  border-top: 9px solid #9e3219;
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  .round #boardPanel .duo .launch-crew {
+    position: sticky;
+    bottom: 0;
+  }
+  .relief-dial {
+    margin: 8px 0 13px;
+  }
+}

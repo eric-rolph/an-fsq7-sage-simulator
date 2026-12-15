@@ -2,6 +2,8 @@ import { decorate, icon, reduce } from '../art.js'
 import { Sound } from '../sound.js'
 import { SectorVoice, dialogue as shortAudio } from './sector-voice.js'
 import { CrisisVoice, dialogue as longAudio } from './crisis-voice.js'
+import * as watch from './continuous-desk.js'
+import { continuous, recover, snapshot, elapse, instruct, END } from './continuous-model.js'
 import * as book from './crisis-desk.js'
 import { changeTime, choiceDetail } from './crisis-world.js'
 import { answered, campaign, schedule, resume, serialize, relieve } from './sector-model.js'
@@ -25,7 +27,7 @@ import {
   result,
   retry,
   save,
-  send,
+  send as sendLegacy,
 } from './sector-model.js'
 
 decorate()
@@ -61,9 +63,17 @@ const params = new URLSearchParams(location.search)
 const day = Number(new Date().toISOString().slice(0, 10).replaceAll('-', ''))
 const daily = params.has('daily')
 const full = !daily && !params.has('short')
+const round = full && !params.has('evenings')
+const send = round ? instruct : sendLegacy
+const countdown = (t) => (round ? watch.duration(t) : t + 's')
+document.body.classList.toggle('round', round)
 document.body.classList.toggle('crisis', full)
 if (!full) document.title = 'SAGE • Air Defense Watch'
-const slot = full ? 'sage.crisis.v1' : 'sage.sector.v1.' + (daily ? 'daily' : 'career')
+const slot = round
+  ? 'sage.continuous.v1'
+  : full
+    ? 'sage.crisis.v1'
+    : 'sage.sector.v1.' + (daily ? 'daily' : 'career')
 let unavailable = false
 let brokenSave = false
 function restore() {
@@ -71,8 +81,15 @@ function restore() {
   try {
     const data = JSON.parse(raw)
     if (data?.run) {
-      const run = full ? resume(data.run) : load(data.run)
-      if (!daily || run.seed === day) return { run, begun: data.begun === true }
+      const run = round ? recover(data.run) : full ? resume(data.run) : load(data.run)
+      if (!daily || run.seed === day)
+        return {
+          run,
+          begun: data.begun === true,
+          rate: data.rate,
+          delegateRate: data.delegateRate,
+          fraction: data.fraction,
+        }
     }
   } catch {
     if (raw) {
@@ -81,14 +98,20 @@ function restore() {
       brokenSave = true
     }
   }
-  return { run: full ? campaign() : career(daily ? day : 0), begun: false }
+  return { run: round ? continuous() : full ? campaign() : career(daily ? day : 0), begun: false }
 }
-let { run, begun } = restore()
+const restored = restore()
+let { run, begun } = restored
 let s = run.s,
   paused = begun,
-  rate = 1,
+  rate = round ? (watch.rates.includes(restored.rate) ? restored.rate : run.s.tour.auto ? 600 : 8) : 1,
+  delegateRate = round && watch.rates.includes(restored.delegateRate) ? restored.delegateRate : 600,
+  selectedCrew = 0,
   last = performance.now(),
-  fraction = 0
+  fraction =
+    round && Number.isFinite(restored.fraction) && restored.fraction > 0 && restored.fraction < 1
+      ? restored.fraction
+      : 0
 const panel = $('boardPanel')
 const sound = new Sound(),
   radio = new SectorVoice(),
@@ -124,22 +147,37 @@ const view = {
 }
 function glass() {
   const first = s.tracks[0]
-  const guide = !s.watch && !first.closed && !first.pending && !first.tag && !view.selected ? [first.id] : []
-  return sectorView(s, { ...view, guide, reduced: reduce.matches, phase: fraction })
+  const guide =
+    first && !s.watch && !first.closed && !first.pending && !first.tag && !view.selected ? [first.id] : []
+  return sectorView(s, {
+    ...view,
+    guide,
+    reduced: reduce.matches || (round && !paused && rate > 60),
+    phase: fraction,
+  })
 }
 const allRecords = () => sectorView(s, { archive: true }).records
 const active = () => get(s, view.selected)
 const running = () => begun && !paused && !modal && !s.done && !document.hidden
 const night = () => schedule(s)
-const store = () => storage(slot, JSON.stringify({ begun, run: full ? serialize(run) : save(run) }))
+const store = () =>
+  storage(
+    slot,
+    JSON.stringify({
+      begun,
+      ...(round ? { rate, delegateRate, fraction } : {}),
+      run: round ? snapshot(run) : full ? serialize(run) : save(run),
+    }),
+  )
 function clock(time) {
-  const n = night().start * 60 + time * 8
+  const n = night().start * 60 + Math.floor(time * 8)
   return [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60]
     .map((v) => String(v).padStart(2, '0'))
     .join(':')
 }
 
 function speak(id, play = true, force = false) {
+  if (round && ((rate > 60 && !paused) || (s.tour.team !== 2 && id !== 'farewell'))) return
   const now = performance.now()
   if (
     !force &&
@@ -189,10 +227,23 @@ function start() {
 }
 
 function handleEvents() {
+  if (round) {
+    if (view.selected && !allRecords().some((t) => t.id === view.selected)) view.selected = null
+    if (s.tour.alert) {
+      paused = true
+      fraction = 0
+      cue('warning')
+      view.filter = 'all'
+      view.zoom = 1
+      if (s.tour.alert.id) view.selected = s.tour.alert.id
+      if (!modal) show('page')
+    }
+  }
   for (const event of s.events) {
+    if (round && s.tour.auto) continue
     if (event.voice === 'bulletin' || event.voice === 'amend' || event.voice === 'returning')
       Object.assign(view, { filter: 'all', zoom: 1, labels: true })
-    if (['new', 'crowd'].includes(event.voice) && s.tracks.at(-1).relay)
+    if (['new', 'crowd'].includes(event.voice) && s.tracks.at(-1)?.relay)
       Object.assign(view, { filter: 'all', zoom: 1, labels: true })
     else if (['new', 'crowd'].includes(event.voice) && view.filter === 'calls') view.filter = 'all'
     if (event.voice === 'clock' || event.voice === 'chief') cue('warning')
@@ -200,15 +251,15 @@ function handleEvents() {
     if (['reply', 'call', 'bulletin'].includes(event.voice)) cue('radio')
   }
   const lastVoiced = s.events.findLast((e) => e.voice)
-  if (lastVoiced) {
+  if (lastVoiced && !(round && s.tour.auto)) {
     const away =
       !full && s.watch === 0 && s.penalty === 'liaison' && dialogue[lastVoiced.voice]?.speaker === 'Mae'
     if (!away) speak(lastVoiced.voice)
     else if (lastVoiced.voice === 'call') speak('reply')
   }
-  if (active()?.unread && view.filter !== 'calls') send(s, 'read', view.selected)
+  if (active()?.unread && !s.tour?.auto && view.filter !== 'calls') send(s, 'read', view.selected)
   if (s.done) {
-    cue(result(s).passed ? 'win' : 'fail')
+    cue((round ? s.world.trust >= 60 : result(s).passed) ? 'win' : 'fail')
     show('result')
   }
   store()
@@ -221,6 +272,11 @@ function action(...args) {
 }
 function pick(id) {
   if (s.done || modal) return
+  if (round && s.tour.auto) {
+    if (s.tour.alert) return show('page')
+    if (get(s, id) && !get(s, id).closed) takeControl(id)
+    else paused = true
+  }
   activate()
   if (!allRecords().some((r) => r.id === id)) return
   if (!glass().records.some((r) => r.id === id)) view.filter = 'all'
@@ -250,8 +306,8 @@ function deskKey(t, d) {
   const sub = called
     ? 'On file ✓'
     : pending
-      ? (pending.rush ? 'Priority' : 'Calling') + ' · ' + time + 's'
-      : 'Request · ' + time + 's'
+      ? (pending.rush ? 'Priority' : 'Calling') + ' · ' + countdown(time)
+      : 'Request · ' + countdown(time)
   return key(
     'ask',
     desks[d] + '<small>' + sub + '</small>',
@@ -286,10 +342,14 @@ function consolePanel() {
     items
       .map(
         (r) =>
-          `<button data-do="select" data-value="${r.id}" aria-pressed="${r === t}" class="${r.due - s.time <= 10 ? 'due' : ''}">◇ ${r.id}<small>${r.unread ? 'CALL' : r.pending ? 'WAIT' : r.tag || ''} ${r.due - s.time}s</small></button>`,
+          `<button data-do="select" data-value="${r.id}" aria-pressed="${r === t}" class="${r.due - s.time <= 10 ? 'due' : ''}">◇ ${r.id}<small>${r.unread ? 'CALL' : r.pending ? 'WAIT' : r.tag || ''} ${countdown(r.due - s.time)}</small></button>`,
       )
       .join(''),
   )
+  if (round && !begun) {
+    card('16 Oct 62 / DC–02', 'Day 1 of 13', 'The midnight watch', watch.introduction(s), watch.openingKeys())
+    return
+  }
   if (!begun && full) {
     card(
       'Night ' + (s.watch + 1) + ' / 13',
@@ -319,7 +379,24 @@ function consolePanel() {
   const waiting = s.brief === 'waiting'
   const routine = allRecords().find((r) => r.id === view.selected && r.background)
   const further = items[0]
-  const forward = key('jump', 'Next event »', '', 'console-key')
+  const forward = key('jump', s.tour?.auto ? 'Until needed »' : 'Next event »', '', 'console-key')
+  if (round && ((s.tour.auto && !routine) || (!t && !routine && !items.length && !waiting && !decision(s)))) {
+    const a = s.tour
+    const desc = a.alert ? 'Recall waiting' : a.auto ? 'Crew has control' : 'Standing watch'
+    card(
+      'Shift ' + (a.shift + 1) + ' / 39',
+      watch.date(s.time) + ' · ' + s.world.weather,
+      desc,
+      watch.situation(s),
+      pair(
+        a.alert
+          ? key('page', 'Answer recall', '', 'primary')
+          : key('journal', 'Duty book', '', 'console-key'),
+        forward,
+      ),
+    )
+    return
+  }
   if (routine) {
     const witness = items.find((r) => r.relay?.[0] === routine.id && !answered(r, 'liaison'))
     card(
@@ -396,7 +473,9 @@ function consolePanel() {
       pair(
         further
           ? key('select', 'Work ' + further.id + ' ›', further.id, 'console-key')
-          : key('log', 'Review log', '', 'console-key'),
+          : s.tour?.rejoin
+            ? key('resumeTeam', 'Hand back ›', '', 'console-key custody')
+            : key('log', 'Review log', '', 'console-key'),
         forward,
       ),
     )
@@ -439,7 +518,7 @@ function consolePanel() {
       (t.history
         ? ' / ' + (t.origin === 'return' ? 'Return' : 'Review') + ' · ' + (16 + t.history.day) + ' Oct'
         : ' / inquiry'),
-    t.due - s.time + 's left',
+    countdown(t.due - s.time) + ' left',
     t.name,
     '<p>' + t.lead + '</p>' + relay + details,
     body,
@@ -460,15 +539,18 @@ function plant() {
           ' Director · ' +
           n.titleCall +
           ' <b>' +
-          (n.decision + 24 - s.time) +
-          's &nbsp;›</b>',
+          countdown(n.decision + 24 - s.time) +
+          ' &nbsp;›</b>',
       ),
     )
   } else if (waiting) {
     const sending = view.selected?.startsWith('B')
     html(
       'chief',
-      key('flash', `<strong>Air Division · ${b.due - s.time}s</strong> Show ${b.name} / ${b.code} ›`),
+      key(
+        'flash',
+        `<strong>Air Division · ${countdown(b.due - s.time)}</strong> Show ${b.name} / ${b.code} ›`,
+      ),
     )
     $('chief').classList.toggle('sending', !!sending)
   }
@@ -476,9 +558,9 @@ function plant() {
   text(
     'relief',
     s.penalty
-      ? (unavailable ? 'Away' : desks[s.penalty] + ' short') + ' · ' + (s.until - s.time) + 's'
+      ? (unavailable ? 'Away' : desks[s.penalty] + ' short') + ' · ' + countdown(s.until - s.time)
       : s.moving
-        ? (full && s.moving > 3 ? 'Covering · ' : 'Moving · ') + s.moving + 's'
+        ? (full && s.moving > 3 ? 'Covering · ' : 'Moving · ') + countdown(s.moving)
         : full
           ? 'Select a desk · Fatigue'
           : 'Assign one extra hand',
@@ -497,7 +579,7 @@ function plant() {
             : ids.length
               ? ids.join(' ')
               : 'Free'
-        if (s.moving && assigned) detail = 'In ' + s.moving + 's'
+        if (s.moving && assigned) detail = 'In ' + countdown(s.moving)
         return `<button data-do="crew" data-value="${d}" aria-pressed="${assigned}" ${!begun || !!s.moving || unavailable ? 'disabled' : ''}><strong>${desks[d]}</strong><small>${full && !ids.length && !s.moving && !(d === 'plant' && assigned) ? book.crewValue(s, i) : detail}</small></button>`
       })
       .join(''),
@@ -515,24 +597,37 @@ function plant() {
   $('swap').disabled = !begun || s.switching > 0
   $('swap').setAttribute('aria-pressed', s.heat[s.duty] >= 80)
   $('swap').title =
-    'Transfer duty in ' + (full ? changeTime(s) : 4) + 's. Heat slows ID at 80%. At 100%, the crew needs 12s.'
+    'Transfer duty in ' +
+    countdown(full ? changeTime(s) : 4) +
+    '. Heat slows ID at 80%. At 100%, the crew needs ' +
+    countdown(12) +
+    '.'
 }
 function paint() {
   sync()
-  text('dateCode', night().dates + ' · Sector')
+  text('dateCode', (round && s.done ? '29 OCT 62' : night().dates) + ' · Sector')
   text('watchName', (daily ? 'Daily · ' : '') + 'Boston Air Defense Sector')
-  text('at', clock(s.time))
+  text('at', clock(s.time + (round ? fraction : 0)))
   text('watchNo', s.watch + 1 + (full ? ' / 13' : ' / 3'))
   if (full) {
     $('centerKey').hidden = false
-    html('centerKey', book.airHead(s))
-    text('countLabel', 'Night')
+    html('centerKey', round ? watch.head(s) : book.airHead(s))
+    text('countLabel', round ? 'Day' : 'Night')
     text('watchName', 'Thirteen days · Boston')
-    text('swap', s.switching ? s.switching + 's' : 'Switch ' + 'BA'[s.duty] + ' · ' + changeTime(s) + 's')
+    text(
+      'swap',
+      s.switching ? countdown(s.switching) : 'Switch ' + 'BA'[s.duty] + ' · ' + countdown(changeTime(s)),
+    )
   }
-  text('score', result(s).good + ' / ' + s.deck.length)
+  if (round) {
+    const r = s.tour.current
+    text('score', r.good + ' / ' + r.calls)
+    $('watchstrip').hidden = !begun || s.done
+    html('watchstrip', watch.strip(s, begun))
+    $('speed').title = 'Time compression · choose playback speed'
+  } else text('score', result(s).good + ' / ' + s.deck.length)
   text('speed', rate + '×')
-  $('elapsed').style.width = (s.time / Math.max(...s.deck.map((t) => t.due))) * 100 + '%'
+  $('elapsed').style.width = (s.time / (round ? END : Math.max(...s.deck.map((t) => t.due)))) * 100 + '%'
   html('hold', icon(paused || !begun ? 'play' : 'pause'))
   $('hold').dataset.paused = String(paused)
   $('hold').setAttribute('aria-label', !begun ? 'Take the watch' : paused ? 'Resume watch' : 'Pause watch')
@@ -561,7 +656,7 @@ function paint() {
 }
 
 function guide() {
-  return `<p>You run the Boston sector and work its situation display. The clock stops while this guide is open. The sector clock runs eight times faster than the countdowns, which show playing seconds.</p>
+  const text = `<p>You run the Boston sector and work its situation display. The clock stops while this guide is open. The sector clock runs eight times faster than the countdowns, which show playing seconds.</p>
   <h3>01 &nbsp; Put the light gun on a track</h3>
   <p>Touch a <b>◇ diamond</b> or its number. Ask <b>Identification</b> for records or <b>Liaison</b> for a voice call. You can work another track while you wait. WAIT means the desk is busy. CALL means a reply has come in. When a flight holds a message, select its circle and copy the relay to save a phone call.</p>
   <h3>02 &nbsp; Give Air Division your word</h3>
@@ -571,13 +666,24 @@ function guide() {
   <p>Send the relief operator to the busiest desk. They take 3s to move. <b>Rush</b> puts a call first and uses a priority line. ID depends on the duty computer. At 80% heat it slows. At 100% it stops for 12s. Switch in 4s or staff Computer to keep it cool.</p>
   <p>Answer the <b>director’s call</b> about your crew. If Air Division asks to see a flight, find its short code under a circle on <b>All</b> and send the mark. A good briefing earns a priority line.</p>
   ${
-    full
-      ? book.directions
-      : `<h3>04 &nbsp; Make relief</h3>
+    round
+      ? watch.guide
+      : full
+        ? book.directions
+        : `<h3>04 &nbsp; Make relief</h3>
   <p>Miss at most two calls to pass. Earn a second star with a correct briefing and at most one miss. For three, answer every track correctly and both command calls without a forced computer switch. Each accepted report earns 100 points, plus 20 with 12s to spare and 10 for asking only the desks you need.</p>`
   }
   <p><b>Space</b> pauses while you give orders. <b>N</b> steps to the next event. <b>I</b> opens the track index. <b>A / L</b> call ID or Liaison. <b>1–4</b> file a decision. <b>Esc</b> opens the menu.</p>
   <p class="fine">A fictional Cold War drama. You combine several jobs. The people, flights, calls, symbols, time limits and machine workload are dramatized. Voices are synthetic.</p>`
+  return round
+    ? text
+        .replace(
+          'The sector clock runs eight times faster than the countdowns, which show playing seconds.',
+          'Deadlines use sector time in minutes and seconds.',
+        )
+        .replace('3s to move', '24s to move')
+        .replace('12s. Switch in 4s', '96s. Switch early')
+    : text
 }
 
 function debrief() {
@@ -610,26 +716,43 @@ const menuLinks = () =>
 function show(which) {
   modal = which
   sync()
-  panel.classList.toggle('wide', full && ['center', 'journal', 'result'].includes(which))
+  panel.classList.toggle(
+    'wide',
+    full && ['center', 'journal', 'result', 'delegate', 'roster'].includes(which),
+  )
   const n = night()
   let title = '',
     body = '',
     back = true
   switch (which) {
+    case 'page':
+      title = s.tour.alert.title
+      body = watch.recallCard(s)
+      back = false
+      break
+    case 'delegate':
+    case 'roster':
+      title = which === 'delegate' ? 'Delegate the watch' : 'Shift orders'
+      body = watch.orders(s, selectedCrew)
+      break
+    case 'compression':
+      title = 'Time compression'
+      body = watch.compression(s, rate)
+      break
     case 'center':
       title = 'Direction center'
-      body = book.center(s, begun)
+      body = round ? watch.center(s, begun) : book.center(s, begun)
       break
     case 'journal':
       title = 'Duty book'
-      body = book.journal(s)
+      body = round ? watch.journal(s) : book.journal(s)
       break
     case 'menu':
       if (full) {
         title = 'Thirteen days'
-        body = `<p>Boston Air Defense Sector · October 1962<br>Night ${s.watch + 1} of 13 · ${n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
+        body = `<p>Boston Air Defense Sector · October 1962<br>${round ? 'Day ' + (s.watch + 1) + ' of 13 · Shift ' + (s.tour.shift + 1) + ' of 39' : 'Night ' + (s.watch + 1) + ' of 13 · ' + n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
           ${pair(key('journal', 'Duty book', '', 'secondary'), key('help', 'Field guide', '', 'secondary'))}
-          ${pair(key('short', 'Three nights', '', 'secondary'), key('mode', 'Daily watch', '', 'secondary'))}
+          ${key('campaignMode', round ? 'Evening campaign' : 'Continuous campaign', '', 'secondary')}${pair(key('short', 'Three nights', '', 'secondary'), key('mode', 'Daily watch', '', 'secondary'))}
           ${key('new', 'New campaign', '', 'secondary')}</div>${menuLinks()}`
         back = false
         break
@@ -654,7 +777,7 @@ function show(which) {
       const b = briefing(s)
       title = 'Air Division calling'
       body =
-        `<p>“${b.text}”</p><p>Find the circle labelled <b>${b.code}</b> for <b>${b.name}</b>. Touch it, then send its mark. ${b.due - s.time}s left.</p>` +
+        `<p>“${b.text}”</p><p>Find the circle labelled <b>${b.code}</b> for <b>${b.name}</b>. Touch it, then send its mark. ${countdown(b.due - s.time)} left.</p>` +
         key('find', 'Show all flights', '', 'primary')
       break
     }
@@ -671,7 +794,7 @@ function show(which) {
       body = s.activity
         .slice()
         .reverse()
-        .map((a) => `<p class="line-item"><b>${clock(a.time)}</b> ${a.msg}</p>`)
+        .map((a) => `<p class="line-item"><b>${round ? watch.stamp(a.time) : clock(a.time)}</b> ${a.msg}</p>`)
         .join('')
       break
     case 'new':
@@ -684,6 +807,12 @@ function show(which) {
         key(which === 'new' ? 'fresh' : 'retry', 'Start again', '', 'primary')
       break
     case 'result':
+      if (round) {
+        title = 'Last relief'
+        body = watch.ending(s)
+        back = false
+        break
+      }
       if (full) {
         title = s.watch === 12 ? 'The last watch' : 'Change of watch'
         body = book.turnover(s)
@@ -695,7 +824,7 @@ function show(which) {
       back = false
       break
   }
-  panel.innerHTML = `<label>DC–02 &nbsp; / &nbsp; ${n.dates} &nbsp; / &nbsp; ${clock(s.time)}</label><h2 id="panelTitle">${title}</h2>${body}
+  panel.innerHTML = `<label>DC–02 &nbsp; / &nbsp; ${round && s.done ? '29 OCT 62' : n.dates} &nbsp; / &nbsp; ${clock(s.time)}</label><h2 id="panelTitle">${title}</h2>${body}
     ${back ? key('close', s.done ? 'Relief log' : 'Back to console', '', 'secondary back-key') : ''}`
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
@@ -703,6 +832,7 @@ function show(which) {
 }
 function dismiss() {
   if (s.done) return show('result')
+  if (round && s.tour.alert) return show('page')
   panel.close()
   modal = ''
   last = performance.now()
@@ -711,6 +841,10 @@ function dismiss() {
 function changeWatch() {
   s = run.s
   begun = paused = false
+  if (round) {
+    rate = 8
+    delegateRate = 600
+  }
   fraction = 0
   Object.assign(view, { selected: null, filter: 'all', zoom: 1, labels: true })
   dismiss()
@@ -720,8 +854,109 @@ function changeWatch() {
   paint()
 }
 
+function takeControl(target) {
+  const p = s.tour.alert
+  if (!instruct(s, 'take')) return
+  if (modal) dismiss()
+  paused = true
+  rate = 8
+  fraction = 0
+  Object.assign(view, { selected: target || p?.id || open(s)[0]?.id || null, zoom: 1, filter: 'all' })
+  handleEvents()
+  if (p?.kind === 'chief') show('chief')
+  if (p?.kind === 'flash') show('flash')
+  if (['crew', 'plant', 'review'].includes(p?.kind)) show('center')
+}
+function launch(speed) {
+  if (modal) dismiss()
+  if (!begun) activate()
+  brokenSave = false
+  paused = false
+  rate = speed
+  last = performance.now()
+  if (s.tour.auto) delegateRate = speed
+  store()
+  paint()
+}
+function shiftKey(k, v) {
+  switch (k) {
+    case 'roster':
+    case 'delegate':
+      selectedCrew = s.tour.team
+      show(k)
+      break
+    case 'team':
+      selectedCrew = Number(v)
+      show(modal)
+      break
+    case 'recall':
+    case 'assign': {
+      const scroll = panel.scrollTop
+      const command = k === 'assign' ? [k, selectedCrew, v] : [k, v]
+      if (instruct(s, ...command)) {
+        store()
+        paint()
+        show(modal)
+        panel.scrollTop = scroll
+      }
+      break
+    }
+    case 'resumeTeam':
+      v = s.tour.until === s.tour.shift + 1 ? 'watch' : 'continuous'
+    // fall through
+    case 'run':
+      if (instruct(s, 'delegate', v)) {
+        view.selected = null
+        view.filter = 'all'
+        view.zoom = 1
+        fraction = 0
+        voice.stop()
+        launch(delegateRate)
+      }
+      break
+    case 'release':
+      if (instruct(s, 'release')) {
+        view.selected = null
+        launch(delegateRate)
+      }
+      break
+    case 'take':
+      takeControl()
+      break
+    case 'page':
+      show('page')
+      break
+    case 'speed':
+      show('compression')
+      break
+    case 'rate':
+      launch(Number(v))
+      break
+    case 'swap':
+      if (begun) action('swap')
+      break
+    case 'jump':
+      if (!begun) break
+      if (s.tour.alert) {
+        show('page')
+        break
+      }
+      fraction = 0
+      elapse(s, END, true)
+      if (!s.tour.auto && rate > 8) {
+        rate = 8
+        paused = true
+      }
+      handleEvents()
+      break
+    default:
+      return false
+  }
+  return true
+}
 function press(k, v) {
   if (!mute) sound.unlock()
+  if (round && shiftKey(k, v)) return
   if (['menu', 'journal', 'center', 'log', 'help', 'index', 'chief', 'flash', 'new', 'reset'].includes(k))
     return show(k)
   switch (k) {
@@ -731,6 +966,9 @@ function press(k, v) {
     case 'relieve':
       if (relieve(run, Number(v))) changeWatch()
       return
+    case 'campaignMode':
+      location.href = round ? './live.html?evenings' : './live.html'
+      return
     case 'short':
       location.href = './live.html?short'
       return
@@ -739,7 +977,9 @@ function press(k, v) {
       return
     case 'fresh':
       brokenSave = false
-      run = (full ? campaign : career)(daily ? day : crypto.getRandomValues(new Uint32Array(1))[0] || 1)
+      run = (round ? continuous : full ? campaign : career)(
+        daily ? day : crypto.getRandomValues(new Uint32Array(1))[0] || 1,
+      )
       return changeWatch()
     case 'retry':
       retry(run)
@@ -759,6 +999,7 @@ function press(k, v) {
       return action('choose', Number(v))
     case 'relay': {
       const source = view.selected
+      if (s.tour?.auto) takeControl(v)
       view.selected = v
       return action('relay', v, source)
     }
@@ -783,6 +1024,7 @@ function press(k, v) {
     case 'pause':
       if (!begun) return start()
       paused = !paused
+      if (round) store()
       last = performance.now()
       break
     case 'speed':
@@ -838,6 +1080,8 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || modal || e.target.matches('input')) return
   const k = e.key.toLowerCase()
   const shortcuts = { ' ': 'pause', i: 'index', n: 'jump', escape: 'menu', '?': 'help', a: 'ask', l: 'ask' }
+  if (round && k === 'd') return press(s.tour.auto ? 'take' : 'delegate')
+  if (round && k === 't') return show('compression')
   if (full && k === 'c') return show('center')
   if (full && k === 'j') return show('journal')
   if (Object.hasOwn(shortcuts, k)) {
@@ -846,7 +1090,10 @@ document.addEventListener('keydown', (e) => {
   } else if (/^[1-4]$/.test(k) && canOrder(active())) press('file', Object.keys(orders)[Number(k) - 1])
 })
 function suspend() {
-  if (begun && !s.done) paused = true
+  if (begun && !s.done) {
+    paused = true
+    if (round) store()
+  }
   voice.stop()
   paint()
 }
@@ -856,22 +1103,32 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', suspend)
 function loop(now) {
   if (running()) {
-    fraction += (Math.min(Math.max(0, now - last), 1500) * rate) / 1000
+    fraction += (Math.min(Math.max(0, now - last), 1500) * rate) / (round ? 8000 : 1000)
+    if (round && fraction < 1) text('at', clock(s.time + fraction))
     if (fraction >= 1) {
       const seconds = Math.floor(fraction)
       fraction -= seconds
-      advance(s, seconds)
+      if (round) {
+        elapse(s, seconds, rate > 8)
+        if (!s.tour.auto && rate > 8 && s.events.length) {
+          paused = true
+          rate = 8
+          fraction = 0
+        }
+        if (s.done) fraction = 0
+      } else advance(s, seconds)
       handleEvents()
     }
   }
   last = now
   requestAnimationFrame(loop)
 }
-speak(s.activity.findLast((e) => e.voice).voice, false)
+speak(s.activity.findLast((e) => e.voice)?.voice ?? 'day0', false)
 paint()
 mountGlass($('glass'), glass, pick)
 $('live').inert = false
 document.querySelector('.watch-name').disabled = false
-if (params.has('guide')) show('help')
+if (s.tour?.alert) show('page')
+else if (params.has('guide')) show('help')
 else if (s.done) show('result')
 requestAnimationFrame(loop)

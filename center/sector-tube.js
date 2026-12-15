@@ -81,7 +81,7 @@ export function sectorView(s, view = {}) {
   const { selected = null, zoom = 1, filter = 'all' } = view
   const angle = (s.watch ?? 0) * 2.1 + (((s.seed ?? 0) % 101) - 50) / 300
   const rotation = { cos: Math.cos(angle), sin: Math.sin(angle) }
-  const sky = s.world ? crisisSky(s, view) : null
+  const sky = s.world || s.tour ? crisisSky(s, view) : null
   const records = []
   const guide = new Set(view.guide)
   for (const [i, t] of [...s.tracks, ...(sky?.traffic ?? routine)].entries()) {
@@ -93,7 +93,7 @@ export function sectorView(s, view = {}) {
     const urgent = open && left <= 15
     if (open && (t.unread || urgent)) guide.add(t.id)
     const record = {
-      ...(sky ? sky.plot(slot) : plot(slot, s.time, rotation)),
+      ...(sky ? sky.plot(slot, t) : plot(slot, s.time, rotation)),
       id: t.id,
       name: t.name,
       background: Boolean(t.background),

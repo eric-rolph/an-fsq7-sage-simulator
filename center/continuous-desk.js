@@ -1,0 +1,211 @@
+import { HOUR, SHIFT, DAY, END, assignments, recalls } from './continuous-model.js'
+import { wires } from './continuous-wire.js'
+import { open, orders as reports } from './sector-model.js'
+import { calendar } from './crisis-calendar.js'
+const key = (k, label, value = '', style = 'secondary', disabled = false) =>
+  `<button data-do="${k}" data-value="${value}" class="${style}" ${disabled ? 'disabled' : ''}>${label}</button>`
+const pair = (x, y) => '<div class="pair">' + x + y + '</div>'
+const count = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's')
+const pad = (n) => String(n).padStart(2, '0')
+export const tod = (t) => pad(Math.floor(t / HOUR) % 24) + ':' + pad(Math.floor(((t * 8) % 3600) / 60))
+export const date = (t) => 16 + Math.floor(t / DAY) + ' Oct'
+export const stamp = (t) => date(t) + ' · ' + tod(t)
+export const duration = (t) => (t < 8 ? t * 8 + 's' : Math.floor((t * 8) / 60) + ':' + pad((t * 8) % 60))
+const shiftTitle = (s, index) =>
+  s.tour.teams[index % 3].name + ' · ' + tod(index * SHIFT) + '–' + tod((index + 1) * SHIFT)
+const weather = { clear: 'Clear', rain: 'Rain', fog: 'Fog', wind: 'Wind' }
+const meter = (v) => `<span class="strip-meter ${v >= 70 ? 'alarm' : ''}"><i style="width:${v}%"></i></span>`
+const bar = (s) =>
+  `<div class="days" aria-label="Day ${s.watch + 1} of 13">${Array.from({ length: 13 }, (_, i) => `<span class="${i === s.watch ? 'now' : i < s.watch ? 'past' : ''}">${16 + i}</span>`).join('')}</div>`
+const roster = (s) =>
+  s.tour.teams
+    .map(
+      (
+        team,
+        index,
+      ) => `<div class="roster-line ${index === s.tour.team ? 'now' : ''}"><b>${shiftTitle(s, index)}</b><small>${assignments[s.tour.orders[index]][0]}</small>
+ <div>${team.names.map((n, i) => `<span>${n} ${team.fatigue[i]}${meter(team.fatigue[i])}</span>`).join('')}</div></div>`,
+    )
+    .join('')
+
+export function head(s) {
+  const a = s.tour
+  return `<span>${date(s.time)} <em>${weather[s.world.weather]}</em></span><span>${a.teams[a.team].name} <em>shift</em></span><span>${s.world.trust} <em>trust</em></span><b>Center ›</b>`
+}
+export function strip(s, begun) {
+  const a = s.tour
+  if (!begun || s.done) return ''
+  const on = a.auto
+  return (
+    `<div class="authority ${a.alert ? 'recall' : on ? 'away' : ''}"><i></i><span>${a.alert ? 'Recalled' : on ? 'Delegated' : 'You have control'}<small>${assignments[a.order][0]} · Relief ${tod((a.shift + 1) * SHIFT)}</small></span></div>` +
+    key('roster', 'Orders', '', 'console-key') +
+    key(
+      a.alert ? 'page' : on ? 'take' : 'delegate',
+      a.alert ? 'Answer' : on ? 'Take over' : 'Delegate',
+      '',
+      'console-key custody',
+    )
+  )
+}
+const dailyWire = (s) => wires[s.tour.wire]
+function shiftDial(s) {
+  const mark = (100 * (s.time % DAY)) / DAY
+  return `<div class="relief-dial"><div>${s.tour.teams.map((team, i) => `<span class="${i === s.tour.team ? 'present' : ''}">${tod(i * SHIFT)} ${team.name}</span>`).join('')}</div>
+ <div class="timeline" aria-label="Now ${tod(s.time)}"><i style="left:${mark}%"></i></div></div>`
+}
+function lastCall(r) {
+  const t = r.latest
+  if (!t) return ''
+  return `<p><b>${tod(t.at)} · ${t.id} ${t.name}</b><br>${t.right ? reports[t.order] + ' · ' + t.after : 'Report disputed. The chief wants a review.'}</p>`
+}
+function wireNote(s) {
+  const w = dailyWire(s)
+  return `<div class="news-copy"><b>${stamp(w.at)} / ${w.source}</b><strong>${w.title}</strong>${w.text}</div>`
+}
+export function introduction(s) {
+  return `<div class="daycard">${bar(s)}<p class="headline">Boston, 00:00. Three crews share the same board. You have 312 hours until the last relief.</p>${shiftDial(s)}<p class="memo">Work <b>◇ A17</b> at the console, or delegate the room. The shift chief will call you back when a decision can’t wait.</p><p class="prompt">Change time with <b>8×</b>. On a recall the clock stops. You can take over with every call still in progress.</p></div>`
+}
+export function openingKeys() {
+  return (
+    pair(
+      key('start', 'Take control', '', 'primary'),
+      key('delegate', 'Delegate ›', '', 'console-key custody'),
+    ) + pair(key('help', 'Field guide', '', 'console-key'), key('journal', 'Duty book', '', 'console-key'))
+  )
+}
+export function situation(s) {
+  const a = s.tour,
+    r = a.current,
+    flights = open(s)
+  const tasks = flights
+    .map((t) => `<b>${t.id}</b> ${t.name} · ${t.pending ? 'Waiting for desk' : t.tag ? 'Reply in' : 'Open'}`)
+    .join('<br>')
+  return `<div class="daycard"><p class="memo">${r.good}/${r.calls} accepted · ${count(r.transits, 'crossing')} · ${count(s.world.backlog.length, 'file')} open</p>
+ ${shiftDial(s)}${tasks ? '<p>' + tasks + '</p>' : lastCall(r)}${wireNote(s)}
+ <p class="prompt">${a.auto ? 'The chief has the board ' + (a.until < 39 ? 'until ' + stamp(a.until * SHIFT) : 'across handovers') + '. Recall · ' + recalls[a.recall] + '.' : 'New calls come in around the clock. Skip to the next event or delegate to a shift chief.'}</p></div>`
+}
+export function center(s, begun) {
+  const a = s.tour,
+    w = s.world,
+    team = a.teams[a.team]
+  const member = team.names[w.fatigue.indexOf(Math.max(...w.fatigue))]
+  const support = (v, title, desc, disabled = false) =>
+    key('assist', '<strong>' + title + '</strong><span>' + desc + '</span>', v, 'order-key', disabled)
+  return `${bar(s)}<div class="duo"><div><h3>Crew fatigue · ID / Liaison / Computer</h3>${roster(s)}
+ <p class="minor">${team.name} experience · ${w.skill.join(' / ')}. Staff recover while another crew works.</p>
+ <h3>Machine room</h3>${w.wear.map((v, i) => `<div class="unit"><b>${'AB'[i]} · ${i === s.duty ? 'Duty' : 'Standby'}</b> ${v} wear · ${s.heat[i]}% heat ${meter(v)}</div>`).join('')}
+ </div><div><h3>Boston sector</h3><p>${w.trust} trust · ${w.worry} worry · ${w.favors} favor${w.favors === 1 ? '' : 's'}</p>
+ <p class="minor">Weather · ${weather[w.weather]} &nbsp; Traffic · ${['Quiet', 'Routine', 'Busy', 'Strained', 'Heavy', 'Critical'][w.pressure]}</p>
+ <p class="minor">${w.backlog.length ? w.backlog.map((t) => t.id + ' ' + (t.kind === 'review' ? 'disputed' : 'unknown')).join(' · ') : 'No open files.'}</p>
+ <h3>Reserve · once per shift</h3>
+ ${
+   a.alert
+     ? '<p>Answer the recall to take control.</p>'
+     : s.assist
+       ? '<p>Reserve spent. More help at ' + tod((a.shift + 1) * SHIFT) + '.</p>'
+       : !begun
+         ? '<p>Take control to call in a favor, cover a break or authorize overtime.</p>'
+         : '<div class="crisis-options">' +
+           support('favor', 'Call in a favor', 'Spend a favor to secure two priority lines.', !w.favors) +
+           support(
+             'rest',
+             'Cover for ' + member,
+             'Cut fatigue by 20. Relief tied up for 2m 24s.',
+             Boolean(s.penalty || s.moving),
+           ) +
+           support(
+             'overtime',
+             'Order overtime',
+             'Bring pending calls forward. Two extra lines. Add 12 fatigue to everyone on duty.',
+           ) +
+           '</div>'
+ }
+ <p class="minor">Use Orders to set each crew’s priority for this shift and every time they return.</p>
+ </div></div>${pair(key('roster', 'Shift orders', '', 'primary'), key('journal', 'Duty book'))}`
+}
+export function orders(s, selected) {
+  const a = s.tour
+  const team = a.teams[selected]
+  const urgent = a.recall === 'urgent'
+  return `<div class="duo"><div>
+ <h3>Standing orders · select a crew</h3>
+ <div class="watch-tabs">${a.teams.map((t, i) => key('team', t.name + '<small>' + tod(i * SHIFT) + '</small>', i, selected === i ? 'lit' : '')).join('')}</div>
+ <p class="minor">${team.names.map((name, i) => name + ' ' + team.fatigue[i]).join(' · ')} fatigue</p>
+ <div class="crisis-options">${Object.entries(assignments)
+   .map(([v, [name, desc]]) =>
+     key(
+       'assign',
+       `<strong>${a.orders[selected] === v ? '✓ ' : ''}${name}</strong><span>${desc}</span>`,
+       v,
+       'order-key ' + (a.orders[selected] === v ? 'lit' : ''),
+     ),
+   )
+   .join('')}</div></div>
+ <div><h3>When to call you back</h3><div class="crisis-options">${Object.entries(recalls)
+   .map(([v, name]) => key('recall', name, v, 'console-key ' + (v === a.recall ? 'lit' : '')))
+   .join('')}</div>
+ <p class="minor">${urgent ? 'The chief handles ordinary trouble, news and command calls. Serious problems still stop the clock.' : a.recall === 'all' ? 'Stop on each incoming inquiry, as well as news and trouble.' : 'Stop for disputed calls, major news, problems on the floor and the daily decision.'}</p>
+ <h3>${a.teams[a.team].name} shift · on duty</h3>
+ <p class="minor">${a.teams[a.team].names.join(', ')}. ${assignments[a.order][0]}. ${a.order === 'service' ? 'Servicing standby ' + 'AB'[1 - s.duty] + '.' : ''} The next crew takes over at ${stamp((a.shift + 1) * SHIFT)}.</p>
+ <div class="actions launch-crew">${a.alert ? key('page', 'Answer recall', '', 'primary') : key('run', 'Delegate across shifts', 'continuous', 'primary') + key('run', 'Delegate until ' + tod((a.shift + 1) * SHIFT), 'watch') + (a.auto ? key('take', 'Take control') : '')}</div>
+ <small>Orders take effect immediately and stay with the crew. You can take over at any time.</small>
+ </div></div>`
+}
+export function recallCard(s) {
+  const a = s.tour,
+    p = a.alert
+  const t = s.tracks.find((t) => t.id === p.id)
+  const affected = t ? ' · ' + duration(t.due - s.time) + ' remaining' : ''
+  const action = {
+    flight: 'Take the call',
+    chief: 'Make the decision',
+    plant: 'Take control',
+    crew: 'Cover the desk',
+    review: 'Review the room',
+    wire: 'Take control',
+    flash: 'Brief command',
+    relief: 'Take control',
+  }[p.kind]
+  return `<p class="wire"><b>${a.teams[a.team].name} chief · Clock stopped${affected}</b>${p.message}</p>
+ <p>${p.kind === 'flight' ? 'If you pass this one back, the crew will make its best judgment. A disputed report costs public trust.' : p.kind === 'relief' ? 'The outgoing crew filed its report in the duty book. Continue delegation for one more shift or take the board.' : p.kind === 'wire' ? 'The news is changing the traffic in Boston. The shift chief is standing by.' : 'Your crew is waiting. Step in with the clock paused or let the chief decide.'}</p>
+ <div class="actions">${key('take', action, '', 'primary')}${key('release', p.kind === 'relief' ? 'Delegate next shift' : p.kind === 'wire' ? 'Continue delegation' : 'Leave it to the crew')}${key('roster', 'Review shift orders')}</div>`
+}
+export const rates = [1, 8, 60, 600, 3600, 14400]
+export function compression(s, rate) {
+  return `<p>One second of play advances the sector by the amount below. ${s.tour.auto ? 'The clock stops at recalls.' : 'Above 8× the clock returns to 8× and pauses on the next event. Delegate to run through routine work.'}</p>
+ <div class="rate-options">${rates.map((v, i) => key('rate', '<strong>' + v + '×</strong><small>' + ['Real time', '8 seconds', '1 minute', '10 minutes', '1 hour', '4 hours'][i] + '</small>', v, 'order-key ' + (v === rate ? 'lit' : ''))).join('')}</div>
+ <p class="minor">All deadlines on the console use sector time. Choosing a speed starts the clock.</p>`
+}
+export function journal(s) {
+  const a = s.tour
+  const entries = [...a.history, ...(s.done ? [] : [a.current])].reverse()
+  const latest = wires.slice(0, a.wire + 1).reverse()
+  return `${bar(s)}<p class="wire"><b>Latest · ${stamp(latest[0].at)} · ${latest[0].title}</b>${latest[0].text}</p>
+ <div class="duo"><div class="entries"><h3>Relief book · ${a.history.length} / 39 complete</h3>${entries
+   .map(
+     (
+       r,
+       i,
+     ) => `<details ${i === 0 ? 'open' : ''}><summary>${date(r.at)} · ${a.teams[r.index % 3].name} · ${r.good}/${r.calls} accepted</summary>
+ <p>${assignments[r.order][0]} · ${count(r.transits, 'crossing')} · ${r.personal} by you · ${count(r.pages, 'recall')}</p>
+ ${r.wear ? `<small>Fatigue ${r.fatigue.join('/')} · Wear ${r.wear.join('/')} · ${r.trust} trust · ${r.inFlight} live at relief</small>` : ''}
+ ${r.events.map((e) => `<p class="line-item"><b>${tod(e.at)}</b> ${e.text}</p>`).join('')}
+ ${r.index % 3 === 2 && r.wear ? `<p><b>Historical record</b> ${calendar(Math.floor(r.index / 3)).history}</p>` : ''}</details>`,
+   )
+   .join('')}</div>
+ <div class="entries"><h3>News received</h3>${latest.map((w) => `<details><summary>${stamp(w.at)} · ${w.title}</summary><p>${w.source} · ${w.text}</p></details>`).join('')}</div></div>`
+}
+export function ending(s) {
+  const a = s.tour,
+    w = s.world,
+    total = (k) => a.history.reduce((n, r) => n + r[k], 0)
+  return `${bar(s)}<p class="wire"><b>29 Oct · Midnight · 312 hours complete</b>${w.trust >= 75 ? 'The relief chief takes your word for the board.' : w.trust >= 40 ? 'The next director wants a second look at your disputed calls.' : 'The relief chief has asked for a review of the entire book.'} ${w.backlog.length ? count(w.backlog.length, 'file') + (w.backlog.length === 1 ? ' is' : ' are') + ' still open.' : 'No files left open.'}</p>
+ <div class="numbers"><b>${total('good')}/${total('calls')} accepted</b><b>${w.trust} trust</b><b>${count(w.saved, 'rescue')}</b></div>
+ <p>You filed ${count(total('personal'), 'report')}. The crews handled ${total('calls') - total('personal')} through 39 shifts. ${count(total('pages'), 'recall')} · ${count(s.stalls, 'forced change')} · ${count(w.overtime, 'overtime order')}.</p>
+ <div class="duo"><div><h3>Final fatigue</h3>${roster(s)}</div><div><h3>Computer wear</h3><p>A · ${w.wear[0]} ${meter(w.wear[0])}</p><p>B · ${w.wear[1]} ${meter(w.wear[1])}</p>
+ <div class="actions">${key('journal', 'Duty book', '', 'primary')}${key('new', 'New campaign')}${key('menu', 'Watch menu')}</div></div></div>`
+}
+export const guide = `<h3>Running the center</h3>
+ <p>From midnight October 16 to the end of October 28 the board never clears for relief. Night, Day and Evening work eight hours each. Choose <b>Delegate</b> until the next relief or across shifts. Set each crew’s standing orders. A delegated crew works the desk and may get a report wrong.</p>
+ <p>Press <b>D</b> to delegate or take control. Use <b>T</b> or the speed key for real time through 14,400×, or <b>Until needed</b> to reach a recall immediately. The clock stops when the room calls you. <b>Take over</b> with the evidence gathered so far. Keep working while paused, or resume. Hand back control with <b>Delegate</b>.</p>
+ <p>Open <b>Center</b> for one reserve action per shift. Use <b>Orders</b> to arrange rest or service. Maintenance repairs the standby machine. Switch duty to get a worn computer into the shop. The duty book records each shift and news received so far. Saves are local to this browser.</p>`
