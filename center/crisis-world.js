@@ -59,33 +59,33 @@ export const load = (s) =>
 
 const first = {
   name: 'Atlantic 42',
-  lead: 'The terminal says it’s the Boston mail flight. Evelyn has the late amendment at Identification.',
-  idDesk: 'Atlantic 42, signed by the dispatcher. Boston mail and a cabin full of empty bags.',
-  liaison: 'The clerk heard a different number. He says Evelyn has the signed entry.',
+  lead: 'Boston mail, they tell me. Evelyn, did you get the change on Atlantic 42?',
+  idDesk: 'Yes. Atlantic 42, Boston mail. The dispatcher signed it at eleven forty.',
+  liaison: 'I got forty on the phone. You’d better go by the copy Evelyn has.',
   answer: 'known',
   proof: 'idDesk',
-  after: 'A clerk called from the field. The Christmas catalogs made it after all.',
+  after: 'Post office has it as 42 now.',
 }
 const second = {
   name: 'Charter group',
-  lead: 'An officer insists the charter is his. His clerk is holding on the telephone. Ask Liaison.',
-  idDesk: 'Only a pencilled entry. We need to hear from the officer’s clerk.',
-  liaison: 'His party took the train. The other offices have checked too. Nobody claims this group.',
+  lead: 'The captain says it’s his charter. Mae, get me his clerk, will you?',
+  idDesk: 'It’s in pencil on my copy. See what his clerk says.',
+  liaison: '“We went by train. I canceled the plane Monday.” I tried the other offices. Nobody claims it.',
   answer: 'unknown',
   proof: 'liaison',
-  after: 'Mae left the file open. She thinks another call may come in tomorrow.',
+  after: 'Mae left the number in case they call back.',
 }
 function ambulance(s) {
   const witness = s.routine[0]
   return {
     name: 'Mercy 6',
-    lead: 'Two hospital flights. One needs an ambulance. Get the crew list and the pilot’s message.',
-    idDesk: 'Captain Ames has Mercy 6. Captain Cole is flying the other plane. Who made the call?',
-    liaison: '“Ames speaking. The boy’s breathing is getting worse. Have a doctor waiting for us.”',
+    lead: 'Who’s down for Mercy Six? Get the pilot on the phone, too.',
+    idDesk: 'I show Captain Ames on Mercy Six. Cole’s on the other flight.',
+    liaison: '“Ames speaking. It’s the boy again. Can you have a doctor meet us?”',
     answer: 'help',
     proof: 'both',
     relay: [witness.id, witness.code],
-    after: 'The driver called back from the hospital. The boy is asking for his baseball glove.',
+    after: 'Hospital called. They’ve got the boy. Did anybody find a baseball glove?',
   }
 }
 function idFor(serial) {
@@ -106,11 +106,15 @@ function append(s, slot) {
 // A file is attached to a later flight or a callback, never left suspended in
 // midair overnight. A new appearance has its own identity and deadline.
 function reopened(h, seed, day, serial) {
-  const reason =
-    h.kind === 'review'
-      ? 'The chief returned the disputed entry.'
-      : 'The other office called about the open name.'
-  const lead = `${h.id} · ${reason} The name has come up again.`
+  const reason = h.kind === 'review' ? 'The chief sent this back.' : 'I’ve still got this one open.'
+  const lead = `${h.id} · ${reason} ${h.tries ? 'They’re calling about it again.' : 'Have you got your copy handy?'}`
+  const [signer, alternate] = [
+    ['Davis', 'Clark'],
+    ['Kelly', 'Nolan'],
+    ['Cole', 'White'],
+    ['Hall', 'Carson'],
+    ['Ellis', 'Lowell'],
+  ][dice(seed, day, serial + 91, 5)]
   const variant = dice(seed, day, serial + 25, 4)
   const name = h.name
   if (variant === 0)
@@ -119,9 +123,9 @@ function reopened(h, seed, day, serial) {
       lead,
       proof: 'liaison',
       answer: 'handoff',
-      idDesk: 'I found a second office on the old file. We need its chief on the line.',
-      liaison: '“I have your old entry and today’s flight. My watch accepts both. You can close the folder.”',
-      after: `The other watch signed for ${h.id}. Two nights of carbon copies went into one envelope.`,
+      idDesk: 'There’s a second set of initials. Better ask the other chief.',
+      liaison: '“I’ve got both of them here, the old one and the one you just gave me. We’ll take both.”',
+      after: `Other desk signed for ${h.id}.`,
     }
   if (variant === 1)
     return {
@@ -129,9 +133,9 @@ function reopened(h, seed, day, serial) {
       lead,
       proof: 'both',
       answer: 'known',
-      idDesk: 'Captain Davis signed for this flight. Captain Clark signed for the other. Who called?',
-      liaison: '“Davis here. Sorry it took so long to call you back.” We still need the captain’s list.',
-      after: `Captain Davis put his name to ${h.id}. Evelyn finally took the clip off the folder.`,
+      idDesk: `I’ve got ${signer}’s signature on this one. ${alternate} signed the other copy.`,
+      liaison: `“${signer} speaking. You called me about a signature?”`,
+      after: `${signer} confirmed the signature on ${h.id}.`,
     }
   if (variant === 2 && !h.tries)
     return {
@@ -139,30 +143,30 @@ function reopened(h, seed, day, serial) {
       lead,
       proof: 'idDesk',
       answer: 'unknown',
-      idDesk: 'I’ve checked the amended list. The only claim was withdrawn. Still no name we can sign.',
-      liaison: 'The field sent a new register overnight. Has Identification checked it?',
-      after: `The new register left ${h.id} unanswered. The chief ordered one more review.`,
+      idDesk: 'That’s a cancellation on the new sheet. I haven’t got another name.',
+      liaison: 'There’s a new list up at Identification. I’ve still got yesterday’s here.',
+      after: `Leave ${h.id} open. I’ll ask the day clerk.`,
     }
   return {
     name,
     lead,
     proof: 'idDesk',
     answer: 'known',
-    idDesk: `The signed amendment confirms ${name}. Both clerks initialled it. We can put the name back.`,
-    liaison: 'I remember the name. I can’t swear to it. Look at the new amendment.',
-    after: `The next crew got a signed name for ${h.id} at last.`,
+    idDesk: `I’ve got it now. ${name}. Both sets of initials are on the change.`,
+    liaison: 'It sounds right. I’d have to see the change.',
+    after: `Signed copy filed under ${h.id}.`,
   }
 }
 
 function returnFlight(h) {
   return {
     name: h.name,
-    lead: `The dispatcher on ${h.id} is back. The return crew wants to talk to the other sector.`,
-    idDesk: 'Both our names are on the sheet. Ask the other chief who has agreed to take them.',
-    liaison: '“I remember this crew. We have the return leg now. You can let them go.”',
+    lead: `It’s the dispatcher again, on ${h.id}. Can you get me the next center?`,
+    idDesk: 'We’re both on the sheet. Hold it till you hear from them.',
+    liaison: '“Yes, we took them coming back. You can mark that one off.”',
     proof: 'liaison',
     answer: 'handoff',
-    after: `The return crew asked to thank the operator who worked ${h.id}.`,
+    after: `Return logged with ${h.id}.`,
   }
 }
 
@@ -212,30 +216,24 @@ export function prepareDay(s) {
   // Copy the choices above because these promises belong to one campaign.
   if (day === 6) {
     if (s.prior[0].choice === 0) {
-      n.memory =
-        'The passenger office remembers the line you lent them on the 16th. They’re taking family calls and easing the delay on Mae’s board.'
+      n.memory = '“You know that line you gave us Tuesday? We’ve got two girls taking calls on it now.”'
       n.phoneDelay = 2
-    } else
-      n.memory =
-        'The passenger office never got a line on the 16th. Since the speech, every family in Boston seems to have it.'
+    } else n.memory = '“We never did get that line Tuesday. They’re still coming through to Mae.”'
   }
   if (day === 8) {
     if (s.prior[2].choice === 0) {
       n.memory =
-        'The chief you helped on the 18th found a replacement. He only needs your spare for half the usual time.'
+        '“Thanks for Thursday. I’ve got a man coming in, so I’ll only need yours half as long this time.”'
       n.loanTime = 12
       n.choices[0][1] = 'Your spare leaves for 12s. Gain a favor and 3 trust.'
-    } else
-      n.memory =
-        'You couldn’t spare anyone on the 18th. With the quarantine in force, the other sector needs someone at the desk.'
+    } else n.memory = '“I know you were short Thursday. Any chance you can spare somebody now?”'
   }
   if (day === 11) {
     if (s.prior[5].choice === 0) {
-      n.memory =
-        'One of the clerks Mae trained on Sunday has come in on her day off. “I know this board. Let me take her seat.”'
+      n.memory = '“Mae had me on this board Sunday. I can take her calls.”'
       n.breakTime = 6
       n.choices[0][1] = 'Her trainee takes over. Liaison slows for 6s. Mae recovers 22 fatigue.'
-    } else n.memory = 'The Sunday trainees missed their lesson. Nobody on relief has learned Mae’s board yet.'
+    } else n.memory = '“We never got around to it Sunday. I’d need somebody here with me.”'
   }
 }
 

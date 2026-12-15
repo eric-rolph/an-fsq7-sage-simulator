@@ -1,3 +1,4 @@
+import { transcript } from './floor-channel.js'
 import { stories } from './director-stories.js'
 import { effects, forecast, transport, canBorrow, startTime, concentrated } from './director-model.js'
 import { totals, SHIFT } from './continuous-model.js'
@@ -34,7 +35,7 @@ function instruments(s) {
 }
 export function chief(s, quick) {
   const n = s.plan
-  return `${s.tour.director ? instruments(s) : ''}<p>${n.call}</p><div class="actions">${n.choices.map(([name], i) => button(quick ? 'rule' : 'choose', i, '<strong>' + name + '</strong><span>' + choiceDetail(s, i) + '</span>', 'option', n.policy === 'phones' && i === 0 && !s.lines)).join('')}</div>`
+  return `${s.tour.director ? instruments(s) : ''}<p><b>Evening chief</b> ${n.call}</p><div class="actions">${n.choices.map(([name], i) => button(quick ? 'rule' : 'choose', i, '<strong>' + name + '</strong><span>' + choiceDetail(s, i) + '</span>', 'option', n.policy === 'phones' && i === 0 && !s.lines)).join('')}</div>`
 }
 export function isAssignment(s) {
   return !!s.tour.director?.active && ['assignment', 'wire'].includes(s.tour.alert?.kind)
@@ -60,6 +61,8 @@ export function board(s) {
     d = a.director,
     p = d.active,
     story = stories[p.day]
+  const issued = startTime(p.day)
+  const issuingTeam = a.teams[Math.floor(issued / SHIFT) % a.teams.length]
   const est = forecast(s),
     plane = transport(s)
   const next = p.jobs.some((j) => !j.result && j.due > (a.shift + 1) * SHIFT)
@@ -68,7 +71,7 @@ export function board(s) {
   const canRun = !a.alert || isAssignment(s)
   const check = a.auto && canRun && !p.jobs.some((j) => j.result)
   return `<div class="workbook">${news ? '<p class="wire">' + a.alert.message + '</p>' : ''}
- <p class="brief-line">${story.lead}</p>
+ ${transcript(s)}<p class="brief-line"><b>${issuingTeam.name} chief · ${time(issued)}</b> ${story.lead}</p>
  ${instruments(s)}
  <div class="slips">${p.jobs
    .map((j, i) => {

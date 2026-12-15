@@ -4,8 +4,9 @@ import { SectorVoice, dialogue as shortAudio } from './sector-voice.js'
 import { CrisisVoice, dialogue as longAudio } from './crisis-voice.js'
 import * as detail from './director-desk.js'
 import { forecast } from './director-model.js'
+import { FloorChannel, floorKeys, spoken, conversation } from './floor-channel.js'
 import * as watch from './continuous-desk.js'
-import { continuous, recover, snapshot, elapse, instruct, END } from './continuous-model.js'
+import { continuous, recover, snapshot, elapse, instruct, SHIFT, END } from './continuous-model.js'
 import * as book from './crisis-desk.js'
 import { changeTime, choiceDetail } from './crisis-world.js'
 import { answered, campaign, schedule, resume, serialize, relieve } from './sector-model.js'
@@ -119,8 +120,48 @@ const sound = new Sound(),
   radio = new SectorVoice(),
   calls = new CrisisVoice()
 const dialogue = { ...shortAudio, ...longAudio }
+const floor = new FloorChannel()
+const phone = document.querySelector('.voice-card')
+const turns = new Map()
+let lastKeys = []
+function updateReplay() {
+  const replay = panel.querySelector('[data-do="hear"]')
+  if (replay) {
+    replay.textContent = mute ? 'Sound on' : 'Replay'
+    replay.setAttribute('aria-label', mute ? 'Enable sound and replay conversation' : 'Replay conversation')
+  }
+}
+function talking(key) {
+  for (const row of panel.querySelectorAll('[data-clip]'))
+    row.classList.toggle('talking', row.dataset.clip === key)
+  if (key && !s.tour?.alert) {
+    const [line] = spoken([key])
+    text('speaker', line.speaker)
+    text('spoken', line.text)
+    phone.setAttribute(
+      'aria-label',
+      (mute ? 'Enable sound and replay' : 'Replay intercom') + ' · ' + line.speaker + ' · ' + line.text,
+    )
+  }
+  phone.classList.toggle('talking', !!key)
+}
+function quietFloor() {
+  floor.stop()
+  talking(null)
+}
+function hear(keys, play = true, reply = false) {
+  if (!keys.length) return
+  lastKeys = keys
+  if (!reply || !floor.replies) talking(keys[0])
+  if (play && !mute) floor.play(keys, talking, reply)
+  else talking(null)
+}
 const voice = {
   unlock() {
+    if (round) {
+      floor.unlock()
+      return
+    }
     radio.unlock()
     if (full) calls.unlock()
   },
@@ -129,6 +170,7 @@ const voice = {
     ;(longAudio[id] ? calls : radio).play(id)
   },
   stop() {
+    if (round) quietFloor()
     radio.stop()
     calls.stop()
   },
@@ -178,8 +220,17 @@ function clock(time) {
     .join(':')
 }
 
-function speak(id, play = true, force = false) {
-  if (round && ((rate > 60 && !paused) || (s.tour.team !== 2 && id !== 'farewell'))) return
+function speak(id, play = true, force = false, event = { voice: id }) {
+  if (round) {
+    if (force) return hear(lastKeys)
+    if (s.tour.auto || (rate > 60 && !paused && begun) || floor.replies) return
+    const count = turns.get(id) || 0
+    const keys = floorKeys(s.tour.team, event, count % 2 === 1)
+    if (!keys.length) return
+    if (play) turns.set(id, count + 1)
+    hear(keys, play)
+    return
+  }
   const now = performance.now()
   if (
     !force &&
@@ -238,7 +289,11 @@ function handleEvents() {
       view.filter = 'all'
       view.zoom = 1
       if (s.tour.alert.id) view.selected = s.tour.alert.id
-      if (!modal) show('page')
+      if (!modal) {
+        show('page')
+        const exchange = conversation(s)
+        if (exchange.length) hear(exchange)
+      }
     }
   }
   for (const event of s.events) {
@@ -252,11 +307,18 @@ function handleEvents() {
     if (event.voice === 'new' || event.voice === 'crowd') cue('spawn')
     if (['reply', 'call', 'bulletin'].includes(event.voice)) cue('radio')
   }
+  const replies = round && !s.tour.auto ? s.events.filter((e) => ['ames', 'amesID'].includes(e.intercom)) : []
   const lastVoiced = s.events.findLast((e) => e.voice)
-  if (lastVoiced && !(round && s.tour.auto)) {
+  if (replies.length)
+    hear(
+      replies.flatMap((e) => floorKeys(s.tour.team, e)),
+      true,
+      true,
+    )
+  else if (lastVoiced && !(round && s.tour.auto)) {
     const away =
       !full && s.watch === 0 && s.penalty === 'liaison' && dialogue[lastVoiced.voice]?.speaker === 'Mae'
-    if (!away) speak(lastVoiced.voice)
+    if (!away) speak(lastVoiced.voice, true, false, lastVoiced)
     else if (lastVoiced.voice === 'call') speak('reply')
   }
   if (active()?.unread && !s.tour?.auto && view.filter !== 'calls') send(s, 'read', view.selected)
@@ -498,10 +560,25 @@ function consolePanel() {
 
   const details = ['idDesk', 'liaison']
     .filter((d) => answered(t, d))
-    .map(
-      (d) =>
-        `<p class="reply"><b>${d === 'idDesk' ? 'ID' : t.relayed ? t.relay[1] : 'Liaison'}</b> ${t[d]}</p>`,
-    )
+    .sort((a, b) => t.replies[a] - t.replies[b])
+    .map((d) => {
+      const via = d === 'idDesk' ? 'ID' : t.relayed ? t.relay[1] : 'Liaison'
+      const crew = round ? s.tour.teams[Math.floor(t.replies[d] / SHIFT) % s.tour.teams.length] : null
+      const who = crew
+        ? d === 'idDesk'
+          ? crew.names[0]
+          : t.serial === 3
+            ? 'Ames'
+            : t.relayed
+              ? ''
+              : crew.names[1]
+        : ''
+      const replay =
+        round && t.serial === 3
+          ? `<button class="listen-slip" data-do="listen" data-value="${d}" aria-label="${mute ? 'Enable sound and replay' : 'Replay'} ${who}">${mute ? 'Sound on' : 'Replay'}</button>`
+          : ''
+      return `<p class="reply">${replay}<b>${via}${who ? ' · ' + who : ''}</b> ${t[d]}</p>`
+    })
     .join('')
   const relay =
     t.relay && !answered(t, 'liaison')
@@ -638,6 +715,16 @@ function paint() {
     text('score', r.good + ' / ' + r.calls)
     $('watchstrip').hidden = !begun || s.done
     html('watchstrip', watch.strip(s, begun))
+    phone.classList.toggle('on-watch', begun && !s.done && !s.tour.auto && lastKeys.length > 0)
+    phone.setAttribute(
+      'aria-label',
+      (mute ? 'Enable sound and replay' : 'Replay intercom') +
+        ' · ' +
+        $('speaker').textContent +
+        ' · ' +
+        $('spoken').textContent,
+    )
+    updateReplay()
     $('speed').title = 'Time compression · choose playback speed'
   } else text('score', result(s).good + ' / ' + s.deck.length)
   text('speed', rate + '×')
@@ -849,9 +936,10 @@ function show(which) {
   }
   panel.innerHTML = `<label>DC–02 &nbsp; / &nbsp; ${round && s.done ? '29 OCT 62' : n.dates} &nbsp; / &nbsp; ${clock(s.time)}</label><h2 id="panelTitle">${title}</h2>${body}
     ${back ? key('close', s.done ? 'Relief log' : 'Back to console', '', 'secondary back-key') : ''}`
+  if (round) updateReplay()
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
-  panel.querySelector('button')?.focus({ preventScroll: true })
+  panel.querySelector('button:not([data-do="hear"])')?.focus({ preventScroll: true })
 }
 function dismiss() {
   if (s.done) return show('result')
@@ -862,6 +950,8 @@ function dismiss() {
   sync()
 }
 function changeWatch() {
+  turns.clear()
+  lastKeys = []
   s = run.s
   begun = paused = false
   if (round) {
@@ -880,17 +970,25 @@ function changeWatch() {
 function takeControl(target) {
   const p = s.tour.alert
   if (!instruct(s, 'take')) return
+  quietFloor()
+  lastKeys = []
   if (modal) dismiss()
   paused = true
   rate = 8
   fraction = 0
   Object.assign(view, { selected: target || p?.id || open(s)[0]?.id || null, zoom: 1, filter: 'all' })
+  if (p?.kind === 'flight') speak(open(s).length > 1 ? 'crowd' : 'new', false)
+  else speak('open', false)
   handleEvents()
   if (p?.kind === 'chief') show('chief')
   if (p?.kind === 'flash') show('flash')
   if (['crew', 'plant', 'review'].includes(p?.kind)) show('center')
 }
 function launch(speed) {
+  if (round && s.tour.auto) {
+    quietFloor()
+    lastKeys = []
+  }
   if (modal) dismiss()
   if (!begun) activate()
   brokenSave = false
@@ -954,6 +1052,8 @@ function shiftKey(k, v) {
       if (s.tour.alert && !instruct(s, 'release')) break
       paused = true
       fraction = 0
+      quietFloor()
+      lastKeys = []
       dismiss()
       Object.assign(view, { selected: null, zoom: 1, filter: 'all', labels: true })
       if (k === 'checkpoint') {
@@ -1110,7 +1210,24 @@ function press(k, v) {
       dismiss()
       Object.assign(view, { filter: 'all', zoom: 1, labels: true })
       break
+    case 'listen':
+    case 'hear':
     case 'speak':
+      if (round) {
+        if (mute) {
+          mute = false
+          storage('sage.live.muted', 'false')
+          sound.unlock()
+          paint()
+        }
+        if (k === 'hear') hear(conversation(s))
+        else if (k === 'listen') {
+          const t = active()
+          if (t?.serial === 3 && answered(t, v))
+            hear(floorKeys(s.tour.team, { intercom: v === 'idDesk' ? 'amesID' : 'ames' }))
+        } else hear(lastKeys)
+        return
+      }
       speak(currentVoice, true, true)
       return
     case 'audio':
@@ -1224,7 +1341,7 @@ function loop(now) {
   last = now
   requestAnimationFrame(loop)
 }
-speak(s.activity.findLast((e) => e.voice)?.voice ?? 'day0', false)
+speak(round ? 'open' : (s.activity.findLast((e) => e.voice)?.voice ?? 'day0'), false)
 paint()
 mountGlass($('glass'), glass, pick)
 $('live').inert = false

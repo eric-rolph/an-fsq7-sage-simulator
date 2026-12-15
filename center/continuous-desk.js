@@ -1,3 +1,4 @@
+import { transcript } from './floor-channel.js'
 import * as detail from './director-desk.js'
 import { effectiveOrder } from './continuous-plant.js'
 import { HOUR, SHIFT, DAY, END, assignments, recalls } from './continuous-model.js'
@@ -186,8 +187,26 @@ export function recallCard(s) {
     flash: 'Brief command',
     relief: 'Take control',
   }[p.kind]
-  return `<p class="wire"><b>${a.teams[a.team].name} chief · Clock stopped${affected}</b>${p.message}</p>
- <p>${p.kind === 'flight' ? 'If you pass this one back, the crew will make its best judgment. A disputed report costs public trust.' : p.kind === 'relief' ? 'The outgoing crew filed its report in the duty book. Continue delegation for one more shift or take the board.' : p.kind === 'wire' ? 'The news is changing the traffic in Boston. The shift chief is standing by.' : 'Your crew is waiting. Step in with the clock paused or let the chief decide.'}</p>
+  const note = {
+    flight:
+      t?.serial === 3
+        ? 'Ask Liaison for the pilot or use the relay on the scope.'
+        : 'A disputed report costs seven trust.',
+    relief: 'The outgoing crew’s report is in the duty book.',
+    crew:
+      'Fatigue ' + Math.max(...s.world.fatigue) + '. Cover the break in Center or order staggered breaks.',
+    plant:
+      'Wear A ' +
+      s.world.wear[0] +
+      ' · B ' +
+      s.world.wear[1] +
+      '. ' +
+      'AB'[s.duty] +
+      ' is on duty. Service works on standby.',
+    review: 'Trust ' + s.world.trust + '. Review files can clear disputed entries.',
+  }[p.kind]
+  return `${transcript(s)}<p class="wire"><b>${a.teams[a.team].name} chief · Clock stopped${affected}</b>${p.message}</p>
+ ${note ? '<p>' + note + '</p>' : ''}
  <div class="actions">${key('take', action, '', 'primary')}${key('release', p.kind === 'relief' ? 'Delegate next shift' : p.kind === 'wire' ? 'Continue delegation' : 'Leave it to the crew')}${key('roster', 'Review shift orders')}</div>${detail.updates(s)}`
 }
 export const rates = [1, 8, 60, 600, 3600, 14400]
@@ -228,6 +247,7 @@ export function ending(s) {
 export const guide = `<h3>Running the center</h3>
  <p>From midnight October 16 to the end of October 28 the board never clears for relief. Night, Day and Evening work eight hours each. Choose <b>Delegate</b> until the next relief or across shifts. Try <b>Director’s desk</b> to concentrate on staffing and major decisions. Choose <b>Chief’s discretion</b> to let a shift split the work and tend to the room between jobs. Set each crew’s standing orders. A delegated crew works the desk and may get a report wrong.</p>
  <p>Press <b>D</b> to delegate or take control. Use <b>T</b> or the speed key for real time through 14,400×, or <b>Until needed</b> to reach a recall immediately. The clock stops when the room calls you. <b>Take over</b> with the evidence gathered so far. Keep working while paused, or resume. Hand back control with <b>Delegate</b>.</p>
+ <h3>Intercom</h3><p>Press a speaker’s name on the intercom to hear the last call again. The Mercy 6 slip keeps the pilot and clerk on separate replay keys. On a recall, <b>Replay</b> repeats both sides. <a href="https://github.com/eric-rolph/an-fsq7-sage-simulator/blob/main/docs/WATCH_VOICES.md" target="_blank" rel="noopener">How we wrote the dialogue</a></p>
  <h3>Directing the detail</h3><p>In a new campaign two jobs compete for the relief detail each day. Pick one, then try matching a shift order to either job. Working in parallel gives each job an hour of work per hour. Putting both crews together gets one job done faster but adds fatigue and slows replies. File up to two correct reports yourself to release a clerk for 30 minutes each. You can see the expected shortfall before time moves. <b>Watch first result</b> stops after the first job so you can change orders. If a call interrupts, reopen <b>Detail</b> to continue. Missed jobs affect wear, staff, trust or the switchboard.</p>
  <p>A flight on the scope can bring help. Select its circle, then <b>Bring in relief</b>. You start with two seats and earn another for every three referred reports you file correctly yourself. One trip costs a seat, a favor and two priority lines. Choose the job before you send the flight.</p>
  <p>Open <b>Center</b> for one reserve action per shift. Use <b>Orders</b> to arrange rest or service. Maintenance repairs the standby machine. Switch duty to get a worn computer into the shop. The duty book records each shift and news received so far. Saves are local to this browser.</p>`

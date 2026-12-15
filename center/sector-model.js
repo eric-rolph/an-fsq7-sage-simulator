@@ -154,8 +154,9 @@ export function begin(seed = 0, watch = 0, prior = []) {
     tape: [],
   }
 }
-export function say(s, voice, msg) {
+export function say(s, voice, msg, intercom) {
   const item = { time: s.time, voice, msg, index: ++s.serial }
+  if (intercom) item.intercom = intercom
   s.activity.push(item)
   s.events.push(item)
 }
@@ -302,7 +303,12 @@ export function tickPlant(s, forecast = false) {
     t.replies[d] = s.time
     t.unread = true
     update(s, t)
-    say(s, d === 'idDesk' ? 'reply' : 'call', t.id + ' · ' + desks[d] + ' has called back.')
+    say(
+      s,
+      d === 'idDesk' ? 'reply' : 'call',
+      t.id + ' · ' + desks[d] + ' has called back.',
+      t.serial === 3 ? (d === 'idDesk' ? 'amesID' : 'ames') : undefined,
+    )
   }
 }
 
@@ -490,7 +496,12 @@ export function act(s, kind, id, d) {
       t.relayed = true
       t.unread = true
       update(s, t)
-      say(s, 'reply', t.id + ' · Message copied from ' + t.relay[1] + '.')
+      say(
+        s,
+        'reply',
+        t.id + ' · Message copied from ' + t.relay[1] + '.',
+        s.tour ? (t.serial === 3 ? 'ames' : 'relayed') : undefined,
+      )
       break
     }
     case 'rush': {

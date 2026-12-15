@@ -120,7 +120,7 @@ function startShift(s, index) {
   if (index) {
     say(
       s,
-      '',
+      'relief',
       a.teams[a.team].name +
         ' shift on duty. ' +
         open(s).length +
@@ -128,13 +128,7 @@ function startShift(s, index) {
         ' handed over.',
     )
     if (a.auto && a.until === index)
-      page(
-        s,
-        'relief',
-        'End of delegation',
-        'Your instructions ran to this handover. The new crew has inherited the board.',
-        true,
-      )
+      page(s, 'relief', 'End of delegation', 'We’ve got the desk. Are you staying on?', true)
   }
 }
 function endShift(s) {
@@ -257,9 +251,7 @@ function arrivals(s) {
       s,
       'flight',
       track.id + ' · ' + track.name,
-      track.refer
-        ? 'Identification has the first request. The crew needs your judgment. ' + track.lead
-        : track.lead,
+      track.refer ? 'I’ve asked Identification. ' + track.lead : track.lead,
       track.refer && (crowded || w.serial === 3 || track.answer === 'help'),
       track.id,
     )
@@ -319,7 +311,7 @@ function delegated(s) {
         s,
         'flight',
         t.id + ' · Time running out',
-        'The desk is still waiting for evidence. A priority line or a relay could save this call.',
+        'They’re still holding. Can you get an answer any quicker?',
         tasks.length > 1,
         t.id,
       )
@@ -386,7 +378,7 @@ function division(s) {
     s.flash = {
       ...p,
       due: s.time + 32,
-      text: 'The next office wants a name for the briefing.',
+      text: 'They’re asking about a flight upstairs. Can you get me the name?',
       result: 'The next office copied ' + p.code + '.',
     }
     callFromDivision(s)
@@ -415,10 +407,7 @@ function monitor(s) {
       s,
       'review',
       'Two reports disputed',
-      ids +
-        ' have both come back this shift. Trust is down to ' +
-        w.trust +
-        '. Check fatigue or assign Review files to clear the disputed entries.',
+      'They sent back ' + ids + '. Can I put somebody on the files?',
       true,
     )
     if (r.reviewed) return
@@ -434,11 +423,10 @@ function monitor(s) {
         s,
         'plant',
         'Shop needs time',
-        'Computer ' +
+        'I need some time on ' +
           'AB'[b] +
-          ' has ' +
-          worst +
-          ' wear. Service works on standby. Check which bank is on duty and give the relief crew orders.',
+          '. ' +
+          (b === s.duty ? 'Can you give me the other machine?' : 'Can I get the shop crew on it?'),
         worst >= 85 || Math.min(...s.heat) >= 80,
       )
     )
@@ -452,7 +440,7 @@ function monitor(s) {
         s,
         'crew',
         name + ' needs relief',
-        'Fatigue has reached ' + tired + '. Cover a short break in Center, or stagger breaks for this shift.',
+        `Can you get somebody to sit in for ${name}? Just long enough for a break.`,
         tired >= 90,
       )
     )

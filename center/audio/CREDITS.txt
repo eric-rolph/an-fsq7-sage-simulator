@@ -19,3 +19,23 @@ https://github.com/thewh1teagle/kokoro-onnx
 
 The desk switch, line hum, speaker response and workroom reflections were
 synthesized separately. The 24 kHz mono MP3 uses the cue list in intercom.js.
+
+Thirteen Days · Continuous watch
+
+watch-floor.mp3 holds 104 original spoken cues, 48 kHz mono. Cue times,
+captions and speakers are in watch-floor.js. Each line uses a blend of
+stock Kokoro-82M v1.0 voices via kokoro-onnx 0.6.1 as credited above.
+
+Al       am_echo and am_michael
+Jean     af_sarah and af_heart
+Frank    am_eric and am_onyx
+Ruth     af_nova and af_kore
+Bill     am_fenrir and am_liam
+Jo       af_alloy and af_sarah
+Evelyn   af_heart and af_sky
+Mae      af_kore and af_bella
+Ray      am_michael and am_onyx
+Ames     am_puck and am_michael
+
+The parts are fictional. The interviews and period calls used for writing
+are listed at https://github.com/eric-rolph/an-fsq7-sage-simulator/blob/main/docs/WATCH_VOICES.md
