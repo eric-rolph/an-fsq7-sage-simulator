@@ -2,6 +2,8 @@ import { decorate, icon, reduce } from '../art.js'
 import { Sound } from '../sound.js'
 import { SectorVoice, dialogue as shortAudio } from './sector-voice.js'
 import { CrisisVoice, dialogue as longAudio } from './crisis-voice.js'
+import * as detail from './director-desk.js'
+import { forecast } from './director-model.js'
 import * as watch from './continuous-desk.js'
 import { continuous, recover, snapshot, elapse, instruct, END } from './continuous-model.js'
 import * as book from './crisis-desk.js'
@@ -391,31 +393,36 @@ function consolePanel() {
       pair(
         a.alert
           ? key('page', 'Answer recall', '', 'primary')
-          : key('journal', 'Duty book', '', 'console-key'),
+          : a.director?.active
+            ? key('board', 'Direct the detail ›', '', 'console-key')
+            : key('journal', 'Duty book', '', 'console-key'),
         forward,
       ),
     )
     return
   }
   if (routine) {
+    const lift = round ? detail.lift(s, routine.id) : null
     const witness = items.find((r) => r.relay?.[0] === routine.id && !answered(r, 'liaison'))
     card(
       routine.id + '  /  IDENTIFIED',
       routine.lines[1],
       routine.name,
-      (witness
-        ? '<p>Message for ' +
-          witness.id +
-          ' · ' +
-          witness.name +
-          '. Copy it straight to the track without using Liaison.</p>'
-        : '') +
+      (lift?.message || '') +
+        (witness
+          ? '<p>Message for ' +
+            witness.id +
+            ' · ' +
+            witness.name +
+            '. Copy it straight to the track without using Liaison.</p>'
+          : '') +
         (waiting
           ? '<p>' + cmd.text + ' Air Division asked for ' + cmd.name + ' (' + cmd.code + ').</p>'
-          : witness
+          : witness || lift
             ? ''
             : '<p>Identification has signed off. No further call requested.</p>'),
-      (witness ? key('relay', 'Copy message to ' + witness.id, witness.id, 'primary') : '') +
+      (lift?.keys || '') +
+        (witness ? key('relay', 'Copy message to ' + witness.id, witness.id, 'primary') : '') +
         pair(
           waiting
             ? key('show', 'Send this mark', '', 'primary')
@@ -452,13 +459,20 @@ function consolePanel() {
       '<p>' +
         (report.right
           ? orders[t.filed] +
-            ' · Air Division copied your report. ' +
-            {
-              help: 'Help is on the way.',
-              unknown: 'The question stays open for the next watch.',
-              handoff: 'The other sector now has responsibility.',
-              known: 'The crew put the name on the board.',
-            }[t.filed]
+            ' · ' +
+            (round && t.after
+              ? t.after +
+                (t.released ? ' You freed a clerk for ' + t.released + ' minutes.' : '') +
+                (s.tour.director?.report?.earned && s.tour.director.report.id === t.id
+                  ? ' Relief credit ' + (s.tour.director.signed % 3 || 3) + '/3.'
+                  : '')
+              : 'Air Division copied your report. ' +
+                {
+                  help: 'Help is on the way.',
+                  unknown: 'The question stays open for the next watch.',
+                  handoff: 'The other sector now has responsibility.',
+                  known: 'The crew put the name on the board.',
+                }[t.filed])
           : report.reason) +
         '</p><p class="prompt">' +
         (further
@@ -718,13 +732,19 @@ function show(which) {
   sync()
   panel.classList.toggle(
     'wide',
-    full && ['center', 'journal', 'result', 'delegate', 'roster'].includes(which),
+    full &&
+      (['center', 'journal', 'result', 'delegate', 'roster', 'board'].includes(which) ||
+        (which === 'page' && detail.isAssignment(s))),
   )
   const n = night()
   let title = '',
     body = '',
     back = true
   switch (which) {
+    case 'board':
+      title = detail.jobTitle(s)
+      body = detail.board(s)
+      break
     case 'page':
       title = s.tour.alert.title
       body = watch.recallCard(s)
@@ -750,7 +770,7 @@ function show(which) {
     case 'menu':
       if (full) {
         title = 'Thirteen days'
-        body = `<p>Boston Air Defense Sector · October 1962<br>${round ? 'Day ' + (s.watch + 1) + ' of 13 · Shift ' + (s.tour.shift + 1) + ' of 39' : 'Night ' + (s.watch + 1) + ' of 13 · ' + n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
+        body = `<p>Boston Air Defense Sector · October 1962<br>${round && !s.tour.director ? 'Original watch in progress. Start a new campaign to play with the relief detail.<br>' : ''}${round ? 'Day ' + (s.watch + 1) + ' of 13 · Shift ' + (s.tour.shift + 1) + ' of 39' : 'Night ' + (s.watch + 1) + ' of 13 · ' + n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
           ${pair(key('journal', 'Duty book', '', 'secondary'), key('help', 'Field guide', '', 'secondary'))}
           ${key('campaignMode', round ? 'Evening campaign' : 'Continuous campaign', '', 'secondary')}${pair(key('short', 'Three nights', '', 'secondary'), key('mode', 'Daily watch', '', 'secondary'))}
           ${key('new', 'New campaign', '', 'secondary')}</div>${menuLinks()}`
@@ -771,7 +791,10 @@ function show(which) {
       break
     case 'chief':
       title = n.titleCall
-      body = `${full ? '<p class="wire"><b>From the evening desk</b>' + (n.memory || n.opening) + '</p>' : ''}<p>${n.call}</p><div class="actions">${n.choices.map(([name, detail], i) => key('choose', '<strong>' + name + '</strong><span>' + (full ? choiceDetail(s, i) : detail) + '</span>', i, 'option', full && n.policy === 'phones' && i === 0 && !s.lines)).join('')}</div>`
+      body =
+        round && s.tour.director
+          ? detail.chief(s, false)
+          : `${full ? '<p class="wire"><b>From the evening desk</b>' + (n.memory || n.opening) + '</p>' : ''}<p>${n.call}</p><div class="actions">${n.choices.map(([name, detail], i) => key('choose', '<strong>' + name + '</strong><span>' + (full ? choiceDetail(s, i) : detail) + '</span>', i, 'option', full && n.policy === 'phones' && i === 0 && !s.lines)).join('')}</div>`
       break
     case 'flash': {
       const b = briefing(s)
@@ -880,6 +903,74 @@ function launch(speed) {
 }
 function shiftKey(k, v) {
   switch (k) {
+    case 'board':
+      if (s.tour.director?.active) show(detail.isAssignment(s) ? 'page' : 'board')
+      break
+    case 'focus':
+    case 'staff': {
+      const [team, order] = v.split('-')
+      const args = k === 'staff' ? ['assign', Number(team), order] : ['focus', Number(v)]
+      if (instruct(s, ...args)) {
+        const scroll = panel.scrollTop
+        store()
+        paint()
+        show(modal)
+        panel.scrollTop = scroll
+        ;[...panel.querySelectorAll('button')]
+          .find((b) => b.dataset.do === k && b.dataset.value === v)
+          ?.focus({ preventScroll: true })
+      }
+      break
+    }
+    case 'rule':
+      if (instruct(s, 'rule', Number(v))) launch(delegateRate)
+      break
+    case 'cover': {
+      const p = s.tour.director?.active
+      if (!p || p.cover >= 2 || (s.tour.alert && !detail.isAssignment(s))) break
+      if (s.tour.auto) takeControl()
+      else dismiss()
+      paused = true
+      rate = 8
+      fraction = 0
+      // Advance only to the next real inquiry, respecting other obligations.
+      const count = p.jobs.filter((j) => j.result).length
+      while (
+        s.tour.director.active === p &&
+        !open(s).length &&
+        !decision(s) &&
+        s.brief !== 'waiting' &&
+        p.jobs.filter((j) => j.result).length === count
+      ) {
+        elapse(s, 1)
+      }
+      Object.assign(view, { selected: open(s)[0]?.id || null, filter: 'all', zoom: 1, labels: true })
+      handleEvents()
+      break
+    }
+    case 'checkpoint':
+    case 'findLift': {
+      if (!s.tour.director?.active || (s.tour.alert && !detail.isAssignment(s))) break
+      if (s.tour.alert && !instruct(s, 'release')) break
+      paused = true
+      fraction = 0
+      dismiss()
+      Object.assign(view, { selected: null, zoom: 1, filter: 'all', labels: true })
+      if (k === 'checkpoint') {
+        const end = Math.min(...forecast(s).map((f) => f.at))
+        elapse(s, end - s.time)
+      }
+      handleEvents()
+      if (k === 'checkpoint' && !s.tour.alert && s.tour.director.active) show('board')
+      break
+    }
+    case 'borrow':
+      if (view.selected === v && instruct(s, 'borrow', v)) {
+        view.selected = null
+        handleEvents()
+        if (s.tour.director.active) show('board')
+      }
+      break
     case 'roster':
     case 'delegate':
       selectedCrew = s.tour.team

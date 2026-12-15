@@ -1,3 +1,4 @@
+import { concentrated } from './director-model.js'
 // Fictional staffing and workload model. One tick is eight seconds. Carry
 // partial work between ticks so changing orders on the hour earns no windfall.
 const HOUR = 450
@@ -58,15 +59,28 @@ export function effort(s, desk, rush) {
   if (rush) s.priorityUses++
 }
 
-function workDesks(s, forecast, say) {
-  const { order, plant, team } = s.tour
+// Keep the standing order on the roster. When the special duty is complete
+// the crew goes back to general duty until the next job arrives.
+export function effectiveOrder(s) {
+  const { order, director } = s.tour
+  if (!director) return order
+  if (director.active?.jobs.some((j) => !j.result && j.desk === order)) return order
+  if (order === 'service' && s.world.wear[1 - s.duty] === 0) return 'balanced'
+  if (order === 'phones' && s.lines >= 5) return 'balanced'
+  if (order === 'records' && !s.world.worry && !s.world.backlog.some((f) => f.kind === 'review'))
+    return 'balanced'
+  return order
+}
+
+function workDesks(s, order, forecast, say) {
+  const { plant, team, director } = s.tour
   const w = s.world
   if (order === 'phones' && s.lines < 5 && ++plant.phones === HOUR) {
     plant.phones = 0
     s.lines++
     if (!forecast) say(s, '', 'Liaison has freed a priority line.')
   }
-  if (order === 'records' && ++plant.records === (3 * HOUR) / 2) {
+  if (order === 'records' && ++plant.records === (director ? HOUR : (3 * HOUR) / 2)) {
     plant.records = 0
     w.worry = Math.max(0, w.worry - 5)
     // A disputed report can be checked at a desk. An unanswered call must
@@ -75,7 +89,10 @@ function workDesks(s, forecast, say) {
     if (i >= 0) {
       const [entry] = w.backlog.splice(i, 1)
       w.cleared++
-      if (!forecast) say(s, '', 'Records closed the review on ' + entry.id + '.')
+      const credit = director && w.trust < LIMIT
+      if (credit) w.trust++
+      if (!forecast)
+        say(s, '', 'Records closed the review on ' + entry.id + '.' + (credit ? ' Trust up 1.' : ''))
     }
   }
   if (order === 'service' && ++plant.service[team] === 2 * HOUR) {
@@ -84,16 +101,17 @@ function workDesks(s, forecast, say) {
   }
 }
 
-function workCrew(s, staffed, forecast, say) {
-  const { order, team, teams, plant } = s.tour
+function workCrew(s, order, staffed, forecast, say) {
+  const { team, teams, plant } = s.tour
   const rest = order === 'rest'
   const extra = staffed ? 2 : s.moving || s.penalty === 'spare' ? -1 : s.spare === 'idDesk' ? 0 : 1
-  const pace = 6 + Number(team === 0) + Number(s.world.pressure >= 4) - (rest ? 8 : 0)
+  const loading = concentrated(s) ? 12 : 0
+  const pace = loading + 6 + Number(team === 0) + Number(s.world.pressure >= 4) - (rest ? 8 : 0)
   for (let index = 0; index < teams.length; index++) {
     const crew = teams[index]
     for (let i = 0; i < 3; i++) {
       // Sixteen hours off can undo a normal shift but not repeated overtime.
-      let rate = rest ? -8 : -6
+      let rate = s.tour.director ? -5 : rest ? -8 : -6
       if (index === team) {
         rate = pace - (extra === i ? 3 : 0)
         if (i === 0 && order === 'records') rate += 4
@@ -116,11 +134,13 @@ function workCrew(s, staffed, forecast, say) {
 // Called once per tick, including changeover. Both machines stay in the
 // building across the entire tour. The caller handles alarms and switching.
 export function runPlant(s, b, busy, staffed, forecast, say) {
-  const { order, plant, team } = s.tour
+  const { plant, team } = s.tour
   const { wear, fatigue, skill } = s.world
   const idle = 1 - b
-  workDesks(s, forecast, say)
-  workCrew(s, staffed, forecast, say)
+  // Charge the tick that finishes a job to the people who did the work.
+  const order = effectiveOrder(s)
+  workDesks(s, order, forecast, say)
+  workCrew(s, order, staffed, forecast, say)
 
   // Full service is only possible on the standby computer. The active
   // computer still has to be relieved before the shop can catch up with it.

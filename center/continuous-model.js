@@ -15,7 +15,8 @@ import {
 } from './sector-model.js'
 import { worldStart, prepareDay, callFromDivision, clamp, context } from './crisis-world.js'
 import { standing } from './crisis-sky.js'
-import { initPlant, rotate } from './continuous-plant.js'
+import { newDirector, runDetail, focus, borrow } from './director-model.js'
+import { initPlant, rotate, effectiveOrder } from './continuous-plant.js'
 import { wires } from './continuous-wire.js'
 
 export const HOUR = 450,
@@ -29,7 +30,12 @@ export const assignments = {
   phones: ['Staff the phones', 'Recover a priority line each hour. Liaison takes the strain.'],
   records: ['Review files', 'Every 90 minutes lower worry and clear one dispute. Identification works late.'],
 }
-export const recalls = { normal: 'Trouble & news', urgent: 'Emergencies only', all: 'Every flight' }
+export const recalls = {
+  normal: 'Trouble & news',
+  director: 'Director’s desk',
+  urgent: 'Emergencies only',
+  all: 'Every flight',
+}
 const pick = (s, salt, limit) => {
   let a = (s.seed ^ Math.imul(s.time + 127, 2654435761) ^ Math.imul(salt + 37, 2246822519)) >>> 0
   a = Math.imul(a ^ (a >>> 16), 0x7feb352d)
@@ -80,7 +86,7 @@ function plan(s) {
   s.flash = null
   s.plan.choices = s.plan.choices.map(([label, desc]) => [
     label,
-    desc.replace(/(\d+)s\b/g, (_, v) => Number(v) * 8 + 's'),
+    desc.replace(/(\d+)s\b/g, (_, v) => (s.tour.director ? Number(v) * 4 + ' min' : Number(v) * 8 + 's')),
   ])
 }
 function startShift(s, index) {
@@ -150,6 +156,17 @@ function endShift(s) {
 }
 function page(s, kind, title, message, critical = false, id = null) {
   const a = s.tour
+  if (a.recall === 'director') {
+    // Bring the director back for trouble on the floor. The chief takes
+    // referrals after the hospital call unless a live queue is at risk.
+    if (
+      kind === 'flight' &&
+      s.world.serial !== 3 &&
+      !(critical && s.tracks.some((t) => !t.closed && t.due - s.time <= 12))
+    )
+      return false
+    if (kind === 'chief' && !s.plan.memory && s.plan.policy !== 'release') return false
+  }
   if (kind === 'flight' && a.recall !== 'all' && a.current.flightPages >= 2) return false
   if (a.alert || !a.auto || (a.recall === 'urgent' && !critical)) return false
   a.alert = { kind, title, message, at: s.time, id, critical }
@@ -244,7 +261,7 @@ function arrivals(s) {
     )
   }
 }
-export function continuous(seed = 0) {
+export function continuous(seed = 0, edition = true) {
   const s = begin(seed)
   const w = (s.world = worldStart())
   s.deck = []
@@ -265,6 +282,7 @@ export function continuous(seed = 0) {
     plantCheck: 0,
     passed: 0,
   }
+  if (edition) s.tour.director = newDirector()
   initPlant(s)
   startShift(s, 0)
   readWire(s)
@@ -352,7 +370,8 @@ function division(s) {
   const n = s.plan
   if (s.time === n.decision) {
     say(s, 'chief', n.titleCall + ' · Director wanted.')
-    page(s, 'chief', n.titleCall, n.call)
+    if (!s.tour.director || n.policy !== 'records' || s.world.backlog.some((f) => f.kind === 'review'))
+      page(s, 'chief', n.titleCall, n.call)
   }
   if (s.time === n.decision + 24 && s.choice === null) {
     s.world.worry = clamp(s.world.worry + 6)
@@ -401,7 +420,10 @@ function monitor(s) {
     if (r.reviewed) return
   }
   const worst = Math.max(...w.wear)
-  if (s.time >= a.plantCheck && ((worst >= 65 && a.order !== 'service') || Math.min(...s.heat) >= 80)) {
+  if (
+    s.time >= a.plantCheck &&
+    ((worst >= 65 && effectiveOrder(s) !== 'service') || Math.min(...s.heat) >= 80)
+  ) {
     const b = w.wear.indexOf(worst)
     if (
       page(
@@ -457,6 +479,7 @@ function step(s) {
   readWire(s)
   w.pressure = context(w)
   rotateAir(s)
+  if (a.director) runDetail(s, page, say)
   arrivals(s)
   for (const t of s.tracks) {
     if (t.closed) continue
@@ -481,11 +504,38 @@ export function elapse(s, ticks, stop = false) {
     if (s.events.length > 24) s.events.splice(0, s.events.length - 10)
   }
 }
+export function totals(s) {
+  const a = s.tour
+  return (s.done ? a.history : [...a.history, a.current]).reduce(
+    (r, h) => ({ calls: r.calls + h.calls, good: r.good + h.good }),
+    { calls: 0, good: 0 },
+  )
+}
+function answeredPage(s) {
+  const d = s.tour.director
+  if (!d) return
+  d.seen = s.time
+  d.last = { ...totals(s), trust: s.world.trust }
+}
 function control(s, kind, id, d) {
   const a = s.tour
   if (s.done) return false
+  if (kind === 'focus') return focus(s, id)
+  if (kind === 'borrow') return borrow(s, id, say)
+  if (kind === 'rule') {
+    if (!a.director || a.alert?.kind !== 'chief') return false
+    a.auto = false
+    const ok = act(s, 'choose', id)
+    a.auto = true
+    if (ok) {
+      answeredPage(s)
+      a.alert = null
+    }
+    return ok
+  }
   if (kind === 'take') {
     if (!a.auto) return false
+    if (a.alert) answeredPage(s)
     a.alert = null
     a.rejoin = true
     a.auto = false
@@ -503,9 +553,16 @@ function control(s, kind, id, d) {
   if (kind === 'release') {
     if (!a.alert) return false
     if (a.alert.kind === 'relief') a.until = a.shift + 1
+    answeredPage(s)
     a.alert = null
     a.passed++
-    say(s, '', 'The shift chief is handling it.')
+    say(
+      s,
+      '',
+      a.director?.active
+        ? 'Relief assigned. You can change orders from Detail.'
+        : 'The shift chief is handling it.',
+    )
     return true
   }
   if (kind === 'assign') {
@@ -524,7 +581,7 @@ function control(s, kind, id, d) {
     return true
   }
   if (kind === 'recall') {
-    if (!Object.hasOwn(recalls, id)) return false
+    if (!Object.hasOwn(recalls, id) || (!a.director && id === 'director')) return false
     a.recall = id
     return true
   }
@@ -541,6 +598,9 @@ function control(s, kind, id, d) {
 }
 export function instruct(s, ...command) {
   const sizes = {
+    focus: 2,
+    borrow: 2,
+    rule: 2,
     assign: 3,
     delegate: 2,
     recall: 2,
@@ -569,12 +629,17 @@ export function instruct(s, ...command) {
   return true
 }
 export function snapshot({ s }) {
-  return JSON.stringify({ version: 'dc02-312-1', seed: s.seed, time: s.time, tape: s.tape })
+  return JSON.stringify({
+    version: s.tour.director ? 'dc02-312-2' : 'dc02-312-1',
+    seed: s.seed,
+    time: s.time,
+    tape: s.tape,
+  })
 }
 export function recover(data) {
   const { version, seed, time, tape } = JSON.parse(data)
   if (
-    version !== 'dc02-312-1' ||
+    !['dc02-312-1', 'dc02-312-2'].includes(version) ||
     seed !== seed >>> 0 ||
     !Number.isInteger(time) ||
     time < 0 ||
@@ -583,7 +648,7 @@ export function recover(data) {
     tape.length > 65536
   )
     throw Error('Invalid tour')
-  const run = continuous(seed),
+  const run = continuous(seed, version === 'dc02-312-2'),
     s = run.s
   for (const [at, ...cmd] of tape) {
     if (

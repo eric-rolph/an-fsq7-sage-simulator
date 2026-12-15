@@ -251,3 +251,360 @@
     margin: 8px 0 13px;
   }
 }
+
+/* Relief desk: two jobs ruled against the same clock. */
+#boardPanel .brief-line {
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 0 0 10px;
+}
+.dispatch-gauges,
+.dispatch-actions,
+.muster,
+.lift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dispatch-gauges {
+  justify-content: space-between;
+  color: #adcfda;
+  font:
+    500 14px Plex,
+    sans-serif;
+  row-gap: 3px;
+  margin: 10px 0;
+}
+.slips {
+  margin: 10px 0 14px;
+  background: #182a36;
+  display: grid;
+  gap: 4px;
+}
+.slips button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.05fr;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 16px;
+  background:
+    url('../art/grit.svg') 0 0/200px,
+    linear-gradient(110deg, #f4e6c9, #dfd1b6);
+  border-radius: 2px;
+  border: 0;
+  border-left: 7px solid #908773;
+  color: #22313a;
+  font:
+    500 15px/1.25 Plex,
+    sans-serif;
+  box-shadow: 1px 2px 4px #09101955;
+}
+.slips button[aria-pressed='true'] {
+  border-left-color: #54cbb5;
+  background-color: #eee2c9;
+}
+.slips button[aria-pressed='true'] .job-name small {
+  color: #116050;
+}
+.slips button:enabled:hover {
+  filter: brightness(1.07);
+}
+.slips button:disabled {
+  opacity: 0.82;
+}
+.slips button:focus-visible,
+.muster button:focus-visible,
+.dispatch-actions button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.slips .job-name strong {
+  display: block;
+  font:
+    700 22px/1.04 Barlow,
+    sans-serif;
+}
+.slips small {
+  display: block;
+  margin-bottom: 4px;
+  font:
+    600 13px/1.2 Mono,
+    monospace;
+}
+.slips .estimate b {
+  color: #136054;
+  font:
+    700 16px Mono,
+    monospace;
+}
+.slips .late .estimate b,
+.work-summary .late {
+  color: #98381c;
+}
+.ruler {
+  position: relative;
+  display: block;
+  height: 9px;
+  overflow: hidden;
+  background: #b34a29;
+  margin: 6px 0;
+}
+.ruler i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(110deg, #36756b, #36756b 4px, #619585 4px, #619585 6px);
+}
+.ruler i + i {
+  background: #103735;
+}
+.slips .stakes {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.muster {
+  margin-top: 6px;
+  gap: 5px;
+}
+.muster b {
+  width: 155px;
+  font:
+    600 15px Mono,
+    monospace;
+  color: #efddb7;
+}
+.muster button {
+  color: #e1e6e3;
+  font:
+    600 16px/1.15 Barlow,
+    sans-serif;
+  min-width: 89px;
+  padding: 10px;
+  background: #203643;
+  border: 1px solid #607a88;
+  border-radius: 3px;
+}
+.muster button:hover {
+  border-color: #fcbe83;
+}
+.muster button[aria-pressed='true'] {
+  border-color: #95c9b8;
+  background: #285c57;
+  color: #c3ffef;
+}
+.muster button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+#boardPanel .dispatch-note,
+.lift {
+  color: #bcd0d7;
+  font:
+    400 14px/1.35 Plex,
+    sans-serif;
+  margin: 10px 0;
+}
+.lift {
+  border-top: 1px solid #3f5661;
+  gap: 14px;
+  padding-top: 12px;
+  margin-bottom: 14px;
+}
+.lift span {
+  flex: 1;
+}
+.workbook .lift button,
+.workbook .dispatch-actions button {
+  padding: 10px 15px;
+  min-height: 42px;
+}
+.dispatch-actions button {
+  flex: 1 1 auto;
+}
+.dispatches,
+.ledger {
+  margin: 14px 0;
+}
+.return-slip {
+  border-top: 1px dashed #49646e;
+  padding: 7px 0;
+  font:
+    400 14px/1.32 Plex,
+    sans-serif;
+  color: #dee1da;
+}
+.return-slip b {
+  color: #93dfc7;
+  margin-right: 6px;
+  font:
+    600 13px Mono,
+    monospace;
+}
+.return-slip em {
+  font-style: normal;
+  color: #e8cfac;
+}
+.return-slip.late b {
+  color: #ffa675;
+}
+.ledger summary {
+  cursor: pointer;
+  color: #ffbb83;
+  padding-top: 6px;
+}
+#watchstrip .duty-key {
+  color: #ffe0ac;
+  border-color: #cd9165;
+}
+.daycard .return-slip,
+.daycard .return-slip :is(b, em) {
+  color: #314a4e;
+  border-color: #8c846a;
+}
+.daycard .return-slip.late b {
+  color: #903715;
+}
+.next-jobs,
+.work-summary {
+  border-block: 1px solid #8c846a;
+  padding: 8px 0;
+  margin: 6px 0;
+  font-weight: 600;
+}
+.work-summary > div {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.91em;
+  line-height: 1.3;
+  margin: 7px 0;
+  font-weight: 400;
+}
+.work-summary strong {
+  white-space: nowrap;
+}
+.work-summary button {
+  width: 100%;
+  margin-top: 8px;
+}
+.work-summary small {
+  display: block;
+  font-size: 0.9em;
+}
+@media (max-width: 850px) {
+  .slips button {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding: 9px;
+  }
+  .slips .stakes {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .slips .stakes br {
+    display: inline-block;
+    content: ' ';
+    margin-left: 8px;
+  }
+  .slips small {
+    font-size: 12px;
+  }
+  .slips .job-name strong {
+    font-size: 18px;
+  }
+  .slips .estimate b {
+    font-size: 14px;
+  }
+  .muster b {
+    width: 100%;
+    margin-top: 4px;
+  }
+  .muster button {
+    flex: 1;
+    min-width: 56px;
+    padding: 11px 4px;
+    font-size: 15px;
+  }
+  .lift span {
+    flex-basis: 220px;
+  }
+  .lift {
+    gap: 7px;
+  }
+  .dispatch-gauges {
+    font-size: 13px;
+  }
+  #watchstrip .console-key {
+    padding: 6px;
+  }
+  #watchstrip .authority {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #watchstrip .authority small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 480px) {
+  #watchstrip:has(.duty-key) .authority small,
+  #watchstrip:has(.duty-key) .authority i {
+    display: none;
+  }
+  #watchstrip:has(.duty-key) .console-key {
+    font-size: 13px;
+    padding: 5px;
+  }
+  .dispatch-actions button {
+    min-width: 42%;
+    font-size: 15px;
+  }
+  .muster {
+    gap: 3px;
+  }
+  .slips .stakes {
+    line-height: 1.25;
+  }
+}
+
+#boardPanel.wide .workbook .lift button,
+#boardPanel.wide .dispatch-actions button {
+  width: auto;
+  height: auto;
+  margin: 0;
+  min-height: 44px;
+  font-size: clamp(15px, 1.2vw, 19px);
+}
+#boardPanel .slips button {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.slips .job-name small {
+  text-transform: uppercase;
+}
+@media (max-width: 480px) {
+  #boardPanel.wide .dispatch-actions button {
+    padding-inline: 6px;
+  }
+}
+
+.workbook .dispatch-note b {
+  color: #a7e3d4;
+}
+.workbook .dispatch-note .strain {
+  color: #ffc48e;
+}
+.workbook .lift + .lift {
+  border: none;
+  padding-top: 0;
+}
+#boardPanel.wide .workbook .lift button {
+  flex: 0 0 200px;
+}
+@media (max-width: 560px) {
+  #boardPanel.wide .workbook .lift button {
+    flex: 1 0 100%;
+  }
+}
