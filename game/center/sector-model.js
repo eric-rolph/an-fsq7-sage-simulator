@@ -2,6 +2,7 @@
 // A playthrough is the seed and timestamped player inputs. No wall clock or DOM here.
 import { stories, alternates } from './sector-stories.js'
 import { runBatch } from './core.js'
+import * as crisis from './crisis-world.js'
 
 export const orders = {
   known: 'Confirm ID',
@@ -89,7 +90,9 @@ const flash = [
     'Air Division has withdrawn the warning about the airliner.',
   ],
 ]
+export const schedule = (s) => s.plan ?? nights[s.watch]
 export function briefing(s) {
+  if (s.world) return s.flash
   const [id, code, name, text, result] = flash[(s.watch + (s.seed % 3)) % 3]
   return { id, code, name, text, result, due: nights[s.watch].briefAt + 25 }
 }
@@ -157,6 +160,7 @@ function say(s, voice, msg) {
 
 function spawn(s) {
   for (const item of s.deck.filter((t) => t.at === s.time)) {
+    if (s.world) crisis.materialize(s, item)
     s.tracks.push({
       ...item,
       pending: false,
@@ -166,7 +170,15 @@ function spawn(s) {
       tag: '',
       replies: {},
     })
-    if (s.time === 0) say(s, 'open' + s.watch, 'Touch the diamond marked ' + item.id + ' to take the call.')
+    if (s.time === 0)
+      say(
+        s,
+        (s.world ? 'day' : 'open') + s.watch,
+        'Touch the diamond marked ' + item.id + ' to take the call.',
+      )
+    else if (item.origin === 'amend')
+      say(s, 'amend', item.id + ' · The old file on ' + item.history.id + ' is back.')
+    else if (item.origin === 'return') say(s, 'returning', item.id + ' · A return crew is calling.')
     else say(s, open(s).length > 1 ? 'crowd' : 'new', item.id + ' · Decision requested on ' + item.name + '.')
   }
 }
@@ -182,9 +194,16 @@ export function started(seed = 0, watch = 0, prior = []) {
   return s
 }
 
+export const answered = (t, d) => Object.hasOwn(t.replies, d)
 function update(s, t) {
   t.pending = s.queue.some((q) => q.id === t.id)
-  t.tag = t.replies.idDesk ? (t.replies.liaison ? 'BOTH' : 'ID') : t.replies.liaison ? 'TEL' : ''
+  t.tag = answered(t, 'idDesk')
+    ? answered(t, 'liaison')
+      ? 'BOTH'
+      : 'ID'
+    : answered(t, 'liaison')
+      ? 'TEL'
+      : ''
 }
 
 function validDesk(d) {
@@ -207,7 +226,7 @@ const work = [3, 4, 5].map((n) => {
 })
 function job(s, t, d) {
   const load = work[(Number(t.id.slice(1)) + (d === 'liaison' ? 1 : 0)) % work.length]
-  return { id: t.id, desk: d, left: load + s.watch * 4, rush: false }
+  return { id: t.id, desk: d, left: load + (s.world ? crisis.jobCost(s, d) : s.watch * 4), rush: false }
 }
 function speed(s, d, rush) {
   if (rush) return 6
@@ -221,13 +240,15 @@ function speed(s, d, rush) {
 function tickPlant(s, forecast = false) {
   if (s.moving && !--s.moving && !forecast) say(s, '', desks[s.spare] + ' has the extra operator.')
   if (s.penalty && s.time >= s.until) {
-    if (s.watch === 0) s.lines++
+    if (!s.world && s.watch === 0) s.lines++
     s.penalty = null
     if (!forecast)
       say(
         s,
         'move',
-        s.watch === 0 ? 'Mae is back with a spare priority line.' : 'Your full crew is back on duty.',
+        !s.world && s.watch === 0
+          ? 'Mae is back with a spare priority line.'
+          : 'Your full crew is back on duty.',
       )
   }
   const b = s.duty,
@@ -241,11 +262,13 @@ function tickPlant(s, forecast = false) {
     }
   } else {
     const busy = s.queue.some((q) => q.desk === 'idDesk' && !q.rush)
-    const step = (busy ? 3 : s.time % 2) - (active(s, 'plant') ? 2 : 0)
+    const extra = s.world ? crisis.runRoom(s, b, busy, active(s, 'plant'), forecast, say) : 0
+    const step = (busy ? 3 : s.time % 2) - (active(s, 'plant') ? 2 : 0) + extra
     s.heat[b] = Math.min(100, Math.max(0, temp + step))
     if (s.heat[b] >= 100) {
       s.switching = 12
       s.stalls++
+      if (s.world) s.world.wear[b] = crisis.clamp(s.world.wear[b] + 6)
       if (!forecast)
         say(s, 'warm', 'Forced changeover. Identification delayed 12s. Priority lines still work.')
     } else if (temp < 80 && s.heat[b] >= 80 && !forecast)
@@ -269,16 +292,22 @@ function tickPlant(s, forecast = false) {
 // Simulate the same queues, machine and staffing until the requested job is done.
 // Assumes no new orders from the director during the forecast.
 export function eta(s, t, d) {
-  if (!t || t.closed || !validDesk(d) || t.replies[d]) return 0
+  if (!t || t.closed || !validDesk(d) || answered(t, d)) return 0
   const copy = { ...s, queue: s.queue.map((q) => ({ ...q })), heat: [...s.heat] }
+  if (s.world) {
+    copy.world = structuredClone(s.world)
+    copy.hours = [...s.hours]
+  }
   let target = copy.queue.find((q) => q.id === t.id && q.desk === d)
   if (!target) {
     target = job(copy, t, d)
     copy.queue.push(target)
+    if (copy.world) crisis.effort(copy, d, false)
   }
   while (copy.queue.includes(target) && copy.time - s.time < 180) {
     copy.time++
     tickPlant(copy, true)
+    if (copy.world && copy.time === copy.plan.decision) crisis.bulletin(copy, () => {})
     for (const late of open(s).filter((x) => x.due === copy.time && x !== t)) {
       copy.queue = copy.queue.filter((q) => q.id !== late.id)
       dispute(copy)
@@ -288,10 +317,10 @@ export function eta(s, t, d) {
 }
 
 export function supported(t) {
-  return t.proof === 'both' ? Boolean(t.replies.idDesk && t.replies.liaison) : Boolean(t.replies[t.proof])
+  return t.proof === 'both' ? Boolean(answered(t, 'idDesk') && answered(t, 'liaison')) : answered(t, t.proof)
 }
 export const booked = (s, t, d) => s.queue.find((q) => q.id === t.id && q.desk === d)
-export const canOrder = (t) => Boolean(t && !t.closed && (t.replies.idDesk || t.replies.liaison))
+export const canOrder = (t) => Boolean(t && !t.closed && (answered(t, 'idDesk') || answered(t, 'liaison')))
 
 const effects = {
   known: 'A name you could not support went up to command.',
@@ -321,6 +350,7 @@ function closeTrack(s, t, order) {
     : 0
   s.reports.push({ id: t.id, order, reason, right, score })
   if (!right) dispute(s)
+  if (s.world) crisis.report(s, t, right, say)
   say(
     s,
     right ? order : 'wrong',
@@ -358,9 +388,14 @@ export function result(s) {
 }
 
 function finish(s) {
+  if (s.world && (!s.brief || s.brief === 'waiting')) return
   if (s.reports.length === s.deck.length && !s.done) {
     s.done = true
-    say(s, s.watch === 2 ? 'end' : 'relief', 'End of watch. Read the relief log.')
+    say(
+      s,
+      s.world ? (s.watch === 12 ? 'farewell' : 'relieved') : s.watch === 2 ? 'end' : 'relief',
+      'End of watch. Read the relief log.',
+    )
   }
 }
 
@@ -372,11 +407,13 @@ function tick(s) {
     if (t.due <= s.time) closeTrack(s, t, null)
     else if (t.due - s.time === 10) say(s, 'clock', t.id + ' · Ten seconds to answer command.')
   }
-  const n = nights[s.watch]
+  const n = schedule(s)
+  if (s.world && s.time === n.decision) crisis.bulletin(s, say)
   if (s.time === n.decision) say(s, 'chief', n.titleCall + ' · Director wanted.')
   if (s.time === n.decision + 24 && s.choice === null)
     say(s, '', 'The chief kept the crew in place. Your call went unanswered.')
   if (s.time === n.briefAt) {
+    if (s.world) crisis.callFromDivision(s)
     s.brief = 'waiting'
     const { name, code } = briefing(s)
     say(s, 'bulletin', 'Command wants the position of ' + name + ' · ' + code + '.')
@@ -389,7 +426,7 @@ function tick(s) {
 }
 
 export function decision(s) {
-  const at = nights[s.watch].decision
+  const at = schedule(s).decision
   return s.choice === null && s.time >= at && s.time < at + 24
 }
 
@@ -402,9 +439,10 @@ function act(s, kind, id, d) {
       t.unread = false
       break
     case 'ask':
-      if (!t || t.closed || !validDesk(d) || booked(s, t, d) || t.replies[d]) return false
+      if (!t || t.closed || !validDesk(d) || booked(s, t, d) || answered(t, d)) return false
       t.calls = (t.calls || 0) + 1
       s.queue.push(job(s, t, d))
+      if (s.world) crisis.effort(s, d, false)
       update(s, t)
       say(
         s,
@@ -413,7 +451,7 @@ function act(s, kind, id, d) {
       )
       break
     case 'relay': {
-      if (!t || t.closed || !t.relay || d !== t.relay[0] || t.replies.liaison) return false
+      if (!t || t.closed || !t.relay || d !== t.relay[0] || answered(t, 'liaison')) return false
       s.queue = s.queue.filter((q) => q.id !== t.id || q.desk !== 'liaison')
       t.replies.liaison = s.time
       t.relayed = true
@@ -430,6 +468,7 @@ function act(s, kind, id, d) {
       s.queue.splice(s.queue.indexOf(q), 1)
       s.queue.unshift(q)
       q.rush = true
+      if (s.world) crisis.effort(s, d, true)
       say(s, '', t.id + ' · Priority line, ' + eta(s, t, d) + 's to answer.')
       break
     }
@@ -446,11 +485,14 @@ function act(s, kind, id, d) {
       break
     case 'swap':
       if (s.switching) return false
-      s.switching = 4
-      say(s, 'switch', 'Computer changeover · Identification held for 4s.')
+      s.switching = s.world ? crisis.changeTime(s) : 4
+      say(s, 'switch', 'Computer changeover · Identification held for ' + s.switching + 's.')
       break
+    case 'assist':
+      return !!s.world && crisis.support(s, id, say)
     case 'choose':
       if (!decision(s) || ![0, 1].includes(id)) return false
+      if (s.world) return crisis.policy(s, id, say)
       s.choice = id
       if (id === 0) {
         s.penalty = ['liaison', 'spare', 'idDesk'][s.watch]
@@ -466,9 +508,11 @@ function act(s, kind, id, d) {
         say(s, 'wrong', 'The colonel asked for ' + briefing(s).name + '. You sent a different mark.')
       } else {
         s.brief = 'sent'
+        if (s.world) crisis.returnFavor(s)
         s.lines++
         say(s, 'known', briefing(s).result + ' Priority line freed.')
       }
+      if (s.world) finish(s)
       break
     default:
       return false
@@ -487,7 +531,7 @@ export function advance(s, seconds = 1, jump = false) {
 }
 export function send(s, ...command) {
   s.events = []
-  if (!act(s, ...command)) return false
+  if (s.tape.length >= 4096 || !act(s, ...command)) return false
   s.tape.push([s.time, ...command])
   return true
 }
@@ -532,4 +576,41 @@ export function next(run) {
 }
 export function retry(run) {
   run.s = started(run.seed, run.s.watch, run.s.prior)
+}
+
+// Campaign persistence uses the same input journal as the short watches.
+// Store no generated prose or mutable machine snapshots from the browser.
+function crisisShift(seed, world, prior) {
+  const s = begin(seed)
+  s.watch = world.day
+  s.prior = prior
+  crisis.openDay(s, world)
+  spawn(s)
+  return s
+}
+export function campaign(seed = 0) {
+  return { seed, past: [], s: crisisShift(seed, crisis.worldStart(), []) }
+}
+export function relieve(run, order) {
+  const w = crisis.handover(run.s, order)
+  if (!w) return false
+  const day = { ...crisis.summary(run.s), order }
+  run.past.push({ ...record(run.s), order })
+  run.s = crisisShift(run.seed, w, [...run.s.prior, day])
+  return true
+}
+export function serialize(run) {
+  return JSON.stringify({ version: 'oct62-1', seed: run.seed, past: run.past, current: record(run.s) })
+}
+export function resume(data) {
+  const { version, seed, past, current } = JSON.parse(data)
+  if (version !== 'oct62-1' || seed !== seed >>> 0 || !Array.isArray(past) || past.length > 12)
+    throw Error('Unknown watch journal')
+  const run = campaign(seed)
+  for (const entry of past) {
+    replay(run.s, entry.tape, entry.time)
+    if (!relieve(run, entry.order)) throw Error('Incomplete handover')
+  }
+  replay(run.s, current.tape, current.time)
+  return run
 }

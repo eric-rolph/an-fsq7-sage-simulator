@@ -1,0 +1,434 @@
+/* The amber annunciator opens the shift ledger. No changes to the short game. */
+#centerKey {
+  order: -3;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 11px;
+  background: linear-gradient(170deg, #161b1d, #0b1013);
+  color: #ffc388;
+  border-radius: 4px;
+  border: 1px solid #5b6970;
+  box-shadow:
+    inset 0 2px 6px #000,
+    0 1px #72828a65;
+  min-height: 38px;
+  font:
+    500 clamp(12px, 0.93vw, 18px)/1.2 Mono,
+    monospace;
+  letter-spacing: 0;
+}
+#centerKey em {
+  font:
+    700 1.03em Barlow,
+    sans-serif;
+  letter-spacing: 0.047em;
+  color: #c0d1d0;
+}
+#centerKey b {
+  font:
+    700 1.2em Barlow,
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: #94e2cb;
+}
+#centerKey:hover {
+  border-color: #ffbb72;
+}
+.crisis .live-wire {
+  gap: clamp(6px, 1.05vh, 13px);
+}
+.crisis #crew .person {
+  font-size: clamp(11px, 0.89vw, 15px);
+}
+.person.tired {
+  font-weight: 700;
+  color: #fc986c;
+}
+[aria-pressed='true'] .person.tired {
+  color: #742a15;
+}
+.crisis .station.offline [disabled] {
+  opacity: 0.73;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px;
+  margin: 12px 0 18px;
+}
+.days span {
+  font:
+    500 clamp(12px, 1vw, 16px)/1 Mono,
+    monospace;
+  text-align: center;
+  padding: 8px 1px;
+  background: #182631;
+  color: #aabec2;
+  border-radius: 2px;
+  border-top: 2px solid #52616a;
+}
+.days span.past {
+  color: #93e5ca;
+  background: #173f40;
+  border-color: #78c9b7;
+}
+.days span.now {
+  color: #331d11;
+  background: #ffad65;
+  border-color: #ffe2a8;
+  font-weight: 700;
+}
+.daycard .days {
+  margin: 10px 0 20px;
+}
+.daycard .days span {
+  background: #b4aa9147;
+  color: #625647;
+  border-color: #95826391;
+}
+.daycard .days .past {
+  background: #afc1af;
+  color: #263f3f;
+  border-color: #597976;
+}
+.daycard .days .now {
+  background: #983920;
+  color: #fff4db;
+  border-color: #461c15;
+}
+#words .daycard .memo {
+  font-size: 0.93em;
+  color: #604128;
+}
+#words .daycard .headline {
+  font-size: clamp(16px, 1.28vw, 24px);
+}
+.crisis .film-order:has(.daycard) h3 {
+  font-size: clamp(26px, 2.35vw, 43px);
+}
+#boardPanel.wide {
+  width: min(944px, 95vw);
+  padding: clamp(18px, 2.5vw, 32px);
+  max-height: 94dvh;
+}
+#boardPanel.wide h2 {
+  font-size: clamp(30px, 3vw, 46px);
+  margin-bottom: 14px;
+}
+.wide .duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2.35vw, 34px);
+  margin: 16px 0 21px;
+}
+.wide .duo > div {
+  min-width: 0;
+}
+#boardPanel.wide h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+.wide .minor,
+.wide .wire,
+.entries p {
+  font-size: 15px;
+  line-height: 1.34;
+  margin: 9px 0 14px;
+}
+.wide .numbers {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.wide .numbers b {
+  font:
+    500 clamp(14px, 1.14vw, 18px) Mono,
+    monospace;
+  color: var(--mint);
+}
+#boardPanel .wire {
+  padding: 12px 15px;
+  border-left: 4px solid #f98848;
+  color: #2d383c;
+  background:
+    url('../art/grit.svg') 0 0 / 200px,
+    linear-gradient(135deg, #f7e9ca, #ddcdad);
+  box-shadow: 0 4px 12px #0002;
+}
+#boardPanel .wire b {
+  display: block;
+  font:
+    700 16px Barlow,
+    sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #893718;
+  margin-bottom: 3px;
+}
+.people {
+  margin-bottom: 17px;
+}
+.people > div {
+  display: flex;
+  align-items: center;
+  margin: 10px 0 12px;
+  gap: 12px;
+}
+.people .face {
+  width: 57px;
+  height: 57px;
+  margin: 0;
+  border: 1px solid #748893;
+}
+.people section {
+  flex: 1;
+}
+.people small,
+.entries small,
+.case-list small {
+  display: block;
+  color: #c5d6d8;
+  font-size: 14px;
+  line-height: 1.28;
+}
+.unit {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.unit b {
+  display: inline-block;
+  width: 112px;
+}
+.strip-meter {
+  display: block;
+  height: 7px;
+  background: #0b1419;
+  box-shadow: 0 1px #637c83aa;
+  margin-top: 5px;
+}
+.strip-meter i {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #89d7bd 0 7px, #0f2025 7px 9px);
+}
+.strip-meter.alarm i {
+  background: repeating-linear-gradient(90deg, #fe9765 0 7px, #0f2025 7px 9px);
+}
+.crisis-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.order-key {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: left;
+  border-radius: 4px;
+  border: 1px solid #657e88;
+  background: linear-gradient(#364b58, #213441);
+  padding: 10px 13px;
+  color: #f4eddb;
+  box-shadow:
+    inset 0 1px #92a1aa4a,
+    0 2px #060e17;
+}
+.order-key strong {
+  font:
+    700 18px/1.12 Barlow,
+    sans-serif;
+  letter-spacing: 0.045em;
+  color: #ffbd80;
+}
+.order-key em {
+  float: right;
+  color: #fff;
+  font-style: normal;
+}
+.order-key span {
+  font:
+    500 14px/1.3 Plex,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.order-key:enabled:hover {
+  border-color: #eda369;
+}
+.case-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.case-list li {
+  border-top: 1px solid #516571;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.case-list b {
+  margin-right: 5px;
+}
+.case-list small {
+  margin-top: 3px;
+}
+.entries details {
+  border-top: 1px solid #637685;
+  padding: 11px 0;
+}
+.entries summary {
+  font:
+    700 19px Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: var(--glow);
+}
+.entries summary:focus-visible {
+  outline: 2px solid #ffad65;
+}
+.entries .case-list {
+  margin-top: 12px;
+}
+#boardPanel.wide .secondary {
+  margin: 4px 0;
+  height: 41px;
+}
+.crisis .command-line button {
+  min-height: clamp(35px, 4.68vh, 56px);
+}
+@media (max-height: 790px) {
+  .crisis .live-wire {
+    gap: 6px;
+  }
+  #centerKey {
+    padding: 6px 9px;
+    min-height: 33px;
+  }
+  .daycard .days {
+    margin: 6px 0 12px;
+  }
+  .crisis .st-heading span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1159px) {
+  .crisis #crew .person {
+    font-size: 10px;
+  }
+  #centerKey {
+    font-size: 11px;
+  }
+  .crisis #swap {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  #centerKey {
+    order: -8;
+    min-height: 34px;
+    padding: 6px 9px;
+  }
+  .crisis .station #swap {
+    font-size: 14px;
+  }
+  .daycard .days {
+    margin: 7px 0 10px;
+  }
+  .daycard .days span {
+    padding: 5px 0;
+  }
+  #words .daycard .headline {
+    font-size: 15px;
+  }
+  #words .daycard .memo {
+    font-size: 13px;
+  }
+  .crisis .film-order:has(.daycard) h3 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 720px) {
+  .wide .duo {
+    display: flex;
+    flex-direction: column;
+  }
+  .wide .duo .plan {
+    order: -1;
+  }
+  .wide .days {
+    gap: 2px;
+    margin: 8px 0;
+  }
+  .days span {
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .order-key {
+    padding: 9px 11px;
+  }
+  .order-key strong {
+    font-size: 16px;
+  }
+  .order-key span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  #centerKey em {
+    font-size: 10px;
+  }
+  #centerKey {
+    font-size: 10px;
+    padding-inline: 5px;
+  }
+}
+
+.handoff-flow {
+  margin: 12px 0;
+  font:
+    500 clamp(12px, 0.92vw, 17px)/1.3 Mono,
+    monospace;
+  color: #aedbd2;
+}
+.handoff-flow > div {
+  height: 23px;
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  margin: 4px 0;
+}
+.handoff-flow i {
+  flex: 1;
+  background: #80cabb;
+}
+.daycard .handoff-flow {
+  color: #314648;
+}
+.daycard .handoff-flow i {
+  background: #516568;
+}
+.handoff-flow i.delay {
+  background: #ffa967;
+}
+.daycard .handoff-flow i.delay {
+  background: #a33d20;
+}
+.handoff-flow small {
+  font-size: 0.9em;
+  letter-spacing: 0.015em;
+}
+@media (max-height: 850px) {
+  .daycard .handoff-flow {
+    margin: 6px 0;
+  }
+  .daycard .handoff-flow > div {
+    height: 15px;
+  }
+  .daycard .days {
+    margin: 6px 0;
+  }
+}

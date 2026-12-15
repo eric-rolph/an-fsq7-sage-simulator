@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#08141f" />
-    <title>SAGE • Air Defense Watch</title>
+    <title>SAGE • Thirteen Days</title>
     <meta
       name="description"
-      content="Boston Air Defense Sector, October 1962. Work a SAGE console and direct the crew through three fictional Cold War watches."
+      content="Lead a SAGE direction center through the thirteen days of the Cuban Missile Crisis. One crew, two computers and a city on edge."
     />
     <link rel="icon" href="../art/star.svg" />
     <link rel="stylesheet" href="../style.css" />
@@ -15,12 +15,13 @@
     <link rel="stylesheet" href="radar.css" />
     <link rel="stylesheet" href="live.css" />
     <link rel="stylesheet" href="sector.css" />
+    <link rel="stylesheet" href="crisis.css" />
     <script type="module" src="sector.js"></script>
   </head>
   <body class="live sector">
-    <main class="instrument" id="live">
+    <main class="instrument" id="live" inert>
       <header class="watch-head">
-        <button type="button" data-do="menu" class="watch-name" aria-label="Watch menu">
+        <button disabled type="button" data-do="menu" class="watch-name" aria-label="Watch menu">
           <i data-icon="star"></i> <span>SAGE<small id="watchName">Boston Air Defense Sector</small></span>
         </button>
         <div class="time-bank"><label id="dateCode"></label><time id="at"></time></div>
@@ -28,7 +29,7 @@
           <button data-do="pause" id="hold" aria-label="Pause watch" title="Pause or resume (Space)"></button>
           <button data-do="speed" id="speed" title="Clock speed">1×</button>
         </div>
-        <div class="on-time"><label>Watch</label><b id="watchNo"></b></div>
+        <div class="on-time"><label id="countLabel">Watch</label><b id="watchNo"></b></div>
         <div class="on-time"><label>Accepted</label><b id="score"></b></div>
         <button class="tool" id="logButton" data-do="log" aria-label="Watch log">
           <i data-icon="manual"></i><span>Watch log</span>
@@ -78,6 +79,7 @@
           </div>
         </section>
         <section class="live-wire" aria-label="Watch director">
+          <button data-do="center" hidden id="centerKey" aria-label="Direction center and duty book"></button>
           <button class="voice-card" data-do="speak" aria-label="Replay intercom">
             <i id="caller" class="face face1"></i>
             <span

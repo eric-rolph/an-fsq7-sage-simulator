@@ -1,6 +1,10 @@
 import { decorate, icon, reduce } from '../art.js'
 import { Sound } from '../sound.js'
-import { SectorVoice, dialogue } from './sector-voice.js'
+import { SectorVoice, dialogue as shortAudio } from './sector-voice.js'
+import { CrisisVoice, dialogue as longAudio } from './crisis-voice.js'
+import * as book from './crisis-desk.js'
+import { changeTime, choiceDetail } from './crisis-world.js'
+import { answered, campaign, schedule, resume, serialize, relieve } from './sector-model.js'
 import { mountGlass } from './glass.js'
 import { sectorView } from './sector-tube.js'
 import {
@@ -56,19 +60,28 @@ function storage(k, v) {
 const params = new URLSearchParams(location.search)
 const day = Number(new Date().toISOString().slice(0, 10).replaceAll('-', ''))
 const daily = params.has('daily')
-const slot = 'sage.sector.v1.' + (daily ? 'daily' : 'career')
+const full = !daily && !params.has('short')
+document.body.classList.toggle('crisis', full)
+if (!full) document.title = 'SAGE • Air Defense Watch'
+const slot = full ? 'sage.crisis.v1' : 'sage.sector.v1.' + (daily ? 'daily' : 'career')
 let unavailable = false
+let brokenSave = false
 function restore() {
+  const raw = storage(slot)
   try {
-    const data = JSON.parse(storage(slot))
+    const data = JSON.parse(raw)
     if (data?.run) {
-      const run = load(data.run)
+      const run = full ? resume(data.run) : load(data.run)
       if (!daily || run.seed === day) return { run, begun: data.begun === true }
     }
   } catch {
-    unavailable = true
+    if (raw) {
+      // Preserve the unreadable journal before the next autosave.
+      storage(slot + '.recovery', raw)
+      brokenSave = true
+    }
   }
-  return { run: career(daily ? day : 0), begun: false }
+  return { run: full ? campaign() : career(daily ? day : 0), begun: false }
 }
 let { run, begun } = restore()
 let s = run.s,
@@ -78,7 +91,23 @@ let s = run.s,
   fraction = 0
 const panel = $('boardPanel')
 const sound = new Sound(),
-  voice = new SectorVoice()
+  radio = new SectorVoice(),
+  calls = new CrisisVoice()
+const dialogue = { ...shortAudio, ...longAudio }
+const voice = {
+  unlock() {
+    radio.unlock()
+    if (full) calls.unlock()
+  },
+  play(id) {
+    this.stop()
+    ;(longAudio[id] ? calls : radio).play(id)
+  },
+  stop() {
+    radio.stop()
+    calls.stop()
+  },
+}
 let mute = storage('sage.live.muted') === 'true',
   currentVoice = '',
   lastVoiceAt = -Infinity,
@@ -96,13 +125,13 @@ const view = {
 function glass() {
   const first = s.tracks[0]
   const guide = !s.watch && !first.closed && !first.pending && !first.tag && !view.selected ? [first.id] : []
-  return sectorView(s, { ...view, guide, reduced: reduce.matches })
+  return sectorView(s, { ...view, guide, reduced: reduce.matches, phase: fraction })
 }
-const allRecords = () => sectorView(s).records
+const allRecords = () => sectorView(s, { archive: true }).records
 const active = () => get(s, view.selected)
 const running = () => begun && !paused && !modal && !s.done && !document.hidden
-const night = () => nights[s.watch]
-const store = () => storage(slot, JSON.stringify({ begun, run: save(run) }))
+const night = () => schedule(s)
+const store = () => storage(slot, JSON.stringify({ begun, run: full ? serialize(run) : save(run) }))
 function clock(time) {
   const n = night().start * 60 + time * 8
   return [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60]
@@ -115,7 +144,7 @@ function speak(id, play = true, force = false) {
   if (
     !force &&
     play &&
-    currentVoice.startsWith('open') &&
+    (currentVoice.startsWith('open') || currentVoice.startsWith('day')) &&
     now - lastVoiceAt < 3500 &&
     ['id', 'liaison', 'move'].includes(id)
   )
@@ -147,11 +176,12 @@ function activate() {
   paused = false
   last = performance.now()
   fraction = 0
-  speak('open' + s.watch)
+  speak((full ? 'day' : 'open') + s.watch)
   cue('start')
   store()
 }
 function start() {
+  brokenSave = false
   activate()
   const item = open(s)[0]
   if (item && !view.selected) pick(item.id)
@@ -160,7 +190,8 @@ function start() {
 
 function handleEvents() {
   for (const event of s.events) {
-    if (event.voice === 'bulletin') Object.assign(view, { filter: 'all', zoom: 1, labels: true })
+    if (event.voice === 'bulletin' || event.voice === 'amend' || event.voice === 'returning')
+      Object.assign(view, { filter: 'all', zoom: 1, labels: true })
     if (['new', 'crowd'].includes(event.voice) && s.tracks.at(-1).relay)
       Object.assign(view, { filter: 'all', zoom: 1, labels: true })
     else if (['new', 'crowd'].includes(event.voice) && view.filter === 'calls') view.filter = 'all'
@@ -170,7 +201,8 @@ function handleEvents() {
   }
   const lastVoiced = s.events.findLast((e) => e.voice)
   if (lastVoiced) {
-    const away = s.watch === 0 && s.penalty === 'liaison' && dialogue[lastVoiced.voice]?.speaker === 'Mae'
+    const away =
+      !full && s.watch === 0 && s.penalty === 'liaison' && dialogue[lastVoiced.voice]?.speaker === 'Mae'
     if (!away) speak(lastVoiced.voice)
     else if (lastVoiced.voice === 'call') speak('reply')
   }
@@ -214,7 +246,7 @@ const header = (left, right) => `<div class="st-heading"><label>${left}</label><
 function deskKey(t, d) {
   const pending = booked(s, t, d)
   const time = eta(s, t, d)
-  const called = Boolean(t.replies[d])
+  const called = answered(t, d)
   const sub = called
     ? 'On file ✓'
     : pending
@@ -258,6 +290,17 @@ function consolePanel() {
       )
       .join(''),
   )
+  if (!begun && full) {
+    card(
+      'Night ' + (s.watch + 1) + ' / 13',
+      n.dates,
+      n.title,
+      book.takeOver(s),
+      key('start', 'Take the watch ' + icon('arrow'), '', 'primary') +
+        pair(key('help', 'Field guide', '', 'console-key'), key('journal', 'Duty book', '', 'console-key')),
+    )
+    return
+  }
   if (!begun) {
     card(
       'Watch 0' + (s.watch + 1) + ' / 03',
@@ -278,7 +321,7 @@ function consolePanel() {
   const further = items[0]
   const forward = key('jump', 'Next event »', '', 'console-key')
   if (routine) {
-    const witness = items.find((r) => r.relay?.[0] === routine.id && !r.replies.liaison)
+    const witness = items.find((r) => r.relay?.[0] === routine.id && !answered(r, 'liaison'))
     card(
       routine.id + '  /  IDENTIFIED',
       routine.lines[1],
@@ -361,14 +404,14 @@ function consolePanel() {
   }
 
   const details = ['idDesk', 'liaison']
-    .filter((d) => t.replies[d])
+    .filter((d) => answered(t, d))
     .map(
       (d) =>
         `<p class="reply"><b>${d === 'idDesk' ? 'ID' : t.relayed ? t.relay[1] : 'Liaison'}</b> ${t[d]}</p>`,
     )
     .join('')
   const relay =
-    t.relay && !t.replies.liaison
+    t.relay && !answered(t, 'liaison')
       ? `<p class="reply"><b>Relay</b> Touch ${t.relay[1]} on the glass to collect the message, or ask Liaison.</p>`
       : ''
   const have = canOrder(t)
@@ -391,7 +434,11 @@ function consolePanel() {
     ordersRow +
     '</div>'
   card(
-    'Track ' + t.id + ' / inquiry',
+    'Track ' +
+      t.id +
+      (t.history
+        ? ' / ' + (t.origin === 'return' ? 'Return' : 'Review') + ' · ' + (16 + t.history.day) + ' Oct'
+        : ' / inquiry'),
     t.due - s.time + 's left',
     t.name,
     '<p>' + t.lead + '</p>' + relay + details,
@@ -431,13 +478,15 @@ function plant() {
     s.penalty
       ? (unavailable ? 'Away' : desks[s.penalty] + ' short') + ' · ' + (s.until - s.time) + 's'
       : s.moving
-        ? 'Moving · ' + s.moving + 's'
-        : 'Assign one extra hand',
+        ? (full && s.moving > 3 ? 'Covering · ' : 'Moving · ') + s.moving + 's'
+        : full
+          ? 'Select a desk · Fatigue'
+          : 'Assign one extra hand',
   )
   html(
     'crew',
     Object.keys(desks)
-      .map((d) => {
+      .map((d, i) => {
         const assigned = d === s.spare && !unavailable
         const ids = s.queue.filter((q) => q.desk === d).map((q) => q.id)
         let detail =
@@ -449,7 +498,7 @@ function plant() {
               ? ids.join(' ')
               : 'Free'
         if (s.moving && assigned) detail = 'In ' + s.moving + 's'
-        return `<button data-do="crew" data-value="${d}" aria-pressed="${assigned}" ${!begun || !!s.moving || unavailable ? 'disabled' : ''}><strong>${desks[d]}</strong><small>${detail}</small></button>`
+        return `<button data-do="crew" data-value="${d}" aria-pressed="${assigned}" ${!begun || !!s.moving || unavailable ? 'disabled' : ''}><strong>${desks[d]}</strong><small>${full && !ids.length && !s.moving && !(d === 'plant' && assigned) ? book.crewValue(s, i) : detail}</small></button>`
       })
       .join(''),
   )
@@ -465,14 +514,22 @@ function plant() {
   text('swap', s.switching ? s.switching + 's' : 'Switch ' + 'BA'[s.duty])
   $('swap').disabled = !begun || s.switching > 0
   $('swap').setAttribute('aria-pressed', s.heat[s.duty] >= 80)
-  $('swap').title = 'Transfer duty in 4s. Heat slows ID at 80%. At 100%, the crew needs 12s.'
+  $('swap').title =
+    'Transfer duty in ' + (full ? changeTime(s) : 4) + 's. Heat slows ID at 80%. At 100%, the crew needs 12s.'
 }
 function paint() {
   sync()
   text('dateCode', night().dates + ' · Sector')
   text('watchName', (daily ? 'Daily · ' : '') + 'Boston Air Defense Sector')
   text('at', clock(s.time))
-  text('watchNo', s.watch + 1 + ' / 3')
+  text('watchNo', s.watch + 1 + (full ? ' / 13' : ' / 3'))
+  if (full) {
+    $('centerKey').hidden = false
+    html('centerKey', book.airHead(s))
+    text('countLabel', 'Night')
+    text('watchName', 'Thirteen days · Boston')
+    text('swap', s.switching ? s.switching + 's' : 'Switch ' + 'BA'[s.duty] + ' · ' + changeTime(s) + 's')
+  }
   text('score', result(s).good + ' / ' + s.deck.length)
   text('speed', rate + '×')
   $('elapsed').style.width = (s.time / Math.max(...s.deck.map((t) => t.due))) * 100 + '%'
@@ -492,7 +549,11 @@ function paint() {
   const last = s.activity.at(-1)
   text(
     'status',
-    unavailable ? 'Storage unavailable. This session is in memory.' : (paused ? 'Paused · ' : '') + last.msg,
+    unavailable
+      ? 'Storage unavailable. This session is in memory.'
+      : brokenSave
+        ? 'Save unreadable. A backup was kept. Take the watch to start over.'
+        : (paused ? 'Paused · ' : '') + last.msg,
   )
 
   consolePanel()
@@ -509,8 +570,12 @@ function guide() {
   <h3>03 &nbsp; Direct the floor</h3>
   <p>Send the relief operator to the busiest desk. They take 3s to move. <b>Rush</b> puts a call first and uses a priority line. ID depends on the duty computer. At 80% heat it slows. At 100% it stops for 12s. Switch in 4s or staff Computer to keep it cool.</p>
   <p>Answer the <b>director’s call</b> about your crew. If Air Division asks to see a flight, find its short code under a circle on <b>All</b> and send the mark. A good briefing earns a priority line.</p>
-  <h3>04 &nbsp; Make relief</h3>
-  <p>Miss at most two calls to pass. Earn a second star with a correct briefing and at most one miss. For three, answer every track correctly and both command calls without a forced computer switch. Each accepted report earns 100 points, plus 20 with 12s to spare and 10 for asking only the desks you need.</p>
+  ${
+    full
+      ? book.directions
+      : `<h3>04 &nbsp; Make relief</h3>
+  <p>Miss at most two calls to pass. Earn a second star with a correct briefing and at most one miss. For three, answer every track correctly and both command calls without a forced computer switch. Each accepted report earns 100 points, plus 20 with 12s to spare and 10 for asking only the desks you need.</p>`
+  }
   <p><b>Space</b> pauses while you give orders. <b>N</b> steps to the next event. <b>I</b> opens the track index. <b>A / L</b> call ID or Liaison. <b>1–4</b> file a decision. <b>Esc</b> opens the menu.</p>
   <p class="fine">A fictional Cold War drama. You combine several jobs. The people, flights, calls, symbols, time limits and machine workload are dramatized. Voices are synthetic.</p>`
 }
@@ -541,16 +606,34 @@ function debrief() {
       .join('')}`
 }
 const menuLinks = () =>
-  `<div class="archive"><a href="../">Game room</a><a href="./film.html">Film archive</a><a href="./dispatch.html">Dispatch Desk</a></div>`
+  `<div class="archive"><a href="../">Game room</a>${full ? '' : '<a href="./live.html">Thirteen days</a>'}<a href="./film.html">Film archive</a><a href="./dispatch.html">Dispatch Desk</a></div>`
 function show(which) {
   modal = which
   sync()
+  panel.classList.toggle('wide', full && ['center', 'journal', 'result'].includes(which))
   const n = night()
   let title = '',
     body = '',
     back = true
   switch (which) {
+    case 'center':
+      title = 'Direction center'
+      body = book.center(s, begun)
+      break
+    case 'journal':
+      title = 'Duty book'
+      body = book.journal(s)
+      break
     case 'menu':
+      if (full) {
+        title = 'Thirteen days'
+        body = `<p>Boston Air Defense Sector · October 1962<br>Night ${s.watch + 1} of 13 · ${n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
+          ${pair(key('journal', 'Duty book', '', 'secondary'), key('help', 'Field guide', '', 'secondary'))}
+          ${pair(key('short', 'Three nights', '', 'secondary'), key('mode', 'Daily watch', '', 'secondary'))}
+          ${key('new', 'New campaign', '', 'secondary')}</div>${menuLinks()}`
+        back = false
+        break
+      }
       title = 'Air Defense Watch'
       body = `<p>Boston Air Defense Sector · October 1962<br>${daily ? 'Daily watch' : 'Campaign'} · ${n.title}</p>
        <div class="actions">${key('close', s.done ? 'Relief log' : 'Return to console', '', 'primary')}
@@ -565,7 +648,7 @@ function show(which) {
       break
     case 'chief':
       title = n.titleCall
-      body = `<p>${n.call}</p><div class="actions">${n.choices.map(([name, detail], i) => key('choose', '<strong>' + name + '</strong><span>' + detail + '</span>', i, 'option')).join('')}</div>`
+      body = `${full ? '<p class="wire"><b>From the evening desk</b>' + (n.memory || n.opening) + '</p>' : ''}<p>${n.call}</p><div class="actions">${n.choices.map(([name, detail], i) => key('choose', '<strong>' + name + '</strong><span>' + (full ? choiceDetail(s, i) : detail) + '</span>', i, 'option', full && n.policy === 'phones' && i === 0 && !s.lines)).join('')}</div>`
       break
     case 'flash': {
       const b = briefing(s)
@@ -601,6 +684,12 @@ function show(which) {
         key(which === 'new' ? 'fresh' : 'retry', 'Start again', '', 'primary')
       break
     case 'result':
+      if (full) {
+        title = s.watch === 12 ? 'The last watch' : 'Change of watch'
+        body = book.turnover(s)
+        back = false
+        break
+      }
       title = !result(s).passed ? 'Relief refused' : s.watch === 2 ? 'The next crew' : 'Change of watch'
       body = debrief()
       back = false
@@ -626,20 +715,31 @@ function changeWatch() {
   Object.assign(view, { selected: null, filter: 'all', zoom: 1, labels: true })
   dismiss()
   voice.stop()
-  speak('open' + s.watch, false)
+  speak((full ? 'day' : 'open') + s.watch, false)
   store()
   paint()
 }
 
 function press(k, v) {
   if (!mute) sound.unlock()
-  if (['menu', 'log', 'help', 'index', 'chief', 'flash', 'new', 'reset'].includes(k)) return show(k)
+  if (['menu', 'journal', 'center', 'log', 'help', 'index', 'chief', 'flash', 'new', 'reset'].includes(k))
+    return show(k)
   switch (k) {
+    case 'assist':
+      dismiss()
+      return action('assist', v)
+    case 'relieve':
+      if (relieve(run, Number(v))) changeWatch()
+      return
+    case 'short':
+      location.href = './live.html?short'
+      return
     case 'mode':
-      location.href = daily ? './live.html' : './live.html?daily'
+      location.href = daily ? './live.html?short' : './live.html?daily'
       return
     case 'fresh':
-      run = career(daily ? day : crypto.getRandomValues(new Uint32Array(1))[0] || 1)
+      brokenSave = false
+      run = (full ? campaign : career)(daily ? day : crypto.getRandomValues(new Uint32Array(1))[0] || 1)
       return changeWatch()
     case 'retry':
       retry(run)
@@ -738,6 +838,8 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || modal || e.target.matches('input')) return
   const k = e.key.toLowerCase()
   const shortcuts = { ' ': 'pause', i: 'index', n: 'jump', escape: 'menu', '?': 'help', a: 'ask', l: 'ask' }
+  if (full && k === 'c') return show('center')
+  if (full && k === 'j') return show('journal')
   if (Object.hasOwn(shortcuts, k)) {
     e.preventDefault()
     press(shortcuts[k], k === 'a' ? 'idDesk' : k === 'l' ? 'liaison' : '')
@@ -768,6 +870,8 @@ function loop(now) {
 speak(s.activity.findLast((e) => e.voice).voice, false)
 paint()
 mountGlass($('glass'), glass, pick)
+$('live').inert = false
+document.querySelector('.watch-name').disabled = false
 if (params.has('guide')) show('help')
 else if (s.done) show('result')
 requestAnimationFrame(loop)

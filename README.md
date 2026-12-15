@@ -1,14 +1,16 @@
 # SAGE • Direction Center
 
-**[Play Air Defense Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Operator's guide](docs/AIR_DEFENSE_WATCH.md)
+**[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Campaign guide](docs/THIRTEEN_DAYS.md) · [Three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, October 1962. Three aircraft have appeared on your board. Someone penciled “Navy” next to the entry. Air Division wants a name. Who will put their voice behind it?
+Boston Air Defense Sector, October 16, 1962. Two hospital flights are coming in. One pilot has asked for a doctor. Evelyn has the crew list, Mae is on the phone and another flight has a message for you. A new diamond lights up on the glass.
 
-**Air Defense Watch** puts you at a SAGE console and in charge of the crew around it. Follow a flight on the glass, request records, listen to the people on the phone and decide what you can report. Your spare operator can help a busy desk or keep a hot computer running. Lend them to the next sector and you may get a favor back when the President goes on the air.
+In **Thirteen Days**, you take the evening watch in a SAGE direction center throughout the Cuban Missile Crisis. The people, computers and open files stay with you. When you hand over the room, decide what the other shifts should do with their spare hours. On October 22 the President speaks to the nation. How much help will your switchboard have?
 
-Touch the diamond marked **A17** and ask **Identification** about the amended flight plan. **Space** pauses the clock while you work. **Next event** skips quiet stretches. Three fictional watches cover 21 decisions. New campaigns and the daily watch draw on 27 cases. The [historical notes](docs/AIR_DEFENSE_WATCH.md#the-history-behind-the-room) explain the setting and what the game invents.
+Touch **A17** and ask **Identification** for the amendment. **Space** pauses while you work. **Next event** skips quiet stretches. **Center** shows who needs a break and which machine needs time in the shop. The **Duty book** keeps your decisions alongside the history of each day. The game saves in this browser.
+
+The shorter [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) still has its three-night campaign, daily challenge and separate saves.
 
 The previous [Radar Watch film game](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) and [its guide](docs/RADAR_WATCH.md) remain available with the original saves.
 

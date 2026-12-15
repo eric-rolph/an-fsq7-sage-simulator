@@ -1,6 +1,6 @@
 # SAGE • Direction Center
 
-[Play Air Defense Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) for three Cold War shifts on the console. Its [operator guide](AIR_DEFENSE_WATCH.md) covers the crew, command calls and daily challenge. This page covers the separate turn-based campaign.
+[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) to take the console through the Cuban Missile Crisis. Its [campaign guide](THIRTEEN_DAYS.md) covers the crew and the other shifts. This page covers the separate turn-based campaign.
 
 ## Exercise North Star
 

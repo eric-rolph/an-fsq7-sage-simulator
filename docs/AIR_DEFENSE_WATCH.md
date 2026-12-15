@@ -1,6 +1,6 @@
 # SAGE • Air Defense Watch
 
-[Play the campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Daily watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Previous film game](RADAR_WATCH.md)
+[Play three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) · [Daily watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Thirteen Days](THIRTEEN_DAYS.md) · [Previous film game](RADAR_WATCH.md)
 
 Boston Air Defense Sector, October 1962. It’s your first evening on the floor. A flight from Germany is due home with twenty families. Three aircraft will soon have everyone asking for a name. The colonel would like an answer before the next phone rings.
 

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07141d" />
     <meta
       name="description"
-      content="Boston Air Defense Sector, October 1962. Take the SAGE console, lead the direction center and answer to Air Division."
+      content="October 16–28, 1962. Lead a SAGE direction center through all thirteen days of the Cuban Missile Crisis."
     />
     <title>SAGE — Direction Center · AN/FSQ-7</title>
     <link rel="icon" href="./art/star.svg" />
@@ -75,8 +75,9 @@
         <h2>Direction Center</h2>
         <nav aria-label="Games and instructions">
           <button class="primary" id="liveWatch">
-            <i data-icon="play"></i><span>Air defense watch</span><i data-icon="arrow"></i>
+            <i data-icon="play"></i><span>Thirteen days</span><i data-icon="arrow"></i>
           </button>
+          <button id="shortWatch"><i data-icon="calendar"></i><span>Air Defense · 3 nights</span></button>
           <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
           <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
           <button id="guide"><i data-icon="manual"></i>Field guide</button>
@@ -92,10 +93,10 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
-          const live = JSON.parse(localStorage.getItem('sage.sector.v1.career'))
-          $('liveWatch').querySelector('span').textContent = live?.begun
-            ? 'Resume watch'
-            : 'Air defense watch'
+          const live = JSON.parse(localStorage.getItem('sage.crisis.v1'))
+          $('liveWatch').querySelector('span').textContent = live?.run
+            ? 'Resume crisis'
+            : 'Thirteen days'
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
           $('play').querySelector('span').textContent = stored?.history?.length
             ? 'Resume North Star'
@@ -105,6 +106,7 @@
       saved()
       window.addEventListener('pageshow', saved)
       $('liveWatch').onclick = () => (location.href = './center/live.html')
+      $('shortWatch').onclick = () => (location.href = './center/live.html?short')
       $('play').onclick = () => (location.href = './center/?desk=radar')
       $('manage').onclick = () => (location.href = './center/')
       $('guide').onclick = () => (location.href = './center/live.html?guide')
