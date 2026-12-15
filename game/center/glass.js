@@ -1,5 +1,6 @@
 import { drawCoast } from '../coast.js'
 import { lettering } from './stencil.js'
+import { copyCues, copySymbol, freshSince, graticule, openSpace, penLinks } from './glass-ink.js'
 
 // The glass is a view of the supplied exercise cards. All drawing and pen
 // coordinates use the same 1,000-unit diameter, independently of pixel ratio.
@@ -75,9 +76,10 @@ function lens(c) {
 }
 
 // Redrawn only for a change of scale, center or chart switch.
-function plate(size, { map, center, zoom, bright }) {
+function plate(size, { map, center, zoom, bright, grid }) {
   const c = surface(size)
   lens(c)
+  if (grid) graticule(c, bright)
   if (!map) return c.canvas
   const chart = surface(size)
   chart.translate(500, 500)
@@ -106,10 +108,10 @@ function boxDistance(x, y, b) {
 // Prefer the middle line level with the point, on the side away from its
 // stroke. Stack above/below if the glass edge or another card intervenes.
 function arrange(records, cell) {
-  const w = cell * 23.75
-  const h = cell * 25
   const gap = 8.5 * cell
   const choices = records.map((p) => {
+    const w = cell * (p.columns * 6.25 - 1.25)
+    const h = cell * (p.lines.length * 9 - 2)
     const left = [p.x - w - gap, p.y - h / 2]
     const right = [p.x + gap, p.y - h / 2]
     const above = [p.x - w / 2, p.y - h - gap]
@@ -144,9 +146,8 @@ function arrange(records, cell) {
   // Try the preferred side first. At phone size a later card sometimes
   // needs that spot, so allow earlier choices to move out of the way.
   const cards = []
-  const free = (box) =>
-    box.cost < 100 &&
-    !cards.some((a) => Math.abs(box.x - a.x) < w + cell * 2 && Math.abs(box.y - a.y) < h + cell * 2)
+  const overlap = (a, b) => Math.min(a.x + a.w - b.x, b.x + b.w - a.x, a.y + a.h - b.y, b.y + b.h - a.y)
+  const free = (box) => box.cost < 100 && !cards.some((a) => overlap(a, box) > -cell * 2)
   let tries = 0
   function place(i) {
     if (i === choices.length) return true
@@ -167,8 +168,7 @@ function arrange(records, cell) {
     for (const { p, boxes } of choices) {
       for (const box of boxes) {
         for (const a of cards) {
-          const overlap = Math.min(w - Math.abs(box.x - a.x), h - Math.abs(box.y - a.y))
-          box.cost += Math.max(0, overlap + cell * 3) * 8
+          box.cost += Math.max(0, overlap(a, box) + cell * 3) * 8
         }
       }
       p.box = boxes.sort((a, b) => a.cost - b.cost)[0]
@@ -190,12 +190,31 @@ function arrange(records, cell) {
 function layout(view, cell) {
   const { center, zoom, records, labels, selected, marked } = view
   const points = []
-  for (const { x, y, id, dx, dy, kind, code, value, side, trail } of records) {
+  for (const record of records) {
+    const {
+      x,
+      y,
+      id,
+      dx = 0,
+      dy = 0,
+      kind,
+      code,
+      value,
+      side,
+      trail,
+      glyph,
+      violet,
+      queued,
+      fresh,
+      alert,
+    } = record
     const px = 500 + (x - center.x) * zoom
     const py = 500 + (y - center.y) * zoom
     if (distance(px, py) > 476) continue
     const factor = Math.min(6 * zoom, 80 / (Math.hypot(dx, dy) || 1))
-    const lines = labels ? [id, kind[0].toUpperCase() + ' ' + code, value].map(lettering) : []
+    const guide = view.guide?.includes(id)
+    const copy = Boolean(glyph || record.lines || violet || queued || fresh || alert || guide)
+    const rows = labels ? (record.lines?.slice(0, 3) ?? [id, kind[0].toUpperCase() + ' ' + code, value]) : []
     points.push({
       x: px,
       y: py,
@@ -206,12 +225,24 @@ function layout(view, cell) {
       vy: dy * factor,
       side,
       trail,
-      lines,
+      copy,
+      glyph,
+      violet,
+      queued,
+      fresh,
+      alert,
+      guide,
+      columns: record.lines ? Math.max(1, ...rows.map((r) => r.length)) : 4,
+      lines: rows.map(lettering),
       selected: selected === id,
       marked: marked.includes(id),
     })
   }
-  if (labels) arrange(points, cell)
+  if (labels)
+    arrange(
+      points.filter((p) => p.lines.length),
+      cell,
+    )
   return points
 }
 
@@ -247,7 +278,8 @@ function history(c, view, points, cell) {
   c.globalAlpha = 1
 }
 
-function symbols(c, p, cell, flash = false) {
+function symbols(c, p, cell, flash = false, cool = c) {
+  if (p.copy) return copySymbol(c, cool, p, cell, flash)
   c.save()
   c.fillStyle = c.strokeStyle = flash ? FLASH : AMBER
   c.translate(p.x, p.y)
@@ -304,28 +336,53 @@ function image(size, base, view, points, cell) {
   circle(c, 500, 500, 481)
   c.clip()
   const ink = surface(size)
+  const purple = points.some((p) => p.violet || p.alert || p.glyph === 'square') ? surface(size) : null
+  ink.save()
+  if (view.links?.length || points.some((p) => p.copy)) ink.clip(openSpace(points, cell, true), 'evenodd')
   history(ink, view, points, cell)
+  if (view.links?.length) penLinks(ink, points, view.links, cell)
+  ink.restore()
   for (const p of points) {
-    if (p.selected || p.marked)
+    if (p.selected || p.marked) {
+      const color = p.glyph === 'square' ? '#a47cff' : '#ffb154'
       radial(c, p.x, p.y, 15 * cell, [
-        [0, '#ffb15454'],
+        [0, color + '54'],
         [1, '#ff8c0000'],
       ])
-    symbols(ink, p, cell)
+    }
+    symbols(ink, p, cell, false, purple ?? ink)
   }
   // A separate pass for optical bloom keeps the stencil itself sharp.
   c.globalCompositeOperation = 'lighter'
-  c.globalAlpha = Math.min(1, 0.82 * view.bright)
-  c.shadowColor = '#ff861cca'
-  c.shadowBlur = size * cell * 0.0025
-  c.drawImage(ink.canvas, 0, 0, 1000, 1000)
-  c.shadowBlur = 0
-  if (view.bright > 1.22) {
-    c.globalAlpha = view.bright * 0.82 - 1
-    c.drawImage(ink.canvas, 0, 0, 1000, 1000)
+  function bloom(layer, color) {
+    c.globalAlpha = Math.min(1, 0.82 * view.bright)
+    c.shadowColor = color
+    c.shadowBlur = size * cell * 0.0025
+    c.drawImage(layer.canvas, 0, 0, 1000, 1000)
+    c.shadowBlur = 0
+    if (view.bright > 1.22) {
+      c.globalAlpha = view.bright * 0.82 - 1
+      c.drawImage(layer.canvas, 0, 0, 1000, 1000)
+    }
   }
+  bloom(ink, '#ff861cca')
+  if (purple) bloom(purple, '#9452ffcb')
   c.restore()
   return c.canvas
+}
+
+// Archive a single exposure at a fixed resolution. CSS can shrink the print
+// independently of the live display without moving its labels or pen marks.
+export function printGlass(canvas, view) {
+  const size = 900
+  const cell = 5
+  const points = layout(view, cell)
+  // Pending dots are animated on live glass. A marked print uses a solid ring.
+  for (const p of points) if (p.marked) p.queued = false
+  canvas.width = canvas.height = size
+  const still = image(size, plate(size, view), view, points, cell)
+  canvas.getContext('2d').drawImage(still, 0, 0)
+  return canvas
 }
 
 export function mountGlass(canvas, getView, onPick) {
@@ -333,6 +390,7 @@ export function mountGlass(canvas, getView, onPick) {
   let animation,
     base,
     scene,
+    cueMask,
     plateKey,
     sceneKey,
     lastFrame,
@@ -356,7 +414,7 @@ export function mountGlass(canvas, getView, onPick) {
     const changed = key !== sceneKey
     if (changed) {
       sceneKey = key
-      const chart = JSON.stringify([size, view.map, view.center, view.zoom, view.bright])
+      const chart = JSON.stringify([size, view.map, view.center, view.zoom, view.bright, view.grid])
       if (chart !== plateKey) {
         base = plate(size, view)
         plateKey = chart
@@ -365,24 +423,42 @@ export function mountGlass(canvas, getView, onPick) {
         lastFrame = view.frame
         flashedAt = view.reduced ? null : now
       }
+      const previous = points
       points = layout(view, cell)
+      for (const p of points) {
+        if (p.copy)
+          p.since = freshSince(
+            p,
+            previous.find((q) => q.id === p.id),
+            now,
+          )
+      }
+      cueMask = points.some((p) => p.copy) ? openSpace(points, cell, false) : null
       scene = image(size, base, view, points, cell)
     }
-    if (!changed && flashedAt === null) return
+    const cue = points.some((p) => p.queued || p.guide || p.since !== undefined)
+    if (!changed && flashedAt === null && (!cue || view.reduced)) return
     ctx.clearRect(0, 0, 1000, 1000)
     ctx.drawImage(scene, 0, 0, 1000, 1000)
-    if (flashedAt === null) return
-    const age = now - flashedAt
-    if (age >= FLASH_MS + points.length * 52 || view.reduced) {
-      flashedAt = null
-      return
-    }
+    if (flashedAt === null && !cue) return
+    const age = flashedAt === null ? Infinity : now - flashedAt
+    if (age >= FLASH_MS + points.length * 52 || view.reduced) flashedAt = null
     ctx.save()
     circle(ctx, 500, 500, 481)
     ctx.clip()
+    if (cue) {
+      ctx.save()
+      ctx.clip(cueMask, 'evenodd')
+      for (const p of points) {
+        if (p.queued || p.guide || p.since !== undefined) {
+          copyCues(ctx, p, cell, now, view.reduced, view.bright)
+        }
+      }
+      ctx.restore()
+    }
     points.forEach((p, i) => {
       const fade = 1 - (age - i * 52) / FLASH_MS
-      if (fade <= 0 || fade > 1) return
+      if (flashedAt === null || fade <= 0 || fade > 1) return
       ctx.globalAlpha = Math.min(0.8, 0.74 * view.bright) * fade * fade
       symbols(ctx, p, cell, true)
     })

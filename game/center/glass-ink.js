@@ -1,0 +1,206 @@
+import { lettering } from './stencil.js'
+
+// Additional ink for the copy desk. The underlying board, room reflections
+// and projection are shared with the earlier games in glass.js.
+const amber = '#ffb464'
+const violet = '#bba2ff'
+const white = '#fff0bb'
+const turn = Math.PI * 2
+const settleMs = 1250
+
+export function graticule(c, bright) {
+  c.save()
+  c.translate(500, 500)
+  c.fillStyle = c.strokeStyle = '#ffb769'
+  c.globalAlpha = 0.2 * bright
+  c.lineWidth = 1.5
+  for (const r of [118, 236, 354, 472]) {
+    c.beginPath()
+    c.arc(0, 0, r, 0, turn)
+    c.stroke()
+  }
+  // Leave the four principal divisions clear for stencil letters.
+  for (let i = 0; i < 72; i++) {
+    const major = i % 6 === 0
+    const length = major ? 17 : 8
+    c.globalAlpha = (major ? 0.57 : 0.33) * bright
+    if (i % 18 !== 0) c.fillRect(-1, 472 - length, 2, length)
+    c.rotate(turn / 72)
+  }
+  for (const [letter, x, y] of [
+    ['N', 0, -456],
+    ['E', 456, 0],
+    ['S', 0, 456],
+    ['W', -456, 0],
+  ]) {
+    c.save()
+    c.translate(x, y)
+    c.globalAlpha = 0.58 * bright
+    c.scale(3.25, 3.25)
+    c.translate(-2.5, -3.5)
+    c.fill(lettering(letter))
+    c.restore()
+  }
+  c.restore()
+}
+
+// Keep traces out of hollow squares and clip the animated rings before they
+// cross a label, including labels belonging to neighboring records.
+export function openSpace(points, cell, skipSymbols) {
+  const mask = new Path2D()
+  mask.rect(0, 0, 1000, 1000)
+  for (const p of points) {
+    if (skipSymbols) {
+      const r = 7 * cell
+      mask.moveTo(p.x + r, p.y)
+      mask.arc(p.x, p.y, r, 0, turn)
+    }
+    if (p.box) {
+      const { x, y, w, h } = p.box
+      mask.rect(x - cell / 2, y - cell / 2, w + cell, h + cell)
+    }
+  }
+  return mask
+}
+
+export function penLinks(c, points, links, cell) {
+  const byId = new Map(points.map((p) => [p.id, p]))
+  c.save()
+  c.lineCap = 'round'
+  c.lineWidth = 0.76 * cell
+  c.strokeStyle = '#ffcb87ce'
+  c.setLineDash([3.6 * cell, 2.5 * cell])
+  for (const [first, second] of links) {
+    const a = byId.get(first)
+    const b = byId.get(second)
+    if (!a || !b) continue
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    c.beginPath()
+    c.moveTo(a.x, a.y)
+    c.quadraticCurveTo((a.x + b.x) / 2 + dy * 0.21, (a.y + b.y) / 2 - dx * 0.21, b.x, b.y)
+    c.stroke()
+  }
+  c.restore()
+}
+
+function corners(c, radius, length, width) {
+  c.lineWidth = width
+  c.beginPath()
+  for (const i of [-1, 1]) {
+    for (const j of [-1, 1]) {
+      c.moveTo(i * (radius - length), j * radius)
+      c.lineTo(i * radius, j * radius)
+      c.lineTo(i * radius, j * (radius - length))
+    }
+  }
+  c.stroke()
+}
+
+// Painting the two phosphors separately avoids orange bloom in violet text.
+// The custom labels have the same row pitch and stencil as the replay desk.
+export function copySymbol(warm, cool, p, cell, flash) {
+  const square = p.glyph === 'square'
+  const boxed = p.glyph === 'both'
+  const orange = flash ? '#ffe5ce' : amber
+  const lilac = flash ? '#e7daff' : violet
+  if (!flash) {
+    const stroke = p.violet ? cool : warm
+    const length = Math.hypot(p.vx, p.vy)
+    const gap = cell * (boxed || square ? 7.2 : 5.8)
+    if (length > gap) {
+      stroke.strokeStyle = p.violet ? lilac : orange
+      stroke.lineWidth = 0.63 * cell
+      stroke.beginPath()
+      stroke.moveTo(p.x + (p.vx * gap) / length, p.y + (p.vy * gap) / length)
+      stroke.lineTo(p.x + p.vx, p.y + p.vy)
+      stroke.stroke()
+    }
+  }
+  const c = square ? cool : warm
+  c.save()
+  c.translate(p.x, p.y)
+  c.scale(cell, cell)
+  if (boxed || square) {
+    c.strokeStyle = square ? lilac : orange
+    c.lineWidth = square ? 1.35 : 0.94
+    c.strokeRect(-4.75, -4.75, 9.5, 9.5)
+  }
+  if (!square) {
+    const r = boxed ? 2.75 : 5.2
+    c.strokeStyle = boxed ? orange : '#ffcf78'
+    c.lineWidth = boxed ? 1.18 : 1.78
+    c.beginPath()
+    c.moveTo(-r, 0)
+    c.lineTo(r, 0)
+    c.moveTo(0, -r)
+    c.lineTo(0, r)
+    c.stroke()
+  }
+  c.strokeStyle = square ? '#e8dfff' : white
+  if (p.marked && !p.queued) {
+    c.beginPath()
+    c.arc(0, 0, 7.3, 0, turn)
+    c.lineWidth = 0.74
+    c.stroke()
+  }
+  if (p.selected) corners(c, 7.05, 3.25, 1.3)
+  c.restore()
+
+  if (!p.box) return
+  p.lines.forEach((line, i) => {
+    const purple = p.violet || (p.alert && i === p.lines.length - 1)
+    const ink = purple ? cool : warm
+    ink.save()
+    ink.translate(p.box.x, p.box.y + i * 9 * p.box.cell)
+    ink.scale(p.box.cell, p.box.cell)
+    ink.fillStyle = purple ? lilac : flash || i === 0 ? '#ffcf85' : orange
+    ink.fill(line)
+    ink.restore()
+  })
+}
+
+// Start the impression once per false → true transition. It survives a
+// short pulse from the caller and never replays on an ordinary redraw.
+export function freshSince(p, previous, now) {
+  if (p.fresh && !previous?.fresh) return now
+  if (previous?.since !== undefined && now - previous.since < settleMs) return previous.since
+}
+
+export function copyCues(c, p, cell, now, reduced, bright) {
+  c.save()
+  c.translate(p.x, p.y)
+  c.scale(cell, cell)
+  const intensity = Math.min(1, bright)
+  c.fillStyle = c.strokeStyle = p.glyph === 'square' ? '#d6c5ff' : white
+  if (p.guide && !p.selected && !p.marked) {
+    c.globalAlpha = intensity * (reduced ? 0.88 : 0.67 + 0.3 * Math.sin(now / 260))
+    corners(c, 7.2, 2.5, 0.94)
+  }
+  if (p.queued) {
+    for (let i = 0; i < 16; i++) {
+      const angle = (turn * i) / 16
+      c.globalAlpha = intensity * (reduced ? 0.85 : 0.61 + 0.38 * Math.cos(angle - now / 220))
+      c.beginPath()
+      c.arc(7.1 * Math.cos(angle), 7.1 * Math.sin(angle), 0.68, 0, turn)
+      c.fill()
+    }
+  }
+  if (p.since !== undefined && !reduced) {
+    const progress = (now - p.since) / settleMs
+    if (progress >= 1) p.since = undefined
+    else {
+      for (const delay of [0, 0.15]) {
+        const t = (progress - delay) / (1 - delay)
+        if (t < 0) continue
+        c.globalAlpha = intensity * (1 - t) ** 2
+        c.strokeStyle = delay ? '#ffb464' : '#f0ddff'
+        c.lineWidth = 1.4 - t
+        c.beginPath()
+        c.arc(0, 0, 6.8 + 11 * (1 - (1 - t) ** 2), 0, turn)
+        c.stroke()
+      }
+    }
+  }
+  c.restore()
+}

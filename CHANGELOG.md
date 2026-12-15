@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- [Live Watch](docs/LIVE_WATCH.md), a real-time campaign of 36 civilian training reports over three watches, with a separate daily challenge. Pause, change speed or advance to an event. Resume on the same device.
+- [Radar Watch](docs/RADAR_WATCH.md) is the primary game. Compare two moving copies on the CRT, correct them with the light pen, align film and staff the direction center through nine photographic briefings. The crew and posting forecasts stay visible throughout play. Includes a separate daily deal and 25 intercom cues.
+- [Dispatch Desk](docs/LIVE_WATCH.md), formerly Live Watch, remains available at `center/dispatch.html` with its original save and daily challenge.
 - Moving reports, time-based requests, paired notices, saved display pictures, 30 voiced intercom lines and three shift endings.
 - A crew roster with transfer times, a signature forecast, a shared work queue, four hands-on assignments, heat, limited drum space and five upgrades. The browser CPU runs a batch for every filing.
 

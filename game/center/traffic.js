@@ -48,9 +48,9 @@ function position(curve, seconds, level) {
 
 // A pure time sample. Rewinding a replay reconstructs exactly the same
 // afterimages, with no mutable clock or dependence on the playback rate.
-export function traffic(seed, seconds, level = 0) {
+export function traffic(seed, seconds, level = 0, startHour = 18 + 2 * level) {
   const time = Math.min(duration, Math.max(0, seconds))
-  const minutes = (18 + 2 * level) * 60 + Math.floor(time / 4)
+  const minutes = startHour * 60 + Math.floor(time / 4)
   return roster(seed, level).map(({ id, code, kind, side, curve, age }) => {
     const filed = minutes - age
     const value = pad(Math.floor(filed / 60)) + pad(filed % 60)

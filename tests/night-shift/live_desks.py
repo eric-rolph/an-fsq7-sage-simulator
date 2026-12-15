@@ -7,8 +7,7 @@ from computer_smoke import set_head
 
 
 def desks(page, root):
-    page.goto(root)
-    page.locator("#liveWatch").click()
+    page.goto(root + "center/dispatch.html")
     key = lambda name: page.locator(f'[data-do="{name}"]').first
     station = lambda i: page.locator(f'[data-floor="desk"][data-arg="{i}"]')
     key("start").click()

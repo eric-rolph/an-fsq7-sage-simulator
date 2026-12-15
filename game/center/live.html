@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#08141f" />
-    <title>SAGE • Live watch</title>
+    <title>SAGE • The radar watch</title>
     <meta
       name="description"
-      content="A staff of seven, a glowing CRT and one hour on the clock. Keep a shared flight picture and run the four floors of a fictional 1963 SAGE direction center."
+      content="Run a fictional 1963 direction center. Work a round CRT, control the crew and keep two air pictures in agreement before the next briefing."
     />
     <link rel="icon" href="../art/star.svg" />
     <link rel="stylesheet" href="../style.css" />
@@ -18,23 +18,23 @@
     <link rel="stylesheet" href="computer.css" />
     <link rel="stylesheet" href="live.css" />
     <link rel="stylesheet" href="live-floor.css" />
-    <script type="module" src="live.js"></script>
+    <link rel="stylesheet" href="watch.css" />
+    <link rel="stylesheet" href="watch-crew.css" />
+    <script type="module" src="watch.js"></script>
   </head>
-  <body class="live">
+  <body class="live watch">
     <main class="instrument" id="live">
       <header class="watch-head">
         <button type="button" data-do="menu" class="watch-name" aria-label="Watch menu">
-          <i data-icon="star"></i><span>SAGE<small id="watchName">Live watch</small></span>
+          <i data-icon="star"></i><span>SAGE<small id="watchName">Radar watch</small></span>
         </button>
         <div class="time-bank"><label id="dateCode">Boston</label><time id="at">18:00:00</time></div>
         <div class="time-keys">
           <button data-do="pause" id="hold" title="Pause or resume (Space)" aria-label="Pause watch"></button>
           <button data-do="speed" id="speed" title="Change clock speed">1×</button>
         </div>
-        <div class="on-time"><label>On time</label><b id="onTime">0 / 6</b></div>
-        <button class="tool lamp-key" id="lineButton" data-do="favor">
-          <i data-icon="headset"></i><span>Line 2</span>
-        </button>
+        <div class="shot-clock"><label id="reel">Picture 1 / 3</label><b id="countdown">80s</b></div>
+        <div class="on-time"><label>Posted</label><b id="onTime"></b></div>
         <button class="tool" id="logButton" data-do="log">
           <i data-icon="manual"></i><span>Watch log</span>
         </button>
@@ -50,18 +50,18 @@
             <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
           </div>
           <div class="select-bank">
-            <label>Office</label>
-            <button class="plunger" data-do="filter" data-value="all">All</button>
-            <button class="plunger" data-do="filter" data-value="boston">Boston</button>
-            <button class="plunger" data-do="filter" data-value="north">North</button>
-            <button class="plunger" data-do="filter" data-value="east">East</button>
-            <label>Features</label>
+            <label>Picture</label>
+            <button class="plunger" data-do="layer" data-value="both">Compare</button>
+            <button class="plunger" data-do="layer" data-value="local">Local</button>
+            <button class="plunger" data-do="layer" data-value="wall">Wall</button>
+            <label>Overlays</label>
+            <button class="plunger" data-do="grid">Grid</button>
             <button class="plunger" data-do="map">Map</button>
             <button class="plunger" data-do="trails">History</button>
             <button class="plunger" data-do="labels">Data</button>
             <label>Expand</label>
             <button class="plunger" data-do="zoom">2 ×</button>
-            <button class="plunger" data-do="home">Center</button>
+            <button class="plunger" data-do="list">Index</button>
           </div>
           <div class="visor">
             <div class="barrel">
@@ -69,7 +69,7 @@
                 <canvas
                   id="glass"
                   role="img"
-                  aria-label="Fictional flight reports. Tap a label or use the numbered report keys."
+                  aria-label="Compare the local film with the wall. Touch a symbol or its tag. The Index gives keyboard access."
                 ></canvas>
               </div>
             </div>
@@ -82,17 +82,10 @@
               ><input id="intensity" type="range" min="50" max="140" value="108" step="2" />
             </div>
             <div class="film-controls">
-              <button class="plunger" data-do="previous" aria-label="Earlier frame">−</button>
-              <time id="screenClock">18:00:00</time>
-              <button class="plunger" data-do="next" aria-label="Later frame">+</button>
-              <button
-                class="plunger"
-                data-do="recall"
-                title="Return to the picture requested by the current call"
-              >
-                Recall
-              </button>
+              <time id="screenClock"></time>
+              <button class="plunger" data-do="tape" id="tape" title="Earlier picture (T)">Tape</button>
               <button class="plunger" data-do="live">Live</button>
+              <button class="plunger" data-do="zoomHome">Reset</button>
             </div>
           </div>
         </section>
@@ -104,20 +97,36 @@
               ><span id="spoken"></span
             ></span>
           </button>
-          <button hidden data-do="edition" id="edition"></button>
-          <div id="inbox" class="inbox" aria-label="Waiting calls"></div>
-          <div id="ticket" class="film-order" aria-live="polite"></div>
-          <div class="metal file-keys" id="controls"></div>
+          <div id="ticket" class="film-order" aria-live="polite">
+            <div class="pinbar"></div>
+            <div class="ticket-meta"><span id="meta"></span><span id="by"></span></div>
+            <h3 id="subject"></h3>
+            <p id="instruction"></p>
+          </div>
+          <div id="keys">
+            <div id="pen"></div>
+            <div id="tools">
+              <button data-do="clear">Clear</button><button data-do="hint">Hint</button>
+              <button data-do="jump" id="jump">Next event ↠</button>
+            </div>
+          </div>
+          <div id="work">
+            <div class="workbar">
+              <label id="workLabel">Wall queue</label
+              ><button data-do="floor" id="openFloor">Crew roster</button>
+            </div>
+            <div id="slips"></div>
+          </div>
+          <button id="projection" data-do="setup"><strong id="task"></strong><span id="need"></span></button>
+          <div id="crew"></div>
         </div>
       </div>
-      <footer class="plant-foot">
-        <button class="tool" data-do="floor" id="building">
-          <i data-icon="layers"></i><span>Manage crew<small id="actionCount"></small></span>
-        </button>
-        <div class="rooms" id="rooms"></div>
-        <button class="plant-state" data-do="floor" aria-label="Inspect work queue">
-          <span id="machine"></span><small id="advice"></small>
-        </button>
+      <footer class="watch-strip">
+        <div class="symbol-key">
+          <span><b>+</b> Local</span><span><b>□</b> Wall</span><span><b>⊞</b> Paired</span>
+        </div>
+        <span id="status" role="status"></span>
+        <button data-do="log" id="watchLog">Log ›</button>
       </footer>
     </main>
     <dialog id="sheet" aria-labelledby="panelTitle"></dialog>

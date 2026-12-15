@@ -1,6 +1,8 @@
-# SAGE • Live Watch
+# SAGE • Dispatch Desk
 
-[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Try today's reports](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [Play the turn-based campaign](DIRECTION_CENTER.md)
+[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html) · [Try today's reports](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html?daily) · [Play the turn-based campaign](DIRECTION_CENTER.md)
+
+This is the earlier paperwork campaign. [Radar Watch](RADAR_WATCH.md) is the main console game.
 
 Three offices in New England are trying to agree on a single picture of the evening's traffic. Your first call is easy. A few minutes later, the paper wants two notices at once and a clerk is still looking for the original. Do you give up a callback, file an open question or move a member of the crew?
 
@@ -81,7 +83,7 @@ Serve the static game from the repository root.
 uv run python -m http.server 8763 --directory game --bind 127.0.0.1
 ```
 
-Open [the local watch](http://127.0.0.1:8763/center/live.html). In another terminal run the checks.
+Open [the local watch](http://127.0.0.1:8763/center/dispatch.html). In another terminal run the checks.
 
 ```powershell
 node --test (Get-ChildItem tests/night-shift -Filter '*.test.mjs').FullName

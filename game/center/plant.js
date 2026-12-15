@@ -34,7 +34,7 @@ export function newPlant(level = 0, grants = []) {
   }
 }
 
-export function enqueue(p, id, weight = 1) {
+export function enqueue(p, id, weight = 1, direct = false) {
   if (!Number.isSafeInteger(id) || ![1, 2, 3].includes(weight) || p.jobs.some((j) => j.id === id))
     return false
   // The first sheet has a serial. Each extra sheet contributes a line number
@@ -42,7 +42,7 @@ export function enqueue(p, id, weight = 1) {
   // instruction count (machine work) and the 32-bit total for the paper log.
   const values = [id >>> 0]
   for (let page = 2; page <= weight; page++) values.push(page, p.elapsed)
-  const batch = runBatch({ values, source: 100, read: 99 + values.length, copy: false })
+  const batch = direct ? null : runBatch({ values, source: 100, read: 99 + values.length, copy: false })
   const job = {
     id,
     weight,
@@ -50,11 +50,14 @@ export function enqueue(p, id, weight = 1) {
     signedAt: null,
     done: false,
     floor: PHONE,
-    remaining: [6 * weight, 4 * weight, batch.steps.length, 6 * weight],
+    remaining: direct
+      ? [2 * weight, 3 * weight, 0, 5 + 2 * weight]
+      : [6 * weight, 4 * weight, batch.steps.length, 6 * weight],
     pages: 0,
     log: 0,
-    sum: batch.result[0],
+    sum: batch?.result[0] ?? 0,
   }
+  if (direct) job.direct = true
   p.jobs.push(job)
   return job
 }
@@ -95,12 +98,22 @@ export function plantAction(p, action, arg) {
   }
 }
 
+export function setupStatus(p) {
+  const job = p.setup
+  if (!job) return null
+  const f = job.floor
+  const present = p.crew[f] - p.transfers.filter((t) => t.to === f).length + Number(p.boost[f] > 0)
+  return { ...job, present, staffed: present >= job.needed }
+}
+
 function rates(p) {
   const rate = p.crew.map((n, i) => n + Number(p.boost[i] > 0))
   for (const t of p.transfers) rate[t.to]--
   if (has(p, 'terminal')) rate[DISPLAY]++
   if (has(p, 'clerk')) rate[COMMAND]++
   if (has(p, 'line')) rate[PHONE]++
+  const setup = setupStatus(p)
+  if (setup?.left && setup.staffed) rate[setup.floor]--
   const i = bank(p.duty)
   if (p.switching || p.chill || p.resting[i]) rate[COMPUTER] = 0
   else if (p.heat[i] >= 80) rate[COMPUTER] = 1
@@ -137,6 +150,7 @@ function copyLog(p, budget) {
 export function tickPlant(p) {
   p.elapsed++
   const left = rates(p)
+  if (p.setup?.left && setupStatus(p).staffed) p.setup.left--
   const capacity = left[COMPUTER]
   const completed = []
   const queue = p.jobs.filter((j) => !j.done)
@@ -161,7 +175,9 @@ export function tickPlant(p) {
       job.remaining[floor] -= n
       left[floor] -= n
       if (job.remaining[floor]) continue
-      job.floor = route[i + 1] ?? null
+      // In the display exercise an operator can dictate a change straight
+      // to Display. These jobs never occupy the duty computer or its drum.
+      job.floor = job.direct && floor === PHONE ? DISPLAY : (route[i + 1] ?? null)
       if (job.floor === null) {
         job.done = true
         job.signedAt = p.elapsed

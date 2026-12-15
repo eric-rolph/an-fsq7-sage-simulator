@@ -1,14 +1,16 @@
 # SAGE • Direction Center
 
-**[Play Live Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [How to play](docs/LIVE_WATCH.md)
+**[Play Radar Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) · [How to play](docs/RADAR_WATCH.md)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston, 1963. The evening paper has room for two more notices. One clerk is on the phone, the duty computer is running hot and a passenger list has two sets of figures. You have 34 seconds to get both notices signed.
+Boston, 1963. Your console shows a loose amber plus over the coast. The wall upstairs has an empty square with the same ID. Touch them both with the light pen. The dotted line between them tells you which copies the crew will join.
 
-**Live Watch** puts seven people under your direction. Read reports on the round display, recall earlier pictures and decide which accounts need a signed reply. Watch the sheets travel through four rooms. Move an operator, work a desk yourself or send an urgent file to the front of the queue. Get through three watches and 36 calls. Unresolved questions follow you into the next hour.
+**Radar Watch** puts the moving picture and the four floors of the direction center side by side. Send a change through the Q-7 or spend a scarce direct call. Move staff to prepare the next photograph. You can see what happens to the posting time when a person leaves Computer for Command.
 
-Start with **Take the watch**. Match the middle row of a label to your first ticket. **Space** pauses the clock while you work. **R** opens the crew roster. Progress saves in this browser. The daily challenge has a separate save.
+Start with **Take the watch**. Touch the plus inside the corners, then **Send · Q-7**. Move a spare operator to Command for the first photograph. **Space** pauses time while you plan. Three watches cover 36 changes and nine photographs. Today's watch has a separate browser save.
+
+The previous [Dispatch Desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html) campaign keeps its own progress. Its [operator guide](docs/LIVE_WATCH.md) covers telephone disputes and the evening edition.
 
 ## Exercise North Star
 

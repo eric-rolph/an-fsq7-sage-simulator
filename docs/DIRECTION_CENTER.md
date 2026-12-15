@@ -1,6 +1,6 @@
 # SAGE • Direction Center
 
-[Play Live Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) for a continuous shift with moving flight reports, crew transfers and real-time deadlines. Its [operator guide](LIVE_WATCH.md) covers the clock, jobs, callbacks and daily challenge. This page covers the separate turn-based campaign.
+[Play Radar Watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) for a continuous shift with moving flight reports, crew transfers and real-time deadlines. Its [operator guide](RADAR_WATCH.md) covers the two displays, camera team and daily challenge. This page covers the separate turn-based campaign.
 
 ## Exercise North Star
 
