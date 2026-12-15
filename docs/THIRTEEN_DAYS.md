@@ -81,6 +81,10 @@ In **Center**, compare all nine operators’ fatigue and both computers’ wear 
 
 The **Duty book** lists the current shift and every completed relief. Read the incoming dispatches alongside the crew’s record. The evening shift’s closed entry adds a historical note for the day. The game ends at midnight on October 29 with trust, reports, rescues, open files, fatigue and machine wear.
 
+## Listening to the crew
+
+Choose **Delegate** and **Delegate across shifts** with **Trouble & news** selected. On a new watch, Jean and Al call at 00:05:36. **Replay** repeats their conversation. The Mercy 6 slip has a separate replay key for each reply once it arrives. During a manual watch you can press the intercom to repeat the last call. All the information you need remains in print with sound off.
+
 ## Keys and saves
 
 **Space** pauses or resumes. **T** opens the speed selector, **D** delegates or takes control and **N** advances to the next event or recall. **C** opens Center and **J** opens the duty book. **I** opens the index. **A** and **L** call the desks and **1** through **4** file a report. Use **Esc** or the SAGE name for the watch menu. On smaller phones scroll down for the rest of the controls.
@@ -91,7 +95,7 @@ Your browser saves the tour on this site. Switching tabs suspends play. Closing 
 
 The 30 dispatches use fictional local receipt times on a fixed 24-hour clock. The dates follow the Kennedy Library’s record of the [first White House discussions on October 16](https://microsites.jfklibrary.org/cmc/oct16/index.html), the [national address on October 22](https://microsites.jfklibrary.org/cmc/oct22/index.html), [Black Saturday](https://microsites.jfklibrary.org/cmc/oct27/index.html) and the [public settlement on October 28](https://microsites.jfklibrary.org/cmc/oct28/index.html). The [Office of the Historian](https://history.state.gov/milestones/1961-1968/cuban-missile-crisis) describes the diplomacy. The historical notes at relief include events the crew could not have known that evening.
 
-SAGE was a continental air defense network. The [Computer History Museum](https://www.computerhistory.org/revolution/computer-hardware/6/120) and [IBM](https://www.ibm.com/history/sage) give background on the people and machines. The game combines several jobs into one playable role. The characters, flights, pressures, dialogue, symbols, deadlines and machine behavior are fictional. The [intercom voices](../game/center/crisis-voice.js) are synthetic. Your decisions change the sector and the people in it. The historical diplomatic outcome stays fixed.
+SAGE was a continental air defense network. The [Computer History Museum](https://www.computerhistory.org/revolution/computer-hardware/6/120) and [IBM](https://www.ibm.com/history/sage) give background on the people and machines. The game combines several jobs into one playable role. The characters, flights, pressures, dialogue, symbols, deadlines and machine behavior are fictional. The [intercom voices](../game/center/watch-floor.js) are synthetic. [Voices on the watch](WATCH_VOICES.md) traces specific exchanges to SAGE oral histories and period calls. Your decisions change the sector and the people in it. The historical diplomatic outcome stays fixed.
 
 ## Running and checking the game
 

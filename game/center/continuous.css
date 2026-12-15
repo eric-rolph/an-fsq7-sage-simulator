@@ -608,3 +608,142 @@
     flex: 1 0 100%;
   }
 }
+
+/* The live intercom runs alongside the paper slip. Long calls remain
+   readable on the slip, even while another line is talking. */
+.round .voice-card.on-watch {
+  display: flex;
+  order: -1;
+  min-height: 36px;
+  width: 100%;
+  padding: 6px 9px;
+  text-align: left;
+  text-transform: none;
+  background: #0c202c;
+  border: 1px solid #416271;
+  border-radius: 3px;
+  color: #d9e7e9;
+}
+.round .voice-card.on-watch .face {
+  display: none;
+}
+.round .voice-card.on-watch b {
+  display: inline-flex;
+  font:
+    700 14px/1.2 Barlow,
+    sans-serif;
+  margin: 0 8px 0 0;
+  color: #f3c08e;
+  text-transform: uppercase;
+}
+.round .voice-card.on-watch #spoken {
+  font:
+    500 15px/1.25 Plex,
+    sans-serif;
+}
+.round .voice-card.on-watch:is(.talking, :hover) {
+  border-color: #91dfc8;
+}
+.round .voice-card.on-watch.talking b {
+  color: #91dfc8;
+}
+.round .exchange {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  background: #0f212d;
+  padding: 11px 14px;
+  margin: 8px 0 12px;
+  border-left: 3px solid #73bcac;
+}
+.exchange [data-clip] {
+  display: grid;
+  grid-template-columns: 4em 1fr;
+  column-gap: 6px;
+  color: #e1ebea;
+  font:
+    500 16px/1.35 Plex,
+    sans-serif;
+}
+.exchange [data-clip] + [data-clip] {
+  margin-top: 4px;
+}
+.exchange [data-clip] b,
+.round #boardPanel .brief-line b {
+  color: #8ddcc6;
+  font:
+    700 16px/1.4 Barlow,
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.round #boardPanel .brief-line b {
+  margin-right: 8px;
+  color: #f3c08e;
+}
+.exchange .talking b::before {
+  content: '● ';
+  color: #ffbc82;
+  font-size: 12px;
+}
+.exchange .talking span {
+  color: #fff5d8;
+}
+.round #boardPanel .exchange button {
+  width: auto;
+  min-width: 75px;
+  flex: none;
+  font:
+    700 16px/1.2 Barlow,
+    sans-serif;
+  padding: 9px;
+}
+@media (max-width: 640px) {
+  .round .exchange {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+  }
+  .exchange [data-clip] {
+    font-size: 15px;
+    grid-template-columns: 3.5em 1fr;
+  }
+  .round #boardPanel .exchange button {
+    margin-left: auto;
+    padding: 6px;
+  }
+  .round .voice-card.on-watch {
+    order: -7;
+  }
+}
+@media (max-height: 810px) and (min-width: 941px) {
+  .round .voice-card.on-watch {
+    min-height: 29px;
+    padding: 4px 7px;
+  }
+  .round .voice-card.on-watch #spoken {
+    font-size: 14px;
+  }
+}
+
+.round #words .listen-slip {
+  float: right;
+  margin: 0 0 3px 7px;
+  border: 1px solid #935333;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 2px;
+  padding: 3px 7px;
+  color: #703317;
+  font:
+    700 15px/1.25 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+.round #words .listen-slip:is(:hover, :focus-visible) {
+  background: #ffd8a8;
+}
+.round #boardPanel a {
+  color: #96e3d0;
+}

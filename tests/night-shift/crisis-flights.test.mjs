@@ -76,7 +76,7 @@ test('the same request for a doctor can concern either flight; the named captain
     for (let serial = 0; serial < 100; serial++) {
       const t = flight(scene(seed, serial))
       if (!t.name.startsWith('Mercy ')) continue
-      const [, our, other] = t.idDesk.match(/Our captain is (\w+)\. Captain (\w+)/)
+      const [, our, other] = t.idDesk.match(/I show Captain (\w+) on Mercy \d+\. Captain (\w+)/)
       const [, doctor, taken] = t.liaison.match(/Captain (\w+) needs a doctor.*Captain (\w+)’s flight/)
       assert.notEqual(our, other)
       assert.deepEqual(new Set([our, other]), new Set([doctor, taken]))
@@ -86,6 +86,43 @@ test('the same request for a doctor can concern either flight; the named captain
     }
   }
   assert.deepEqual(outcomes, new Set(['help', 'handoff']))
+})
+
+test('when two names come back, only the person on our flight determines who keeps it', () => {
+  const reports = {
+    Survey: /taken (\w+)\. You keep (\w+)/,
+    Laboratory: /taken Dr\. (\w+).*still got Dr\. (\w+)/,
+    Staff: /taken Lieutenant (\w+).*Lieutenant (\w+) is still with us/,
+    'Staff callback': /took Lieutenant (\w+).*You’ve got (\w+) there/,
+    'Air Ferry': /Captain (\w+) is still with us.*took Captain (\w+)/,
+  }
+  const seen = new Set()
+  for (let seed = 0; seed < 8; seed++) {
+    for (let serial = 0; serial < 150; serial++) {
+      const t = flight(scene(seed, serial))
+      const type = t.name.replace(/ \d+$/, '')
+      if (t.proof !== 'both' || !Object.hasOwn(reports, type)) continue
+      const variant = type === 'Staff' && t.liaison.includes('We took') ? 'Staff callback' : type
+      const id = t.idDesk.match(
+        /(\w+) (?:on(?: the copy I have for)?|signed for) (.+? \d+)\. (?:Dr\. |Lieutenant |Captain )?(\w+)/,
+      )
+      assert.ok(id, t.idDesk)
+      const [, ours, flightName, other] = id
+      assert.equal(flightName, t.name)
+      assert.notEqual(ours, other)
+      assert.ok(!t.liaison.includes(t.name), t.liaison)
+      const report = t.liaison.match(reports[variant])
+      assert.ok(report, t.liaison)
+      const [, first, second] = report
+      assert.deepEqual(new Set([first, second]), new Set([ours, other]))
+      const taken = type === 'Air Ferry' ? second : first
+      assert.equal(t.answer, taken === ours ? 'handoff' : 'known', t.liaison)
+      seen.add(variant + ' ' + t.answer)
+    }
+  }
+  for (const variant of Object.keys(reports)) {
+    for (const answer of ['known', 'handoff']) assert.ok(seen.has(variant + ' ' + answer), variant)
+  }
 })
 
 test('the same cast reacts to workload, pressure, public confidence and weather', () => {
