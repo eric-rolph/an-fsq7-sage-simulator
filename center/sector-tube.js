@@ -1,3 +1,5 @@
+import { crisisLinks, crisisSky } from './crisis-sky.js'
+
 // Stage directions on the 1,000-unit glass. These paths only animate the
 // picture. Cases, available evidence and outcomes are owned by the watch.
 const paths = [
@@ -79,9 +81,10 @@ export function sectorView(s, view = {}) {
   const { selected = null, zoom = 1, filter = 'all' } = view
   const angle = (s.watch ?? 0) * 2.1 + (((s.seed ?? 0) % 101) - 50) / 300
   const rotation = { cos: Math.cos(angle), sin: Math.sin(angle) }
+  const sky = s.world ? crisisSky(s, view) : null
   const records = []
   const guide = new Set(view.guide)
-  for (const [i, t] of [...s.tracks, ...routine].entries()) {
+  for (const [i, t] of [...s.tracks, ...(sky?.traffic ?? routine)].entries()) {
     const open = !t.filed && !t.closed
     if (filter === 'open' && !open) continue
     if (filter === 'calls' && !(t.unread || t.pending)) continue
@@ -89,8 +92,8 @@ export function sectorView(s, view = {}) {
     const left = open ? Math.max(0, t.due - s.time) : 0
     const urgent = open && left <= 15
     if (open && (t.unread || urgent)) guide.add(t.id)
-    records.push({
-      ...plot(slot, s.time, rotation),
+    const record = {
+      ...(sky ? sky.plot(slot) : plot(slot, s.time, rotation)),
       id: t.id,
       name: t.name,
       background: Boolean(t.background),
@@ -102,12 +105,14 @@ export function sectorView(s, view = {}) {
       lines: letteringFor(t, left),
       queued: open && Boolean(t.pending),
       fresh: open && (t.at === s.time || Boolean(t.unread)),
-    })
+    }
+    if (!sky || sky.show(t, record)) records.push(record)
   }
   const focus = zoom > 1 && records.find((r) => r.id === selected)
   return {
     frame: s.time,
     records,
+    ...(sky ? { links: crisisLinks(s, selected, records) } : {}),
     guide: [...guide],
     selected,
     marked: [],
