@@ -1,0 +1,21 @@
+Direction Center intercom
+
+Original dialogue for 23 fictional intercom calls and five replies. These
+performances were synthesized locally and mixed for the game. No archival
+recordings, personal voice samples or cloned voices were used.
+
+The characters use blends of stock voices from Kokoro-82M v1.0, an Apache 2.0
+model. The recordings were generated with kokoro-onnx 0.6.1. Only the
+finished audio is distributed with the game.
+
+Evelyn   af_heart and af_sky
+Mae      af_kore and af_bella
+Ray      am_michael and am_onyx
+
+Model and training credits
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+https://github.com/thewh1teagle/kokoro-onnx
+
+The desk switch, line hum, speaker response and workroom reflections were
+synthesized separately. The 24 kHz mono MP3 uses the cue list in intercom.js.

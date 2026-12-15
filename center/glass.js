@@ -1,0 +1,413 @@
+import { drawCoast } from '../coast.js'
+import { lettering } from './stencil.js'
+
+// The glass is a view of the supplied exercise cards. All drawing and pen
+// coordinates use the same 1,000-unit diameter, independently of pixel ratio.
+const AMBER = '#ffb464'
+const FLASH = '#e2ccfa'
+const FLASH_MS = 420
+const distance = (x, y) => Math.hypot(x - 500, y - 500)
+
+function surface(size) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const c = canvas.getContext('2d')
+  c.scale(size / 1000, size / 1000)
+  return c
+}
+
+function circle(c, x, y, r) {
+  c.beginPath()
+  c.arc(x, y, r, 0, 2 * Math.PI)
+}
+
+function radial(c, x, y, r, stops) {
+  const fill = c.createRadialGradient(x, y, 0, x, y, r)
+  for (const [pos, color] of stops) fill.addColorStop(pos, color)
+  c.fillStyle = fill
+  c.fillRect(x - r, y - r, r * 2, r * 2)
+}
+
+function lens(c) {
+  c.save()
+  circle(c, 500, 500, 500)
+  c.clip()
+  radial(c, 500, 500, 500, [
+    [0, '#1d1813'],
+    [0.68, '#17130f'],
+    [0.9, '#100f0d'],
+    [0.975, '#090b0a'],
+    [1, '#030505'],
+  ])
+  // Faint reflection from a cool ceiling lamp, bent around the shoulder.
+  c.save()
+  c.translate(285, 164)
+  c.rotate(-0.61)
+  c.scale(1, 0.5)
+  radial(c, 0, 0, 327, [
+    [0, '#ccf4ff16'],
+    [0.65, '#9ab5b90e'],
+    [1, '#94d7ed00'],
+  ])
+  c.translate(36, -80)
+  c.scale(1, 0.43)
+  radial(c, 0, 0, 182, [
+    [0, '#dceef713'],
+    [0.7, '#dceef705'],
+    [1, '#dceef700'],
+  ])
+  c.restore()
+  c.lineCap = 'round'
+  for (const [r, w, a, b, col] of [
+    [482, 1.5, 0, Math.PI * 2, '#ffb46423'],
+    [491, 7, 3.58, 5.12, '#bcddd20b'],
+    [494, 2, 3.98, 4.62, '#e1f4ff21'],
+    [489, 4, 0.24, 1.72, '#d1edff0c'],
+    [493, 1.5, 0.66, 1.91, '#9dcdff12'],
+  ]) {
+    c.lineWidth = w
+    c.strokeStyle = col
+    c.beginPath()
+    c.arc(500, 500, r, a, b)
+    c.stroke()
+  }
+  c.restore()
+}
+
+// Redrawn only for a change of scale, center or chart switch.
+function plate(size, { map, center, zoom, bright }) {
+  const c = surface(size)
+  lens(c)
+  if (!map) return c.canvas
+  const chart = surface(size)
+  chart.translate(500, 500)
+  chart.scale(zoom, zoom)
+  chart.translate(-center.x, -center.y)
+  // The original harbor drawing is 1000 × 700. Fill the circular aperture
+  // with its central portion, leaving the cut edges outside the glass.
+  chart.translate(500, 500)
+  chart.scale(1.33, 1.435)
+  chart.translate(-475, -350)
+  drawCoast(chart)
+  c.save()
+  circle(c, 500, 500, 481)
+  c.clip()
+  c.globalAlpha = Math.min(1, 0.74 * bright)
+  c.drawImage(chart.canvas, 0, 0, 1000, 1000)
+  c.restore()
+  return c.canvas
+}
+
+function boxDistance(x, y, b) {
+  return Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h))
+}
+
+// A three-line format beside a cross, as in tabular_track_display.js.
+// Prefer the middle line level with the point, on the side away from its
+// stroke. Stack above/below if the glass edge or another card intervenes.
+function arrange(records, cell) {
+  const w = cell * 23.75
+  const h = cell * 25
+  const gap = 8.5 * cell
+  const choices = records.map((p) => {
+    const left = [p.x - w - gap, p.y - h / 2]
+    const right = [p.x + gap, p.y - h / 2]
+    const above = [p.x - w / 2, p.y - h - gap]
+    const below = [p.x - w / 2, p.y + gap]
+    const options = [
+      ...(p.dx > 0 ? [left, right] : [right, left]),
+      ...(p.dy > 0 ? [above, below] : [below, above]),
+      [left[0], p.y - h],
+      [left[0], p.y],
+      [right[0], p.y - h],
+      [right[0], p.y],
+      [p.x - w, above[1]],
+      [p.x, above[1]],
+      [p.x - w, below[1]],
+      [p.x, below[1]],
+    ]
+    const boxes = options.map(([x, y], i) => {
+      const box = { x, y, w, h, cell, cost: i }
+      const far = Math.hypot(Math.abs(x + w / 2 - 500) + w / 2, Math.abs(y + h / 2 - 500) + h / 2)
+      box.cost += Math.max(0, far - 469) * 50
+      for (const q of records) {
+        box.cost += Math.max(0, gap - boxDistance(q.x, q.y, box)) * 25
+        box.cost += Math.max(0, cell * 2 - boxDistance(q.x + q.vx, q.y + q.vy, box))
+      }
+      return box
+    })
+    return { p, boxes: boxes.sort((a, b) => a.cost - b.cost) }
+  })
+  // Try the preferred side first. At phone size a later card sometimes
+  // needs that spot, so allow earlier choices to move out of the way.
+  const cards = []
+  const free = (box) =>
+    box.cost < 100 &&
+    !cards.some((a) => Math.abs(box.x - a.x) < w + cell * 2 && Math.abs(box.y - a.y) < h + cell * 2)
+  let tries = 0
+  function place(i) {
+    if (i === choices.length) return true
+    if (tries++ > 500) return false
+    const { p, boxes } = choices[i]
+    for (const box of boxes) {
+      if (!free(box)) continue
+      p.box = box
+      cards.push(box)
+      if (choices.slice(i + 1).every((q) => q.boxes.some(free)) && place(i + 1)) return true
+      cards.pop()
+    }
+    return false
+  }
+
+  if (!place(0)) {
+    if (cell > 3) return arrange(records, cell * 0.95)
+    for (const { p, boxes } of choices) {
+      for (const box of boxes) {
+        for (const a of cards) {
+          const overlap = Math.min(w - Math.abs(box.x - a.x), h - Math.abs(box.y - a.y))
+          box.cost += Math.max(0, overlap + cell * 3) * 8
+        }
+      }
+      p.box = boxes.sort((a, b) => a.cost - b.cost)[0]
+      cards.push(p.box)
+    }
+  }
+  // Stop the stroke just short of the first character in its path.
+  for (const p of records) {
+    for (let t = 0.05; t <= 1.01; t += 0.05) {
+      if (cards.some((b) => boxDistance(p.x + p.vx * t, p.y + p.vy * t, b) < 2 * cell)) {
+        p.vx *= t - 0.05
+        p.vy *= t - 0.05
+        break
+      }
+    }
+  }
+}
+
+function layout(view, cell) {
+  const { center, zoom, records, labels, selected, marked } = view
+  const points = []
+  for (const { x, y, id, dx, dy, kind, code, value } of records) {
+    const px = 500 + (x - center.x) * zoom
+    const py = 500 + (y - center.y) * zoom
+    if (distance(px, py) > 476) continue
+    const factor = Math.min(6 * zoom, 80 / (Math.hypot(dx, dy) || 1))
+    const lines = labels ? [id, kind[0].toUpperCase() + ' ' + code, value].map(lettering) : []
+    points.push({
+      x: px,
+      y: py,
+      id,
+      dx,
+      dy,
+      vx: dx * factor,
+      vy: dy * factor,
+      lines,
+      selected: selected === id,
+      marked: marked.includes(id),
+    })
+  }
+  if (labels) arrange(points, cell)
+  return points
+}
+
+function history(c, view, points, cell) {
+  const { center, frame, zoom, trails } = view
+  c.fillStyle = AMBER
+  // A repeatable stippled test pattern, independent of the clickable records.
+  for (let i = 1; i <= 69; i++) {
+    const x = 500 + (500 + 436 * Math.sqrt(i / 69) * Math.sin(i * 2.4) - center.x) * zoom
+    const y = 500 + (500 + 436 * Math.sqrt(i / 69) * Math.cos(i * 2.4) - center.y) * zoom
+    c.globalAlpha = 0.26 + 0.15 * Math.sin(frame * 0.3 + i)
+    c.fillRect(x, y, cell * (1 + (i % 3) * 0.4), cell * 0.9)
+    if (i % 4 === 0) c.fillRect(x + 4, y - 8, 3, 2)
+    if (i % 5 === 0) c.fillRect(x - 7, y + 4, 2, 2)
+  }
+  if (trails) {
+    for (const p of points) {
+      // Derive the traces in exercise time so freeze and rewind are exact.
+      // Same decay as the legacy glass at 60 Hz, sampled every 2.6 s.
+      for (let age = 1; age <= 9; age++) {
+        c.globalAlpha = 0.83 * Math.pow(0.998, age * 60 * 2.6)
+        circle(c, p.x - p.dx * zoom * age, p.y - p.dy * zoom * age, cell * 0.68)
+        c.fill()
+      }
+    }
+  }
+  c.globalAlpha = 1
+}
+
+function symbols(c, p, cell, flash = false) {
+  c.save()
+  c.fillStyle = c.strokeStyle = flash ? FLASH : AMBER
+  c.translate(p.x, p.y)
+  if (!flash) {
+    c.lineWidth = 0.6 * cell
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(p.vx, p.vy)
+    c.stroke()
+  }
+  c.scale(cell, cell)
+  c.lineWidth = 1.1
+  c.beginPath()
+  c.moveTo(-3.2, 0)
+  c.lineTo(3.2, 0)
+  c.moveTo(0, -3.2)
+  c.lineTo(0, 3.2)
+  c.stroke()
+  if (p.selected) {
+    circle(c, 0, 0, 5.7)
+    c.lineWidth = 0.8
+    c.stroke()
+  }
+  if (p.marked) {
+    c.lineWidth = 1.1
+    c.beginPath()
+    for (const side of [-1, 1]) {
+      c.moveTo(2 * side, -5.8)
+      c.lineTo(5.8 * side, -5.8)
+      c.lineTo(5.8 * side, -2)
+      c.moveTo(2 * side, 5.8)
+      c.lineTo(5.8 * side, 5.8)
+      c.lineTo(5.8 * side, 2)
+    }
+    c.stroke()
+  }
+  c.restore()
+  if (!p.box) return
+  c.save()
+  c.translate(p.box.x, p.box.y)
+  c.scale(p.box.cell, p.box.cell)
+  p.lines.forEach((line, i) => {
+    c.fillStyle = flash ? FLASH : i === 0 ? '#ffcf85' : AMBER
+    c.fill(line)
+    c.translate(0, 9)
+  })
+  c.restore()
+}
+
+function image(size, base, view, points, cell) {
+  const c = surface(size)
+  c.drawImage(base, 0, 0, 1000, 1000)
+  c.save()
+  circle(c, 500, 500, 481)
+  c.clip()
+  const ink = surface(size)
+  history(ink, view, points, cell)
+  for (const p of points) {
+    if (p.selected || p.marked)
+      radial(c, p.x, p.y, 15 * cell, [
+        [0, '#ffb15454'],
+        [1, '#ff8c0000'],
+      ])
+    symbols(ink, p, cell)
+  }
+  // A separate pass for optical bloom keeps the stencil itself sharp.
+  c.globalCompositeOperation = 'lighter'
+  c.globalAlpha = Math.min(1, 0.82 * view.bright)
+  c.shadowColor = '#ff861cca'
+  c.shadowBlur = size * cell * 0.0025
+  c.drawImage(ink.canvas, 0, 0, 1000, 1000)
+  c.shadowBlur = 0
+  if (view.bright > 1.22) {
+    c.globalAlpha = view.bright * 0.82 - 1
+    c.drawImage(ink.canvas, 0, 0, 1000, 1000)
+  }
+  c.restore()
+  return c.canvas
+}
+
+export function mountGlass(canvas, getView, onPick) {
+  const ctx = canvas.getContext('2d')
+  let animation,
+    base,
+    scene,
+    plateKey,
+    sceneKey,
+    lastFrame,
+    flashedAt,
+    points = []
+  let width = 0,
+    size = 0
+  function resize() {
+    width = canvas.getBoundingClientRect().width
+    size = Math.min(1800, Math.max(800, Math.round(width * Math.max(1.5, devicePixelRatio))))
+    canvas.width = canvas.height = size
+    ctx.setTransform(size / 1000, 0, 0, size / 1000, 0, 0)
+    sceneKey = ''
+  }
+
+  function paint(now) {
+    const view = getView()
+    if (!view || !width) return
+    const cell = Math.max(2.9, Math.min(5.25, 1660 / width))
+    const key = JSON.stringify(view)
+    const changed = key !== sceneKey
+    if (changed) {
+      sceneKey = key
+      const chart = JSON.stringify([size, view.map, view.center, view.zoom, view.bright])
+      if (chart !== plateKey) {
+        base = plate(size, view)
+        plateKey = chart
+      }
+      if (view.frame !== lastFrame) {
+        lastFrame = view.frame
+        flashedAt = view.reduced ? null : now
+      }
+      points = layout(view, cell)
+      scene = image(size, base, view, points, cell)
+    }
+    if (!changed && flashedAt === null) return
+    ctx.clearRect(0, 0, 1000, 1000)
+    ctx.drawImage(scene, 0, 0, 1000, 1000)
+    if (flashedAt === null) return
+    const age = now - flashedAt
+    if (age >= FLASH_MS + points.length * 52 || view.reduced) {
+      flashedAt = null
+      return
+    }
+    ctx.save()
+    circle(ctx, 500, 500, 481)
+    ctx.clip()
+    points.forEach((p, i) => {
+      const fade = 1 - (age - i * 52) / FLASH_MS
+      if (fade <= 0 || fade > 1) return
+      ctx.globalAlpha = Math.min(0.8, 0.74 * view.bright) * fade * fade
+      symbols(ctx, p, cell, true)
+    })
+    ctx.restore()
+  }
+
+  function loop(now) {
+    paint(now)
+    animation = requestAnimationFrame(loop)
+  }
+
+  function pick(event) {
+    const rect = canvas.getBoundingClientRect()
+    const x = ((event.clientX - rect.left) * 1000) / rect.width
+    const y = ((event.clientY - rect.top) * 1000) / rect.height
+    if (distance(x, y) > 492) return
+    let best = Math.max(21, 16000 / rect.width)
+    let pen = null
+    for (const p of points) {
+      const d = Math.min(Math.hypot(p.x - x, p.y - y), p.box ? boxDistance(x, y, p.box) : Infinity)
+      if (d < best) {
+        best = d
+        pen = p.id
+      }
+    }
+    if (pen) onPick(pen)
+  }
+
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  canvas.addEventListener('click', pick)
+  resize()
+  loop(performance.now())
+  return () => {
+    observer.disconnect()
+    cancelAnimationFrame(animation)
+    canvas.removeEventListener('click', pick)
+  }
+}

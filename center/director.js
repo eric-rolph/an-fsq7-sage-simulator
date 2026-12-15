@@ -3,6 +3,10 @@ import { Sound } from '../sound.js'
 import { drawBuilding } from './building.js'
 import { mountProof } from './proof.js'
 import { mountPatch } from './patch.js'
+import { mountRadar } from './radar.js'
+import { mountComputer } from './computer.js'
+import { suggest } from './chief.js'
+import { programs, reelNumber } from './reels.js'
 import { calls, incoming, helpers } from './model.js'
 import {
   startWatch,
@@ -35,6 +39,7 @@ const ui = new Sound(),
 const saveKey = 'sage.center.1'
 const phoneLayout = matchMedia('(max-width:615px)')
 const text = {
+  batch: 'Batch verified. Two extra computer units.',
   proof: 'Display discrepancy cleared by light pen.',
   patch: 'Circuit connected. Telephone work cleared.',
   relief: 'Relief team called in. Two extra work units.',
@@ -58,6 +63,7 @@ let history = [],
   high = 0,
   volatile = false,
   locked = false
+let atGlass = new URLSearchParams(location.search).get('desk') === 'radar'
 const watch = () => watches[s.index]
 const current = () => activeReports(s).find((r) => r.id === selected)
 const acting = () => s.orders !== null
@@ -139,6 +145,101 @@ function dismiss() {
   panel.className = ''
   audio()
 }
+function enterDesk(mode) {
+  if (panel.open) dismiss()
+  panel.className = mode
+  panel.innerHTML = '<div></div>'
+  panel.showModal()
+  audio()
+  return panel.firstElementChild
+}
+function leaveDesk() {
+  atGlass = false
+  window.history.replaceState(null, '', location.pathname)
+  dismiss()
+}
+function showRadar() {
+  if (s.done) return debrief()
+  atGlass = true
+  window.history.replaceState(null, '', location.pathname + '?desk=radar')
+  cleanup = mountRadar(enterDesk('radar'), {
+    s,
+    seed: serial,
+    apply,
+    cue: (name) => {
+      ui.unlock()
+      ui.cue(name)
+    },
+    close: leaveDesk,
+    toggle: () => command('sound'),
+    isMuted: () => muted,
+    run: (proposal) => {
+      if (locked || !s.reel) return
+      dismiss()
+      apply('staffing', proposal)
+      advanceTurn()
+    },
+  })
+}
+function showComputer() {
+  if (s.done) return debrief()
+  const r = current() || s.reports[0]
+  const practice = acting() || !current()
+  cleanup = mountComputer(
+    enterDesk('task'),
+    {
+      seed: serial,
+      order: r,
+      watch: s.index,
+      turn: s.turn,
+      duty: s.duty,
+      heat: s.heat[slot(s.duty)],
+      practice,
+      cue: (name) => {
+        ui.unlock()
+        ui.cue(name)
+      },
+      onFile: (success) => apply(success ? 'batch' : 'mistake', r.id),
+    },
+    leaveDesk,
+  )
+}
+function chief() {
+  const { proposal, trial } = suggest(s)
+  overlay(
+    '<label>Staffing desk · ' +
+      timeAt(s) +
+      '</label>' +
+      title('Crew chief') +
+      '<p>One proposal for this turn. Your priorities and director action stay yours.</p>' +
+      floors
+        .map(
+          (f, i) =>
+            '<div class="ticket"><span>' +
+            f +
+            '</span><b>' +
+            s.crew[i] +
+            ' → ' +
+            proposal.crew[i] +
+            '</b></div>',
+        )
+        .join('') +
+      '<p>Duty ' +
+      proposal.duty +
+      (proposal.compare ? ' with comparison' : '') +
+      '. Expected signatures ' +
+      trial.signed.length +
+      '. Late ' +
+      trial.late.length +
+      '. Merit +' +
+      trial.gain +
+      '.</p>' +
+      actions(
+        button('acceptCrew', 'Apply assignments', '', false, 'primary'),
+        button('close', 'Keep my plan', '', false, 'secondary'),
+      ),
+  )
+}
 function showTask(type) {
   const r = current()
   if (!r || acting()) return
@@ -165,10 +266,21 @@ function brief() {
   if (s.done) return setMessage('Watch ended', 'See the signed reports and decide the fate of this crew.')
   if (s.orders)
     return setMessage('Director action used', text[s.orders.type] + ' Adjust staffing or run the turn.')
+  if (s.reel)
+    return setMessage(
+      'Brief filed',
+      {
+        class: 'The board frees two Display units.',
+        archive:
+          'The log frees one Command unit' +
+          (s.turn === watch().turns ? '.' : ' now and one Computer unit next turn.'),
+        retake: 'The correction frees one Display unit.',
+      }[s.reel] + ' Your director action is still available.',
+    )
   if (s.index === 0 && s.turn === 1 && plan.late.length && r?.id === 101)
     return setMessage(
-      'First order · Console trial',
-      'Use the light pen to clear the disputed card or staff Display with three operators.',
+      'First order · Opening brief',
+      'Open Radar to brief command, check the display card by hand or put three people on Display.',
     )
   if (hazard.name) return setMessage(hazard.name, hazard.note)
   if (s.call)
@@ -391,6 +503,7 @@ function render() {
   write('period', 'Turn ' + Math.min(s.turn, watch().turns) + ' / ' + watch().turns)
   write('time', timeAt(s))
   write('score', s.score + ' / ' + watch().goal)
+  $('radarKey').classList.toggle('accepted', Boolean(s.reel))
   $('score').classList.toggle('earned', s.score >= watch().goal)
   fill('sound', icon(muted ? 'mute' : 'speaker'))
   $('sound').setAttribute('aria-label', muted ? 'Enable audio' : 'Mute')
@@ -429,9 +542,11 @@ function floorDetail(f) {
       title(floors[f]) +
       `<p>${description[f]}</p><p><b>${q} work this turn · ${c} capacity</b></p>
     <p>${names.length ? 'Open orders — ' + names.join(', ') + '.' : 'No orders need this room.'} Earlier floors can hold up work.</p>
-    <p>Call relief to add two units here for this turn. This uses your director action. ${s.relief} calls left.</p>` +
+    <p>Call relief to add two units here for this turn. This uses your director action. ${s.relief} ${s.relief === 1 ? 'call' : 'calls'} left.</p>` +
       actions(
         button('relief', 'Call relief · +2', f, acting() || !s.relief, 'primary'),
+        f === 0 ? button('radar', 'Open radar console', '', false, 'secondary') : '',
+        f === 2 ? button('program', 'Open computer desk', '', false, 'secondary') : '',
         f === 2 ? button('computer', 'Duplex instructions', '', '', 'secondary') : '',
         button('close', 'Back to center', '', false, 'secondary'),
       ),
@@ -501,6 +616,7 @@ function log() {
     (
       r,
     ) => `<section class="entry"><label>${timeAt(s, r.turn + 1)} · Computer ${r.active} · ${r.score} merit</label>
+    ${r.reel ? '<p>Brief · ' + programs[reelNumber({ ...s, turn: r.turn }) - 1][1] + ' · ' + { class: 'Board', archive: 'Log', retake: 'Correction' }[r.reel] + (r.clarified ? ' · Dispute resolved' : r.rang ? ' · Callback' : '') + '</p>' : ''}
     ${r.call ? '<p>Agreed to “' + calls[s.index][r.turn].name + '”. Extra help at ' + short[calls[s.index][r.turn].reward] + ' for the following two turns.</p>' : ''}
     <p>${r.orders ? text[r.orders.type] + ' ' : ''}${r.verified.length ? 'Duplex checked ' + r.verified.join(', ') + '. ' : ''}${r.checked.length ? 'Operators checked ' + r.checked.join(', ') + '. ' : ''}${r.signed.length ? 'Signed ' + r.signed.join(', ') + '.' : 'No signatures.'} ${r.late.length ? 'Missed deadline — ' + r.late.join(', ') + '.' : ''}</p></section>`,
   )
@@ -521,7 +637,9 @@ function handbook(which) {
   const pages = {
     manual: [
       'Field guide',
-      `<p><b>Earn ${watch().goal} merit in ${watch().turns} turns.</b> Each turn is 15 minutes. A signed exercise earns two points on time, one if late or provisional. Unfinished work earns nothing.</p>
+      `<p><b>Earn ${watch().goal} merit in ${watch().turns} turns.</b> Each turn is 15 minutes. A signed report earns two points on time, one if late or provisional. Unfinished work earns nothing.</p>
+    <p><b>At the console (R)</b> you control the situation board for Exercise North Star. Open the requested flight file, weigh conflicting statements and brief command. Two callbacks each watch can settle disputes. A clean brief earns one merit and a resolved dispute adds one more. The crew chief can run the floors for you.</p>
+    <p><b>At the computer (C)</b> you can step through a small program. A verified batch can add two Computer units this turn, subject to heat. Testing is free. Filing costs your director action.</p>
     <p><b>1. Read the queue.</b> Each report passes from Telephone to Computer, then Display and Command. Its card shows the work remaining at each floor. Select an order and choose Move first to change the order for this turn.</p>
     <p><b>2. Move the crew.</b> Release an operator with − and assign them with +. Red numbers mean work will wait. Your changes update the forecast immediately.</p>
     <p><b>3. Take one director action.</b> Check a disputed card with the light pen, patch a call, open a room to call relief or file early for one point. You can also leave it to the crew.</p>
@@ -539,13 +657,13 @@ function handbook(which) {
       'Staffing',
       `<p>The center has ${s.total} operators. Keep at least one on each floor. To move someone, press <b>−</b> on their old floor, then <b>+</b> at their new desk.</p>
       <p>Each person supplies one unit of capacity. The count beside a floor shows how much work will reach it this turn. The computer also has a duty bonus.</p>
-      <p>Click a room in the cutaway to call relief. The team adds two units for this turn and can come twice per watch.</p>`,
+      <p>Click a room in the cutaway to call relief. The team adds two units for this turn and can come twice per watch. Earning three stars grants an extra call next watch.</p>`,
     ],
     history: [
       'The real SAGE',
-      `<p>In 1963 a SAGE direction center brought operators, programmers and a duplex AN/FSQ-7 computer together in a single building. Crews used telephone links, magnetic storage and interactive displays.</p>
-      <p>This is a fictional training watch. The rooms and paired computers draw on the historical installation. The small crew, workloads, heat model, checks and paperwork are designed for play.</p>
-      <p>Explore <a href="https://www.computerhistory.org/revolution/story/122" target="_blank" rel="noopener">the Computer History Museum’s floor model</a>, <a href="https://www.ibm.com/history/sage" target="_blank" rel="noopener">IBM’s history of SAGE</a> and <a href="https://www.ll.mit.edu/about/history/sage-semi-automatic-ground-environment-air-defense-system" target="_blank" rel="noopener">MIT Lincoln Laboratory’s archive</a>.</p>`,
+      `<p>SAGE was a North American air defense network. A direction center brought crews and a duplex AN/FSQ-7 computer together to maintain a shared picture of the airspace.</p>
+      <p>Exercise North Star and its personnel are fictional. Display styling draws on period hardware. The labels, flights, replay controls, decisions, staffing, timing and heat are game abstractions. The computer desk runs a small subset of this project’s teaching simulator.</p>
+      <p>Explore <a href="https://www.computerhistory.org/revolution/story/122" target="_blank" rel="noopener">the Computer History Museum’s floor model</a>, <a href="https://www.computerhistory.org/revolution/real-time-computing/6/120/506" target="_blank" rel="noopener">a console photograph</a>, <a href="https://www.ibm.com/history/sage" target="_blank" rel="noopener">IBM’s history of SAGE</a> and <a href="https://www.ll.mit.edu/about/history/sage-semi-automatic-ground-environment-air-defense-system" target="_blank" rel="noopener">MIT Lincoln Laboratory’s archive</a>.</p>`,
     ],
   }
   const [heading, body] = pages[which]
@@ -588,6 +706,8 @@ function debrief() {
   const result = record(s),
     last = s.index === watches.length - 1
   const career = s.previous.reduce((n, x) => n + x.score, s.score)
+  const total = (key) => s.previous.concat(result).reduce((sum, w) => sum + w[key], 0)
+  const perfect = total('first') === 23 && total('resolved') === 6
   const trouble = s.log.find((x) => x.late.length)
   const lesson = trouble
     ? 'At ' +
@@ -622,6 +742,33 @@ function debrief() {
       career +
       ' career merit</label>' +
       title(verdict) +
+      (result.reels
+        ? '<p><b>' +
+          '★'.repeat(result.stars) +
+          '☆'.repeat(3 - result.stars) +
+          ' &nbsp; ' +
+          (result.stars === 3
+            ? last
+              ? 'Distinguished watch'
+              : 'Distinguished watch · Extra relief next watch'
+            : result.stars === 2
+              ? 'Resolve two disputes for three stars'
+              : result.stars === 1
+                ? 'File ' + result.needed + ' clean briefs for two stars'
+                : 'Reach the merit target for one star') +
+          '</b></p>'
+        : '') +
+      (result.reels || result.programs
+        ? '<p>' +
+          result.reels +
+          ' briefs filed · ' +
+          result.first +
+          ' first pass · ' +
+          result.resolved +
+          ' disputes resolved · ' +
+          result.programs +
+          ' programs verified</p>'
+        : '') +
       '<p><b>' +
       s.score +
       ' merit · ' +
@@ -632,7 +779,16 @@ function debrief() {
       (last && result.passed
         ? '<p>Across three watches your crew signed ' +
           [...s.previous, result].reduce((n, r) => n + r.signed, 0) +
-          ' reports on time.</p>'
+          ' reports on time.</p>' +
+          (total('reels')
+            ? '<p><b>' +
+              (perfect ? 'North Star · Distinguished watch' : 'North Star · Watch record') +
+              '</b><br>' +
+              total('first') +
+              ' / 23 clean briefs · ' +
+              total('resolved') +
+              ' / 6 disputes resolved</p>'
+            : '')
         : '') +
       '<details><summary>Signed orders and delays</summary>' +
       rows +
@@ -665,7 +821,10 @@ function advanceTurn() {
     if (s.done) {
       ui.cue(record(s).passed ? 'win' : 'fail')
       debrief()
-    } else ui.cue(late ? 'warning' : s.log.at(-1).signed.length ? 'arrival' : 'radio')
+    } else {
+      ui.cue(late ? 'warning' : s.log.at(-1).signed.length ? 'arrival' : 'radio')
+      if (atGlass) showRadar()
+    }
   }, 360)
 }
 function command(act, arg) {
@@ -677,6 +836,14 @@ function command(act, arg) {
     return
   }
   if (act === 'close') return dismiss()
+  if (act === 'radar') return showRadar()
+  if (act === 'program') return showComputer()
+  if (act === 'chief') return chief()
+  if (act === 'acceptCrew') {
+    dismiss()
+    apply('staffing', suggest(s).proposal)
+    return
+  }
   if (act === 'run') return advanceTurn()
   if (['manual', 'staff', 'computer', 'history'].includes(act)) return handbook(act)
   if (act === 'log') return log()
@@ -721,6 +888,7 @@ function command(act, arg) {
     selected = 101
     save()
     render()
+    if (atGlass) showRadar()
     return
   }
   if (act === 'retry' || act === 'upgrade') {
@@ -728,6 +896,7 @@ function command(act, arg) {
     if (act === 'retry') while (history.length && history.at(-1)[0] !== 'upgrade') history.pop()
     apply(act, arg)
     ui.cue('start')
+    if (atGlass) showRadar()
     return
   }
   if (act === 'quick') return showTask(current()?.flag ? 'proof' : 'patch')
@@ -779,6 +948,8 @@ panel.addEventListener('cancel', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || panel.open || locked) return
   if (e.key === '?') handbook('manual')
+  if (e.key.toLowerCase() === 'r') showRadar()
+  if (e.key.toLowerCase() === 'c') showComputer()
   if (e.key === 'Escape') menu()
   if (e.key === ' ' && !e.target.closest('button')) {
     e.preventDefault()
@@ -825,3 +996,5 @@ if (read === 'history' || read === 'manual') {
   window.history.replaceState(null, '', location.pathname)
   handbook(read)
 } else if (s.done) debrief()
+else if (atGlass) showRadar()
+else if (new URLSearchParams(location.search).get('desk') === 'computer') showComputer()

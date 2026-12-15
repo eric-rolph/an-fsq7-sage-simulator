@@ -1,4 +1,4 @@
-// The work unit is a fictional measure of effort in a 15-minute training period.
+// The work unit is a fictional measure of effort in a 15-minute exercise period.
 // Floors use building order. Work follows a different path through the center.
 export const floors = ['Display room', 'Command post', 'Computer room', 'Telephone & test']
 export const short = ['Display', 'Command', 'Computer', 'Telephone']
@@ -21,21 +21,21 @@ export const watches = [
     turns: 6,
     goal: 10,
     brief:
-      'A class of new operators is waiting for its first exercise. Clear the disputed display card before the next class arrives.',
+      'Boston, 1963. Exercise North Star begins at 1800. NORAD wants one air picture on every desk. The opening brief already has two versions.',
     ending:
-      'The first class files out to the buses. Their instructor pins a copy of your report above the new consoles.',
+      'The duty officer calls from upstairs. “Boston, we’ve got the same picture.” Behind you, someone finally sits down.',
     // arrival, deadline, name, phone, compute, display, command, suspect, human consequence
     jobs: [
       [
         1,
         1,
-        'Console trial',
+        'Opening brief',
         0,
         0,
         1,
         1,
         true,
-        'A trainee needs a certified display before the class can sit down.',
+        'The carbon copy disagrees with the original. The command post is waiting for a clean copy.',
       ],
       [
         1,
@@ -46,42 +46,52 @@ export const watches = [
         1,
         1,
         false,
-        'The telephone crew needs a signed copy for each visiting team.',
+        'Personnel needs a head count before the evening bus leaves for the barracks.',
       ],
       [
         2,
         3,
-        'Weather film',
+        'Snow bulletin',
         2,
         3,
         2,
         1,
         true,
-        'The weather office has booked a single screening of last week’s storm.',
+        'Snow is closing the back roads. Two copies of the weather bulletin give different times.',
       ],
       [
         3,
         4,
-        'Tape library',
+        'Evening news',
         1,
         3,
         1,
         2,
         false,
-        'The librarian is waiting to send a reel to the next center.',
+        'A Boston radio station wants the approved North Star announcement for its seven o’clock news.',
       ],
       [
         4,
         5,
-        'Training exchange',
+        'Regional brief',
         3,
         2,
         1,
         1,
         true,
-        'A neighboring class needs a clean copy for its final exam.',
+        'The regional office has an older air picture. Its duty officer is still on the phone.',
       ],
-      [5, 5, 'Pay records', 2, 1, 0, 2, false, 'The overtime slips need to reach the last mail truck.'],
+      [
+        5,
+        5,
+        'Overtime slips',
+        2,
+        1,
+        0,
+        2,
+        false,
+        'Payroll closes in fifteen minutes. The relief crew worked through supper.',
+      ],
       [
         6,
         6,
@@ -91,16 +101,20 @@ export const watches = [
         2,
         2,
         false,
-        'The night supervisor needs the desk before the next crew arrives.',
+        'The next watch wants the latest air picture and a list of desks still waiting for copies.',
       ],
     ],
     events: {
       3: {
-        name: 'Visitors on the floor',
-        note: 'Command spends one unit escorting the visiting class.',
+        name: 'Press call',
+        note: 'The radio station calls back. Command spends one unit on the phone.',
         cut: 1,
       },
-      5: { name: 'Hot evening', note: 'The computer room gains 12 heat on each half.', heat: 12 },
+      5: {
+        name: 'Steam heat',
+        note: 'It’s snowing outside and sweltering below. Both computers gain 12 heat.',
+        heat: 12,
+      },
     },
   },
   {
@@ -109,68 +123,292 @@ export const watches = [
     turns: 8,
     goal: 13,
     brief:
-      'A visiting software team needs test time on the same computers as a full evening class. Protect enough capacity for the next deadline.',
+      'Snow has held up the relief bus. The exercise reports keep coming, and the pay office has booked computer B at 2045.',
     ending:
-      'The visiting programmers board the midnight bus with the first successful printout folded into a coat pocket.',
+      'Headlights sweep the frosted lobby windows. The relief crew stamps snow off their boots and asks where you keep the coffee.',
     jobs: [
-      [1, 1, 'Core census', 1, 3, 1, 1, true, 'The software team needs its reserved memory accounted for.'],
-      [1, 2, 'Boston rehearsal', 3, 2, 2, 1, false, 'The next class has a bus to catch.'],
-      [2, 2, 'Practice reel', 2, 2, 1, 1, true, 'A second copy must agree with the first.'],
+      [
+        1,
+        1,
+        'Evening picture',
+        1,
+        3,
+        1,
+        1,
+        true,
+        'Two offices claim the latest edition. The watch officer wants one signed brief.',
+      ],
+      [
+        1,
+        2,
+        'Relief schedule',
+        3,
+        2,
+        2,
+        1,
+        false,
+        'Three desks expect the same relief operator. Personnel has sent a revised list.',
+      ],
+      [
+        2,
+        2,
+        'Press correction',
+        2,
+        2,
+        1,
+        1,
+        true,
+        'The news desk got the exercise name wrong. The announcer is due back on air.',
+      ],
       [
         3,
         4,
-        'Compiler run',
+        'Duty hours',
         1,
         4,
         1,
         1,
         false,
-        'A visiting programmer has waited all week for a machine slot.',
+        'The pay office needs a total for both shifts before it takes over computer B.',
       ],
-      [3, 4, 'Overnight test', 2, 3, 3, 1, true, 'One monitor is drawing the wrong symbols.'],
-      [4, 5, 'Library ledger', 2, 1, 1, 3, false, 'Every reel on loan needs an entry in the book.'],
-      [5, 6, 'Line survey', 4, 2, 1, 1, true, 'Four stations have sent in their exercise results.'],
-      [6, 6, 'Display class', 1, 1, 3, 1, true, 'The instructor cannot sign an inconsistent exercise.'],
-      [7, 7, 'Printer trial', 2, 3, 1, 2, false, 'The print room has one box of forms left.'],
-      [7, 8, 'Handoff tape', 3, 3, 1, 2, true, 'A fresh copy will let the next watch start on time.'],
+      [
+        3,
+        4,
+        'Board revision',
+        2,
+        3,
+        3,
+        1,
+        true,
+        'The latest air picture carries yesterday’s date. Command needs the corrected edition.',
+      ],
+      [
+        4,
+        5,
+        'Leave requests',
+        2,
+        1,
+        1,
+        3,
+        false,
+        'Three operators offered to stay late. Someone has to sign their weekend passes.',
+      ],
+      [
+        5,
+        6,
+        'Office returns',
+        4,
+        2,
+        1,
+        1,
+        true,
+        'Four offices sent in their North Star summaries. One page number appears twice.',
+      ],
+      [
+        6,
+        6,
+        'Snow update',
+        1,
+        1,
+        3,
+        1,
+        true,
+        'The motor pool says the road is open. The crew notice still says closed.',
+      ],
+      [
+        7,
+        7,
+        'Night copies',
+        2,
+        3,
+        1,
+        2,
+        false,
+        'One box of paper left. The print room needs a firm count for the midnight watch.',
+      ],
+      [
+        7,
+        8,
+        'Handoff notes',
+        3,
+        3,
+        1,
+        2,
+        true,
+        'Mae has two lists of outstanding calls. Half the names are on both.',
+      ],
     ],
     events: {
-      2: { name: 'Coolant ration', note: 'Tonight’s demonstration adds 18 heat to both halves.', heat: 18 },
-      4: { name: 'B reserved', note: 'The visiting team has booked B. Only A can run this turn.', lock: 'B' },
-      6: { name: 'Open house', note: 'One display unit goes to the visiting class.', cut: 0 },
-      7: { name: 'Last bus', note: 'Command loses a unit coordinating transport.', cut: 1 },
+      2: { name: 'Payroll rush', note: 'An extra pay run adds 18 heat to both computers.', heat: 18 },
+      4: { name: 'B reserved', note: 'The pay office has B. Only A can run this turn.', lock: 'B' },
+      6: { name: 'Supper break', note: 'The mess hall closes soon. Display loses one unit.', cut: 0 },
+      7: {
+        name: 'Bus delayed',
+        note: 'Command spends one unit arranging rides for the off-duty crew.',
+        cut: 1,
+      },
     },
   },
   {
-    name: 'Acceptance night',
+    name: 'Midnight watch',
     start: 22,
     turns: 9,
     goal: 18,
     brief:
-      'The final certification combines the training school, test office and a visiting review board in one night. Every floor has a different peak.',
+      'The relief crew is here. At midnight the date changes on every North Star report. Leave the next watch a clear air picture and a signed log.',
     ending:
-      'The review board signs off. For the first time this week the staff can hear the coffee urn over the printers.',
+      'NORAD signs off on North Star. The last sheet curls out of the printer. Mae hangs up her headset and draws a star in the frost on the bus window.',
     jobs: [
-      [1, 1, 'Night roster', 1, 1, 1, 2, false, 'The watch captain needs to assign seats.'],
-      [1, 2, 'Console checkout', 2, 2, 3, 1, true, 'Two students are sharing a display.'],
-      [2, 2, 'Test exchange', 4, 2, 1, 1, true, 'The second center has a single telephone window.'],
-      [2, 3, 'Memory study', 1, 4, 1, 1, false, 'The lab needs a final set of run times.'],
-      [3, 4, 'Software revision', 2, 4, 2, 2, true, 'A new exercise deck has arrived on punched cards.'],
-      [4, 4, 'Board minutes', 1, 0, 1, 3, false, 'The secretary needs three signed copies.'],
-      [4, 5, 'Drum test', 2, 3, 1, 1, true, 'An independent test requires a matching display.'],
-      [5, 6, 'Class photo', 1, 1, 3, 2, false, 'The newspaper is waiting for a picture of the full room.'],
-      [6, 6, 'Regional link', 4, 2, 1, 1, true, 'The western office closes at midnight.'],
-      [6, 7, 'Archive spool', 2, 4, 1, 2, false, 'A sealed copy is due in the vault tonight.'],
-      [7, 8, 'Final practical', 2, 2, 3, 1, true, 'The trainees need a final score to graduate.'],
-      [8, 8, 'Test transcript', 2, 3, 1, 2, true, 'The review chair needs one clean transcript.'],
-      [9, 9, 'Certification', 1, 2, 2, 3, false, 'The board has one voting session left.'],
+      [
+        1,
+        1,
+        'Night roster',
+        1,
+        1,
+        1,
+        2,
+        false,
+        'The bus arrived full. The watch officer wants every name in the log.',
+      ],
+      [
+        1,
+        2,
+        'Night picture',
+        2,
+        2,
+        3,
+        1,
+        true,
+        'The new crew has a draft. The command post has a signed revision.',
+      ],
+      [
+        2,
+        2,
+        'Office calls',
+        4,
+        2,
+        1,
+        1,
+        true,
+        'Four departments asked for the evening brief. One extension is illegible.',
+      ],
+      [
+        2,
+        3,
+        'Shift totals',
+        1,
+        4,
+        1,
+        1,
+        false,
+        'Personnel wants a count of everyone still on the clock after the shift change.',
+      ],
+      [
+        3,
+        4,
+        'Boston summary',
+        2,
+        4,
+        2,
+        2,
+        true,
+        'The regional desk found a page missing from Boston’s exercise summary.',
+      ],
+      [
+        4,
+        4,
+        'Evening minutes',
+        1,
+        0,
+        1,
+        3,
+        false,
+        'Lee needs three signed copies before the eleven o’clock conference.',
+      ],
+      [
+        4,
+        5,
+        'Late bulletin',
+        2,
+        3,
+        1,
+        1,
+        true,
+        'The news desk sent a correction. The old headline is still on the notice board.',
+      ],
+      [
+        5,
+        6,
+        'Weather brief',
+        1,
+        1,
+        3,
+        2,
+        false,
+        'The storm has passed. The motor pool wants the new road report posted upstairs.',
+      ],
+      [
+        6,
+        6,
+        'Regional calls',
+        4,
+        2,
+        1,
+        1,
+        true,
+        'Two offices logged the same conference under different dates.',
+      ],
+      [
+        6,
+        7,
+        'File copy',
+        2,
+        4,
+        1,
+        2,
+        false,
+        'Records wants a complete set of North Star briefs before the date changes.',
+      ],
+      [
+        7,
+        8,
+        'Last edition',
+        2,
+        2,
+        3,
+        1,
+        true,
+        'The midnight air picture still carries the old date. Command wants a fresh copy.',
+      ],
+      [
+        8,
+        8,
+        'Midnight log',
+        2,
+        3,
+        1,
+        2,
+        true,
+        'The clerk turned the page early. One entry appears on both sides of midnight.',
+      ],
+      [
+        9,
+        9,
+        'North Star close',
+        1,
+        2,
+        2,
+        3,
+        false,
+        'The duty officer has a pen in hand. Boston owes NORAD one final exercise report.',
+      ],
     ],
     events: {
-      2: { name: 'Lines shared', note: 'One telephone unit goes to the review board.', cut: 3 },
-      3: { name: 'A reserved', note: 'A is booked for the laboratory. Only B can run.', lock: 'A' },
-      4: { name: 'Heat wave', note: 'Both computer halves gain 20 heat.', heat: 20 },
-      6: { name: 'Instructor called away', note: 'One display unit goes to the guest lecture.', cut: 0 },
-      8: { name: 'B reserved', note: 'B is booked for a demonstration. Only A can run.', lock: 'B' },
+      2: { name: 'Calls home', note: 'The late crew calls home. Telephone loses one unit.', cut: 3 },
+      3: { name: 'A reserved', note: 'Personnel has A for the night roster. Only B can run.', lock: 'A' },
+      4: { name: 'Night printing', note: 'The conference copies add 20 heat to both computers.', heat: 20 },
+      6: { name: 'Briefing upstairs', note: 'Command borrows an operator. Display loses one unit.', cut: 0 },
+      8: { name: 'B reserved', note: 'Records has B for its end-of-day totals. Only A can run.', lock: 'B' },
     },
   },
 ]
@@ -180,20 +418,20 @@ export const watches = [
 export const calls = [
   {
     2: {
-      from: 'Evelyn · School office',
-      name: 'One more student',
+      from: 'Evelyn · Personnel',
+      name: 'Early relief',
       cost: 0,
       reward: 0,
-      ask: 'My last student needs one more session at the console. Can you spare an operator to get her started?',
-      reply: 'Evelyn’s student takes a seat at the display.',
+      ask: 'One of my relief operators got here early. Can someone show her the desk? She can take the next half hour.',
+      reply: 'Evelyn’s relief operator takes a seat at the display.',
     },
     4: {
       from: 'Ray · Relief desk',
-      name: 'Last collection',
+      name: 'A spare clerk',
       cost: 3,
       reward: 1,
-      ask: 'Connect me to the records office and I can get a clerk over there before the collection truck arrives.',
-      reply: 'Ray sends over a clerk for the mail run.',
+      ask: 'Put me through to Records. I can get a clerk upstairs to help with those overtime slips.',
+      reply: 'Ray’s clerk arrives with a fresh pad of forms.',
     },
   },
   {
@@ -207,35 +445,47 @@ export const calls = [
     },
     5: {
       from: 'Mae · Telephone office',
-      name: 'Borrowed desks',
+      name: 'The call list',
       cost: 0,
       reward: 3,
-      ask: 'Lend us a console for the exchange demonstration and I’ll send two people back in rotation for the regional calls.',
-      reply: 'Mae sends the first exchange operator.',
+      ask: 'Can you put the new extension list on the board? That’ll free one of my people to help with your calls.',
+      reply: 'Mae sends over an operator from the switchboard.',
     },
   },
   {
     3: {
-      from: 'Lee · Review board',
+      from: 'Lee · Regional office',
       name: 'Leave the minutes to us',
       cost: 3,
       reward: 1,
-      ask: 'Give our secretary a line to the office. We can then type the minutes and the follow-up ourselves.',
-      reply: 'Lee’s secretary starts on the board paperwork.',
+      ask: 'Give me a line back to the office. My secretary can type up the conference notes while you finish the brief.',
+      reply: 'Lee’s secretary takes over the conference notes.',
     },
     6: {
-      from: 'Evelyn · School office',
-      name: 'Graduation practice',
+      from: 'Evelyn · Personnel',
+      name: 'Half an hour more',
       cost: 1,
       reward: 0,
-      ask: 'Sign the practice register now and my senior students can cover the next two display sessions.',
-      reply: 'Evelyn’s students report for the final practical.',
+      ask: 'Remember that relief operator who got here early? She’ll stay through midnight if you sign her overtime now.',
+      reply: 'Evelyn’s operator hangs her coat back on the hook.',
     },
   },
 ]
 export const incoming = (s) => calls[s.index][s.turn]
 export const helpers = (s) =>
   s.log.filter((l) => l.call && l.turn + 2 >= s.turn).map((l) => calls[s.index][l.turn])
+
+// An honest open question leaves a desk to follow up. An unanswered matter
+// about a count needs a display clerk, a signature needs a command clerk, etc.
+const reviewDesks = [
+  { 2: 0, 4: 1, 6: 1 },
+  { 1: 0, 3: 3, 5: 3, 7: 1 },
+  { 1: 1, 2: 0, 4: 0, 5: 3, 7: 3, 9: 1 },
+]
+export const reviewFloor = (s) => reviewDesks[s.index][s.turn]
+export function canClarify(s) {
+  return reviewFloor(s) !== undefined
+}
 
 export function startWatch(index = 0, grants = [], previous = []) {
   const watch = watches[index]
@@ -251,9 +501,13 @@ export function startWatch(index = 0, grants = [], previous = []) {
     active: 'A',
     duty: 'A',
     compare: false,
+    reel: null,
+    rings: 2,
+    rang: false,
+    smudge: false,
     priority: null,
     orders: null,
-    relief: 2,
+    relief: previous.at(-1)?.stars === 3 ? 3 : 2,
     reports: watch.jobs.map(([at, due, name, phone, cpu, display, command, flag, story], i) => ({
       at,
       due,
@@ -298,6 +552,41 @@ const clamp = (n) => Math.min(100, Math.max(0, n))
 export function issue(s, type, arg) {
   if (s.done) return false
   const job = activeReports(s).find((j) => j.id === arg)
+  if (type === 'ring' && s.rings > 0 && !s.rang && !s.reel && !s.smudge) {
+    s.rang = true
+    s.rings--
+    return true
+  }
+  if (type === 'smudge' && !s.reel && !s.smudge) {
+    s.smudge = true
+    return true
+  }
+  if (type === 'reel' && !s.reel && ['class', 'retake'].includes(arg) && !(s.smudge && arg === 'class')) {
+    s.reel = arg
+    if (arg === 'class') s.score += 1 + Number(s.rang && canClarify(s))
+    return true
+  }
+  if (type === 'destination' && s.reel && s.reel !== 'retake' && ['class', 'archive'].includes(arg)) {
+    s.reel = arg
+    return true
+  }
+  if (
+    type === 'staffing' &&
+    arg &&
+    Array.isArray(arg.crew) &&
+    arg.crew.length === 4 &&
+    arg.crew.every((n) => Number.isInteger(n) && n >= 1 && n <= 4) &&
+    arg.crew.reduce((n, m) => n + m, 0) === s.total &&
+    ['A', 'B'].includes(arg.duty) &&
+    arg.duty !== eventAt(s).lock &&
+    typeof arg.compare === 'boolean' &&
+    (!arg.compare || canCompare(s))
+  ) {
+    s.crew = arg.crew.slice()
+    s.duty = arg.duty
+    s.compare = arg.compare
+    return true
+  }
   if (type === 'call' && incoming(s)) {
     s.call = !s.call
     return true
@@ -330,7 +619,7 @@ export function issue(s, type, arg) {
   else if (type === 'provisional' && job && job.work[2] + job.work[3] === 0) {
     job.result = { credit: 1, turn: s.turn, status: 'Provisional' }
     s.score++
-  } else if (type !== 'mistake') return false
+  } else if (type !== 'mistake' && !(type === 'batch' && job)) return false
   s.orders = { type, arg }
   return true
 }
@@ -349,9 +638,18 @@ export function project(state) {
   cap[3] += Number(has(s, 'line'))
   if (event.cut !== undefined) cap[event.cut] = Math.max(0, cap[event.cut] - 1)
   if (s.orders?.type === 'relief') cap[s.orders.arg] += 2
+  if (s.orders?.type === 'batch') cap[2] += 2
+  if (s.reel === 'class') cap[0] += 2
+  if (s.reel === 'retake') cap[0]++
+  if (s.reel === 'archive') cap[1]++
+  if (s.log.at(-1)?.reel === 'archive') cap[2]++
   cap[2] += 1 - Number(s.duty !== s.active)
   if (s.call) cap[incoming(s).cost] = Math.max(0, cap[incoming(s).cost] - 1)
   for (const help of helpers(s)) cap[help.reward]++
+  if (s.reel && !s.rang && canClarify(s)) {
+    const f = reviewFloor(s)
+    cap[f] = Math.max(0, cap[f] - 1)
+  }
   cap[2] = event.lock === s.duty ? 0 : Math.min(cap[2], speed(s, i))
   const left = cap.slice()
   const tasks = activeReports(s)
@@ -414,6 +712,9 @@ export function advance(state) {
     orders: s.orders,
     crew: s.crew.slice(),
     call: s.call,
+    reel: s.reel,
+    rang: s.rang,
+    clarified: s.rang && canClarify(s) && (s.reel === 'class' || s.reel === 'archive'),
     active: s.active,
     heat: s.heat.slice(),
     verified,
@@ -426,6 +727,9 @@ export function advance(state) {
   })
   s.turn++
   s.call = false
+  s.reel = null
+  s.rang = false
+  s.smudge = false
   s.done = s.turn > watches[s.index].turns
   if (s.done) {
     for (const r of s.reports) if (!r.result) r.result = { status: 'Unfiled', credit: 0, turn: null }
@@ -442,10 +746,22 @@ export function advance(state) {
   return s
 }
 
+export function standing(s) {
+  const watch = watches[s.index]
+  const clean = Boolean(s.reel && s.reel !== 'retake')
+  const first = s.log.filter((row) => row.reel && row.reel !== 'retake').length + Number(clean)
+  const resolved = s.log.filter((row) => row.clarified).length + Number(clean && s.rang && canClarify(s))
+  const needed = watch.turns - 1
+  const stars = s.score < watch.goal ? 0 : first < needed ? 1 : resolved < 2 ? 2 : 3
+  return { first, resolved, stars, needed }
+}
 export function record(s) {
   const count = (status) => s.reports.filter((r) => r.result?.status === status).length
   return {
     index: s.index,
+    reels: s.log.filter((row) => row.reel).length,
+    ...standing(s),
+    programs: s.log.filter((row) => row.orders?.type === 'batch').length,
     score: s.score,
     passed: s.score >= watches[s.index].goal,
     signed: count('Signed'),
