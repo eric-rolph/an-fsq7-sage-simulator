@@ -58,6 +58,15 @@ export class Sound {
     }
   }
 
+  // Keep the score playing underneath a voice so the phrase can finish
+  // without retriggering the opening chord each time a speaker lets go.
+  setSpeech(active) {
+    if (this.speech === active) return
+    this.speech = active
+    if (this.timer != null)
+      this.bed.gain.setTargetAtTime(active ? 0.105 : 0.68, this.ctx.currentTime, active ? 0.025 : 0.65)
+  }
+
   sync({ enabled = this.enabled, playing = this.playing, danger = this.danger } = {}) {
     const changed = this.enabled !== enabled
     this.enabled = enabled
@@ -71,7 +80,7 @@ export class Sound {
         // Resume at the next chord instead of repeating the intro after each hold.
         this.beat = Math.ceil(this.beat / 8) * 8
         this.nextBeat = now + 0.05
-        this.bed.gain.setTargetAtTime(0.68, now, 0.12)
+        this.bed.gain.setTargetAtTime(this.speech ? 0.105 : 0.68, now, 0.12)
         this.schedule()
         this.timer = setInterval(() => this.schedule(), 120)
       }

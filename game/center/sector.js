@@ -124,6 +124,7 @@ const floor = new FloorChannel()
 const phone = document.querySelector('.voice-card')
 const turns = new Map()
 let lastKeys = []
+let nextLine = null
 function updateReplay() {
   const replay = panel.querySelector('[data-do="hear"]')
   if (replay) {
@@ -132,6 +133,8 @@ function updateReplay() {
   }
 }
 function talking(key) {
+  if (!key && nextLine) return hear(nextLine)
+  sound.setSpeech(!!key)
   for (const row of panel.querySelectorAll('[data-clip]'))
     row.classList.toggle('talking', row.dataset.clip === key)
   if (key && !s.tour?.alert) {
@@ -146,11 +149,13 @@ function talking(key) {
   phone.classList.toggle('talking', !!key)
 }
 function quietFloor() {
+  nextLine = null
   floor.stop()
   talking(null)
 }
 function hear(keys, play = true, reply = false) {
   if (!keys.length) return
+  nextLine = null
   lastKeys = keys
   if (!reply || !floor.replies) talking(keys[0])
   if (play && !mute) floor.play(keys, talking, reply)
@@ -224,11 +229,15 @@ function speak(id, play = true, force = false, event = { voice: id }) {
   if (round) {
     if (force) return hear(lastKeys)
     if (s.tour.auto || (rate > 60 && !paused && begun) || floor.replies) return
-    const count = turns.get(id) || 0
+    const speakerCue = s.tour.team + '-' + id
+    const count = turns.get(speakerCue) || 0
     const keys = floorKeys(s.tour.team, event, count % 2 === 1)
     if (!keys.length) return
-    if (play) turns.set(id, count + 1)
-    hear(keys, play)
+    if (play) turns.set(speakerCue, count + 1)
+    // When the player works quickly, keep only the most recent routine reply.
+    // Replays and urgent calls bypass this slot and take the line immediately.
+    if (play && !mute && floor.active && !s.done) nextLine = keys
+    else hear(keys, play)
     return
   }
   const now = performance.now()
@@ -255,7 +264,13 @@ function sync() {
   sound.sync({ enabled: !mute, playing: running(), danger: open(s).some((t) => t.due - s.time < 10) ? 1 : 0 })
 }
 function cue(id) {
-  if (!mute) sound.cue(id)
+  if (mute) return
+  if (round) {
+    // The key and the noise of the phone line are in the new recordings.
+    if (id === 'start' || id === 'radio') return
+    if (id === 'select' || id === 'route') id = 'click'
+  }
+  sound.cue(id)
 }
 function activate() {
   if (!mute) {
@@ -285,13 +300,13 @@ function handleEvents() {
     if (s.tour.alert) {
       paused = true
       fraction = 0
-      cue('warning')
+      const exchange = conversation(s)
+      if (!exchange.length) cue('warning')
       view.filter = 'all'
       view.zoom = 1
       if (s.tour.alert.id) view.selected = s.tour.alert.id
       if (!modal) {
         show('page')
-        const exchange = conversation(s)
         if (exchange.length) hear(exchange)
       }
     }

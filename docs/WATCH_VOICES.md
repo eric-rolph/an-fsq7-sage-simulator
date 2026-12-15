@@ -4,11 +4,25 @@ On October 17, Bill has the depot on the telephone. Lou needs a head count.
 
 > **Bill** I’ve got Lou down at the depot. He wants to know how many.
 >
-> **Ruth** Three. Wait a minute. Four, counting the girl from records.
+> **Ruth** Three.
+>
+> **Bill** Three. All right, I’ll—
+>
+> **Ruth** No, wait a minute. Four. Four counting the girl from Records.
 
-Ruth had an answer ready. Then she remembered somebody. The last four words tell you who would have been left behind.
+Bill is already passing along the count when Ruth cuts in. She needs another moment to check the list. You can hear her move the paper.
 
-This is an original scene from [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html). We could not verify a surviving recording of a working shift at Boston’s SAGE direction center during October 1962. We used transcripts of recorded interviews with people who worked at SAGE sites, contemporary civil aviation reports and a transcript of a recorded telephone patch. The people and dialogue in the game are fictional. The game uses synthetic voices throughout.
+This is an original scene from [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html). We could not verify a surviving recording of a working shift at Boston’s SAGE direction center during October 1962. We used oral histories from people who worked at SAGE sites and contemporary civil aviation reports for the writing. For the performances, we listened to switchboard and radio telephone calls recorded in 1962 and 1963. The people and dialogue in the game are fictional. The game uses synthetic voices throughout.
+
+## Two calls to listen to
+
+**September 10, 1962.** Play the ten-second [White House switchboard recording at the Miller Center](https://millercenter.org/the-presidency/secret-white-house-tapes/conversation-between-operator-and-pierre-salinger). You can hear the connection before the first voice. The operator sounds farther away. Pierre Salinger hesitates just before the initials, then runs the rest of the request together. At about 8.3 seconds the operator’s reply comes so close to the end of his sentence that the two seem to overlap.
+
+In the first hospital call Al waits a moment before answering Jean. When she hears him, she starts almost at once, hesitates, then gets the request out in a rush. This time he actually cuts in. His question starts about a quarter of a second before she finishes.
+
+**November 22, 1963.** On [Reel 1, Side 2 of the Johnson Library recording](https://historymatters.com/archive/jfk/lbjlib/af1/audio/af1.htm), listen at 7:25 for the caller slowing down over a name. At about 11:38 a voice asks somebody to wait. The line stays open. There’s a click, then a brief exchange with an operator at about 11:55. Each new connection changes the sound.
+
+We gave the desks, the switchboard and the outside caller different levels and ranges of sound. There’s a little noise between the words and a contact sound when someone opens or drops the line. The long stretches of waiting on the original tapes are much shorter in the game. The two recordings capture other workplaces. Some of what we hear on them may come from the recording equipment itself.
 
 ## People who worked at SAGE sites
 
@@ -18,7 +32,7 @@ On October 25 the game’s IBM man is stuck at the airport. Pete needs somebody 
 
 **Charles J. Wendell, civilian meteorologist, North Bay, Ontario.** Wendell stops in the middle of an explanation. Mike Charrier offers “The bunker?” Wendell picks up the same two words and remembers getting a ride from the parking lot at shift change. See pages 4–5 of the [Canadian War Museum interview, 31D 5, November 12, 2004](https://www.warmuseum.ca/ke/_resources/5375141/31D-5-WENDELL.pdf#page=4).
 
-On October 23 Ruth says the flights are in. Bill’s first question is “Both of them?” He has one slip. Each person already knows what the other is talking about. The interviews were recorded decades after the events and concern different sites.
+On October 23 Ruth says the flights are in. Bill’s first question is “Both of ’em?” He has one slip. Each person already knows what the other is talking about. The interviews were recorded decades after the events and concern different sites.
 
 ## What people said over a line
 
@@ -28,12 +42,14 @@ On October 23 Ruth says the flights are in. Bill’s first question is “Both o
 
 **Telephone traffic, November 22, 1963.** A caller is asked to repeat a message, spells out the surname and gets it back from the other end. A second caller has to wait. See the entries around 40:54–41:47 in [Bill Kelly’s working transcript](https://jfkcountercoup.blogspot.com/2012/02/air-force-one-radio-transmission.html). The [National Archives recording, identifier 6125747](https://www.archives.gov/research/jfk/air-force-one-tape), and the shorter Johnson Library version have different running times. The timestamps here follow Kelly’s text. This call was recorded a year after the crisis.
 
-On the last morning Ruth spells out a name the player first heard twelve days earlier. “Ames. A, M, E, S. Is that the hospital again?”
+On the last morning Ruth spells out a name the player first heard twelve days earlier. Bill asks for the spelling and she gives him each letter separately. Then, “Is that the hospital again?”
 
 ## Hearing the calls
 
 Start a fresh continuous watch and choose **Delegate** and **Delegate across shifts** with **Trouble & news** selected. The clock stops at 00:05:36. **Replay** repeats the exchange. If you take the call, you can hear the pilot and the clerk separately as their replies come in. Muting the intercom leaves all the information on the slip. The game never requires you to catch a name by ear.
 
-The [cue sheet](../game/center/watch-floor.js) pairs each recording with its speaker and exact caption. The [flight files](../game/center/crisis-flights.js) hold longer answers and the [daily assignments](../game/center/director-stories.js) carry the results. Some desk voices simply announce a call. The written slips have the full reports.
+The [cue sheet](../game/center/watch-floor.js) pairs each recording with its speaker and caption. It lists the turns in each conversation and the time between cuts. A negative interval sometimes overlaps a little line noise. On other calls, the next person starts talking over the end of a sentence. The game schedules those turns together on the audio clock. The clock on the desk stays stopped during a recall.
+
+The crew have alternate takes for routine replies. If you press a second key while someone’s speaking, the latest routine reply waits for the current one to finish. The [flight files](../game/center/crisis-flights.js) hold longer answers and the [daily assignments](../game/center/director-stories.js) carry the results. Some desk voices simply announce a call. The written slips have the full reports.
 
 The [audio credits](../game/center/audio/CREDITS.txt) list the stock voices. No archival sound or personal voice samples are in the game.

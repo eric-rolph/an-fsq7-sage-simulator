@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { continuous, elapse, END, instruct, snapshot, recover } from '../../game/center/continuous-model.js'
-import { clips } from '../../game/center/watch-floor.js'
-import { conversation, floorKeys, spoken, transcript } from '../../game/center/floor-channel.js'
+import { clips, joins, exchanges } from '../../game/center/watch-floor.js'
+import { FloorChannel, conversation, floorKeys, spoken, transcript } from '../../game/center/floor-channel.js'
 
 test('each cut has a speaker and caption, and intercom keys follow desk assignments', () => {
   let end = 0
@@ -29,6 +29,21 @@ test('each cut has a speaker and caption, and intercom keys follow desk assignme
   }
 })
 
+test('a cut-in can shorten a pause but never skips a voice or outlasts its reply', () => {
+  const used = new Set()
+  for (const keys of [...Object.values(exchanges), ['0-ames', '0-amesPilot', '0-amesID']]) {
+    for (let i = 1; i < keys.length; i++) {
+      const [a, b] = clips[keys[i - 1]]
+      const [c, d] = clips[keys[i]]
+      const gap = joins[keys[i]]
+      assert.ok(Number.isFinite(gap) && b - a + gap > 0 && d - c + gap > 0, keys[i])
+      used.add(keys[i])
+    }
+  }
+  assert.deepEqual(used, new Set(Object.keys(joins)))
+  assert.ok(joins['detail-1d'] < -0.2)
+})
+
 test('all thirteen assignments use the people on duty, including those delivered with the news', () => {
   const { s } = continuous()
   instruct(s, 'delegate', 'continuous')
@@ -39,8 +54,8 @@ test('all thirteen assignments use the people on duty, including those delivered
     const keys = conversation(s)
     if (keys.length) {
       const lines = spoken(keys)
-      assert.equal(lines.length, 2)
-      assert.notEqual(lines[0].speaker, lines[1].speaker)
+      assert.ok(lines.length >= 2)
+      for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i - 1].speaker, lines[i].speaker)
       const before = JSON.stringify(s)
       const caption = transcript(s)
       assert.equal(before, JSON.stringify(s))
@@ -78,4 +93,117 @@ test('Mercy 6 survives reload and neither name is given away before the two repl
   const clerk = spoken(s.events.flatMap((e) => floorKeys(0, e))).find((q) => q.key === '0-amesID')
   assert.equal(clerk.speaker, 'Al')
   assert.ok(t.idDesk.startsWith(clerk.text))
+})
+
+// Exercise the real scheduler with a controllable audio clock. Advancing a
+// frame is separate from ending a source, as it is on a busy browser thread.
+function intercom(t) {
+  const floor = new FloorChannel()
+  const cuts = [],
+    captions = [],
+    frames = new Set()
+  globalThis.document = { hidden: false }
+  globalThis.requestAnimationFrame = (fn) => {
+    frames.add(fn)
+    return fn
+  }
+  globalThis.cancelAnimationFrame = (fn) => frames.delete(fn)
+  t.after(() => {
+    delete globalThis.document
+    delete globalThis.requestAnimationFrame
+    delete globalThis.cancelAnimationFrame
+  })
+  floor.recording = {}
+  floor.ctx = {
+    state: 'running',
+    currentTime: 10,
+    createGain: () => ({ gain: { setTargetAtTime() {} }, connect() {} }),
+    createBufferSource: () => ({
+      connect() {},
+      start(at, offset, length) {
+        cuts.push(this)
+        Object.assign(this, { at, offset, length })
+      },
+      stop() {
+        this.stopped = true
+      },
+    }),
+  }
+  function frame(at) {
+    floor.ctx.currentTime = at
+    const next = [...frames]
+    frames.clear()
+    for (const fn of next) fn()
+  }
+  const play = (keys, reply) => floor.play(keys, (key) => captions.push(key), reply)
+  return { floor, cuts, captions, frame, play }
+}
+
+test('a speaker can interrupt before the first source ends without losing the highlight', async (t) => {
+  const { play, cuts, captions, frame } = intercom(t)
+  await play(['detail-1c', 'detail-1d'])
+  assert.equal(cuts.length, 2)
+  const [a, b] = cuts
+  assert.equal(b.at, a.at + a.length + joins['detail-1d'])
+  assert.ok(b.at < a.at + a.length)
+  assert.equal(b.offset, clips['detail-1d'][0])
+  frame(b.at - 0.01)
+  assert.deepEqual(captions, ['detail-1c'])
+  frame(b.at)
+  a.onended()
+  assert.deepEqual(captions, ['detail-1c', 'detail-1d'])
+  b.onended()
+  assert.equal(captions.at(-1), null)
+})
+
+test('protected replies append during loading and playback, even across a skipped frame', async (t) => {
+  const { floor, play, cuts, captions, frame } = intercom(t)
+  let ready
+  floor.recording = new Promise((resolve) => {
+    ready = resolve
+  })
+  const loading = play(['0-ames'], true)
+  await play(['0-amesPilot'], true)
+  assert.equal(cuts.length, 0)
+  ready({})
+  await loading
+  assert.equal(cuts.length, 2)
+  await play(['0-amesID'], true)
+  assert.equal(cuts.length, 3)
+  const [jean, pilot, al] = cuts
+  assert.equal(pilot.at, jean.at + jean.length + (joins['0-amesPilot'] ?? 0))
+  assert.equal(al.at, pilot.at + pilot.length + (joins['0-amesID'] ?? 0))
+  jean.onended()
+  pilot.onended()
+  frame(al.at)
+  assert.deepEqual(captions, ['0-ames', '0-amesID'])
+  assert.ok(floor.replies)
+  al.onended()
+  assert.equal(floor.replies, null)
+})
+
+test('replay and mute cancel scheduled speakers and a stale load cannot restart them', async (t) => {
+  const { floor, play, cuts, captions, frame } = intercom(t)
+  const pending = play(['0-amesID'], true)
+  floor.stop()
+  await pending
+  assert.equal(cuts.length, 0)
+  const hiding = play(['mercy-in', 'mercy-out'])
+  document.hidden = true
+  await hiding
+  assert.equal(cuts.length, 0)
+  document.hidden = false
+  captions.length = 0
+  await play(['mercy-in', 'mercy-out'])
+  const stale = cuts[0].onended
+  await play(['mercy-out'])
+  const [first, second, replay] = cuts
+  assert.ok(first.stopped && second.stopped)
+  assert.equal(replay.at, first.at)
+  stale()
+  frame(second.at)
+  assert.deepEqual(captions, ['mercy-in', 'mercy-out'])
+  floor.stop()
+  assert.ok(replay.stopped)
+  assert.equal(replay.onended, null)
 })

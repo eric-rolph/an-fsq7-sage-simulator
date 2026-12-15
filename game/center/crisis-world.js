@@ -80,8 +80,12 @@ function ambulance(s) {
   return {
     name: 'Mercy 6',
     lead: 'Who’s down for Mercy Six? Get the pilot on the phone, too.',
-    idDesk: 'I show Captain Ames on Mercy Six. Cole’s on the other flight.',
-    liaison: '“Ames speaking. It’s the boy again. Can you have a doctor meet us?”',
+    idDesk: s.tour
+      ? 'Mercy Six, that’s… Captain Ames. Cole’s on the other flight.'
+      : 'I show Captain Ames on Mercy Six. Cole’s on the other flight.',
+    liaison: s.tour
+      ? '“Ames speaking. It’s the boy again. Can you, uh… can you have a doctor meet us?”'
+      : '“Ames speaking. It’s the boy again. Can you have a doctor meet us?”',
     answer: 'help',
     proof: 'both',
     relay: [witness.id, witness.code],

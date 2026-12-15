@@ -1,17 +1,15 @@
 // Original dramatization. Sources for the writing are in docs/WATCH_VOICES.md.
 // The simulation owns the clock. Speech can be missed, muted or replayed
 // without changing evidence, the order journal, or the crew's decisions.
-import { clips } from './watch-floor.js'
+import { clips, joins, exchanges } from './watch-floor.js'
 
 export function conversation(s) {
   const a = s.tour
   const p = a.alert
-  if (p?.kind === 'flight' && s.tracks.some((t) => t.id === p.id && t.serial === 3))
-    return ['mercy-in', 'mercy-out']
+  if (p?.kind === 'flight' && s.tracks.some((t) => t.id === p.id && t.serial === 3)) return exchanges.mercy
   // Reopening Detail after taking over keeps the original conversation.
   if ((!p || p.kind === 'assignment' || p.kind === 'wire') && a.director?.active) {
-    const key = 'detail-' + a.director.active.day
-    return [key + 'a', key + 'b']
+    return exchanges[a.director.active.day]
   }
   return []
 }
@@ -47,7 +45,6 @@ export function floorKeys(team, event, alternate = false) {
 // Keep both sides of a call together, even if another reply arrives while
 // the first is still loading. Explicit replay or leaving the desk cancels it.
 export class FloorChannel {
-  serial = 0
   async unlock() {
     if (navigator.userActivation?.hasBeenActive === false) return false
     try {
@@ -57,7 +54,7 @@ export class FloorChannel {
         this.ctx = new Ctx()
       }
       if (!this.recording) {
-        this.recording = fetch(new URL('./audio/watch-floor.mp3', import.meta.url))
+        this.recording = fetch(new URL('./audio/watch-floor.mp3?v=2', import.meta.url))
           .then(async (r) => (r.ok ? this.ctx.decodeAudioData(await r.arrayBuffer()) : null))
           .catch(() => null)
       }
@@ -68,55 +65,79 @@ export class FloorChannel {
     }
   }
   async play(keys, onLine = () => {}, reply = false) {
+    if (document.hidden || !keys.length) return this.stop()
     if (reply && this.replies) {
       this.replies.push(...keys)
+      if (this.active.buffer) this.schedule(this.active)
       return
     }
     this.stop()
-    if (document.hidden || !keys.length) return
-    const lines = [...keys]
-    if (reply) this.replies = lines
-    const stamp = this.serial,
-      at = performance.now()
+    const call = { keys: [...keys], onLine, starts: [], next: 0, sources: new Set() }
+    this.active = call
+    if (reply) this.replies = call.keys
+    const at = performance.now()
     const buffer = (await this.unlock()) ? await this.recording : null
-    if (stamp !== this.serial) return
+    if (this.active !== call) return
     if (!buffer || document.hidden || performance.now() - at > 4000) {
       if (!buffer) this.recording = null
-      this.replies = null
+      this.stop()
       onLine(null)
       return
     }
-    const next = (i) => {
-      if (stamp !== this.serial || document.hidden) return
-      this.active = null
-      if (i === lines.length) {
-        this.replies = null
-        onLine(null)
-        return
-      }
-      const key = lines[i]
+    call.buffer = buffer
+    call.level = this.ctx.createGain()
+    call.level.gain.value = 0.75
+    call.level.connect(this.ctx.destination)
+    this.schedule(call)
+  }
+
+  // Schedule the whole exchange against the audio clock. A negative join puts
+  // the next speaker over the end of a line. A late reply can only start now.
+  schedule(call) {
+    const earliest = this.ctx.currentTime + 0.02
+    for (let i = call.starts.length; i < call.keys.length; i++) {
+      const key = call.keys[i]
       const [start, end] = clips[key]
-      const source = this.ctx.createBufferSource(),
-        level = this.ctx.createGain()
-      source.buffer = buffer
-      level.gain.value = 0.75
-      source.connect(level).connect(this.ctx.destination)
-      this.active = { source, level }
-      source.onended = () => next(i + 1)
-      onLine(key)
-      source.start(this.ctx.currentTime + (i ? 0.07 : 0), start, end - start)
+      const at = i ? Math.max(earliest, call.end + (joins[key] ?? 0)) : earliest
+      call.starts.push(at)
+      call.end = at + (end - start)
+      const source = this.ctx.createBufferSource()
+      call.sources.add(source)
+      source.buffer = call.buffer
+      source.connect(call.level)
+      source.onended = () => {
+        if (this.active !== call) return
+        call.sources.delete(source)
+        if (call.sources.size) return
+        this.stop()
+        call.onLine(null)
+      }
+      source.start(at, start, end - start)
     }
-    next(0)
+    if (call.frame == null) this.caption(call)
+  }
+
+  // An outgoing speaker can still be audible when the next one cuts in.
+  // Move the highlight only on starts, skipping stale turns after a slow frame.
+  caption(call) {
+    if (this.active !== call) return
+    let key
+    while (call.next < call.keys.length && (!call.next || call.starts[call.next] <= this.ctx.currentTime))
+      key = call.keys[call.next++]
+    call.frame = call.next < call.keys.length ? requestAnimationFrame(() => this.caption(call)) : null
+    if (key) call.onLine(key)
   }
   stop() {
-    this.serial++
+    const call = this.active
     this.replies = null
-    if (!this.active) return
-    const { source, level } = this.active
     this.active = null
-    source.onended = null
+    if (!call?.buffer) return
+    if (call.frame != null) cancelAnimationFrame(call.frame)
     const now = this.ctx.currentTime
-    level.gain.setTargetAtTime(0, now, 0.004)
-    source.stop(now + 0.02)
+    call.level.gain.setTargetAtTime(0, now, 0.004)
+    for (const source of call.sources) {
+      source.onended = null
+      source.stop(now + 0.02)
+    }
   }
 }
