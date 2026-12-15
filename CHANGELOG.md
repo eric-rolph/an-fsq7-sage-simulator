@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Exercise North Star, a fictional 1963 command-post exercise with a round situation display, light pen, replay keys, 23 briefings, a voiced intercom and a shared watch board. Disputes, department calls and three-star ratings affect crew capacity across three watches.
+- A computer desk that runs the repository’s array sum and copy examples in the browser. Trace tests compare both original and corrected runs against the Python simulator.
+- Crew chief staffing proposals, keyboard shortcuts, saved callback decisions and browser tests covering the new desks on desktop and touch screens.
+
 - Direction Center, a three-watch training simulation with a four-floor animated building,
   staff assignments, a duplex computer workload model, department calls and lasting improvements.
   Play the light pen and switchboard by hand or delegate both tasks to the crew.

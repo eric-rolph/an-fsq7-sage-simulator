@@ -1,16 +1,18 @@
 # SAGE • Direction Center
 
-**[Play in your browser](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Start a watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Field guide and development](docs/DIRECTION_CENTER.md)
+**[Play Exercise North Star](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=radar)** · [Manage the center](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/) · [Computer desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=computer) · [Field guide](docs/DIRECTION_CENTER.md)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston, 1963. Your first class needs a working display. The console disagrees with its test card and the next class is already on the phone. You have seven operators, four floors and fifteen minutes.
+Boston, 1963. Command wants one picture of the airspace. Three desks are sending conflicting reports. The captain wants Flight 42 on the board, and the exercise office has used that number too.
 
-Run the center for three watches. Assign the crew, schedule both halves of the AN/FSQ-7, take a seat at the light pen or switchboard, and negotiate for help. Forecast the next turn before committing. Your choice of equipment or staff carries into the next watch.
+Use the light pen on a round CRT, compare replay frames and decide what the evidence supports. With only two callbacks each watch, you have to choose which disputes to settle. Leave the roster to the crew chief or take over all four floors, step through a computer program and work the switchboard. Your actions at every desk affect the same watch.
 
 Direction Center is a fictional training simulation inspired by the people and computing rooms of SAGE. The [historical notes](docs/DIRECTION_CENTER.md#history-and-fiction) explain what the game compresses for play. Progress stays in your browser.
 
 ## Night Shift
+
+[Night Shift ATC](https://eric-rolph.github.io/night-shift-atc/) is the standalone period air traffic control game.
 
 [Play the separate civil rescue game](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html) · [Controls and development](docs/NIGHT_SHIFT.md)
 

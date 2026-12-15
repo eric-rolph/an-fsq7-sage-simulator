@@ -1,5 +1,5 @@
 // A sectional drawing in four 1000 × 160 bays. Scenery is painted once,
-// with the staff, glass, film reels and lamps drawn over it during play.
+// with the staff, glass, tape reels and lamps drawn over it during play.
 const black = '#06101a',
   deep = '#101f2b',
   slate = '#304857'
@@ -191,30 +191,40 @@ function displayRoom(b) {
   }
 }
 
-function screen(b, time, loaded) {
-  const { c, dot, glow, rect, shape } = b
-  const power = loaded ? 1 : 0.7
-  c.globalAlpha = power
-  glow('#ff702b', 0, 0, 43, 42, 0.5)
-  dot('#ffd082', 0, 0, 28)
-  dot('#552410', 0, 0, 27)
-  for (const r of [9, 18, 25]) {
-    dot('#b46427', 0, 0, r)
-    dot('#622b12', 0, 0, r - 1)
+// At cutaway scale each three-row stencil occupies just a few pixels.
+const clusters = [
+  [-12, -12],
+  [2, -17],
+  [12, -5],
+  [-20, 2],
+  [-3, 1],
+  [-10, 15],
+  [7, 12],
+]
+
+function screen({ c, dot, rect, shape }, time, loaded, station) {
+  dot('#b47b47', 0, 0, 28)
+  dot('#191511', 0, 0, 26.6)
+  shape('#67706a', 'M-22 -12Q-17 -22 -7 -24', 1.2)
+  shape(
+    '#814729',
+    'M-20 14L-15 10L-13 6L-7 5L-9 0L-6 -5L1 -7L3 -10L8 -9L14 -15L17 -14L14 -9L9 -6L8 -4L12 -4L19 -10L21 -10',
+    1,
+  )
+  for (let i = 0; i < clusters.length; i++) {
+    const [x, y] = clusters[i]
+    const key = i + station * 3
+    if (key % 5 === 0) continue
+    const age = (time + station * 0.5 + i * 0.09) % 2.6
+    const light = loaded && age < 0.25 ? '#e9d9e2' : '#ffb464'
+    c.globalAlpha = (loaded ? 1 : 0.66) * (1 - age * 0.075)
+    rect(light, x - 1.8, y - 0.6, 3.6, 1.2)
+    rect(light, x - 0.6, y - 1.8, 1.2, 3.6)
+    rect(light, x + 3.5, y - 3, 4 + (key % 2), 1.4)
+    rect(light, x + 3.5, y - 0.5, 1.4, 1)
+    rect(light, x + 6.5, y - 0.5, 2.6, 1)
+    rect(light, x + 3.5, y + 1.8, 5.5, 1.2)
   }
-  shape('#dd792f', 'M-26 0H26M0 -26V26M-18 -18L18 18M-18 18L18 -18', 0.8)
-  for (const [x, y] of [
-    [8, 10],
-    [-15, 6],
-    [13, -14],
-    [-4, -12],
-  ]) {
-    dot(gold, x, y, 1.6)
-    rect(amber, x + 3, y - 1, 4, 1.5)
-  }
-  c.rotate(time * 1.32)
-  shape('#ffb0385f', 'M0 0L18 -17Q26 -12 26 0Z')
-  rect('#fff3a5', 0, -0.8, 26, 1.6)
 }
 
 function workstation(b, test) {
@@ -643,7 +653,7 @@ export function drawBuilding(ctx, state, time, reduced) {
       const queue = state.queues[i]
       const occupied = (j) => (state.compact ? centerFirst[i][j] : j) < state.crew[i]
       if (i === 0) {
-        seats.forEach(([x, d], j) => at(x + 51 * d, 65, () => screen(b, t + j, occupied(j))))
+        seats.forEach(([x, d], j) => at(x + 51 * d, 65, () => screen(b, t, occupied(j), j)))
       }
       if (i === 2) machinery(b, state.active, state.heat, t)
       if (i === 3) {

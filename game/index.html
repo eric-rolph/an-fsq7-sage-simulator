@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07141d" />
     <meta
       name="description"
-      content="Take charge of a four-floor SAGE computer center in 1963. Manage your watch, run the AN/FSQ-7 and take a seat at the console."
+      content="Boston, 1963. Take the radar console in Exercise North Star. Reconcile conflicting flight reports, brief command and run a four-floor SAGE direction center."
     />
     <title>SAGE — Direction Center · AN/FSQ-7</title>
     <link rel="icon" href="./art/star.svg" />
@@ -75,10 +75,10 @@
         <h2>Direction Center</h2>
         <nav aria-label="Games and instructions">
           <button class="primary" id="play">
-            <i data-icon="play"></i><span>Take command</span><i data-icon="arrow"></i>
+            <i data-icon="play"></i><span>Radar console</span><i data-icon="arrow"></i>
           </button>
+          <button id="manage"><i data-icon="layers"></i>Manage center</button>
           <button id="guide"><i data-icon="manual"></i>Field guide</button>
-          <button id="history"><i data-icon="layers"></i>Inside SAGE</button>
           <button id="rescue"><i data-icon="fast"></i>Night Shift · Rescue</button>
         </nav>
       </div>
@@ -93,15 +93,15 @@
         try {
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
           $('play').querySelector('span').textContent = stored?.history?.length
-            ? 'Continue watch'
-            : 'Take command'
+            ? 'Resume console'
+            : 'Radar console'
         } catch {}
       }
       saved()
       window.addEventListener('pageshow', saved)
-      $('play').onclick = () => (location.href = './center/')
+      $('play').onclick = () => (location.href = './center/?desk=radar')
+      $('manage').onclick = () => (location.href = './center/')
       $('guide').onclick = () => (location.href = './center/?read=manual')
-      $('history').onclick = () => (location.href = './center/?read=history')
       $('rescue').onclick = () => (location.href = './night-shift.html')
       $('full').hidden = !document.fullscreenEnabled
       $('full').onclick = () =>

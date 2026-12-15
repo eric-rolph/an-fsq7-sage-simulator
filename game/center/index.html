@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="./room.css" />
     <link rel="stylesheet" href="./proof.css" />
     <link rel="stylesheet" href="./patch.css" />
+    <link rel="stylesheet" href="./computer.css" />
+    <link rel="stylesheet" href="./radar.css" />
     <script type="module" src="./director.js"></script>
   </head>
   <body>
@@ -17,6 +19,12 @@
       <header class="head">
         <a href="../" class="insignia" aria-label="SAGE main menu"><i data-icon="star"></i>SAGE</a>
         <div class="designation"><label>AN/FSQ-7</label>Direction Center</div>
+        <div class="desks">
+          <button data-act="radar" id="radarKey" title="Situation display (R)">
+            <i class="mini-sd"></i> Radar<span> console</span>
+          </button>
+          <button data-act="program" title="Computer desk (C)">Computer<span> desk</span></button>
+        </div>
         <div class="shift-name"><label id="number"></label><strong id="name"></strong></div>
         <div class="gauge"><label id="period"></label><time id="time"></time></div>
         <div class="gauge"><label>Merit</label><strong id="score"></strong></div>
@@ -36,7 +44,8 @@
         <div class="complex">
           <div class="facility">
             <div class="rail">
-              <span id="site">DC–02 &nbsp; / &nbsp; Boston</span
+              <button id="site" data-act="chief" title="Review crew assignments">
+                Crew chief <i data-icon="layers"></i></button
               ><button data-act="callDesk" id="phone" hidden></button
               ><button data-act="staff" id="spares"></button>
             </div>

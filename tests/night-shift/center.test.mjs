@@ -32,9 +32,9 @@ test('moving operators conserves the roster and keeps every floor staffed', () =
   assert.equal(reserve(extra), 1)
   assert.equal(issue(extra, 'add', 2), false)
   assert.equal(project(extra).cap[1], 0) // Command supervises the new hire.
-  const visitors = advance(advance(extra))
-  assert.equal(project(visitors).cap[1], 0) // Escort duty cannot create negative work.
-  assert.equal(project(advance(visitors)).cap[1], 1)
+  const press = advance(advance(extra))
+  assert.equal(project(press).cap[1], 0) // The press call cannot create negative work.
+  assert.equal(project(advance(press)).cap[1], 1)
 })
 
 test('a call costs capacity now, supplies two turns of help and preserves the desk action', () => {
@@ -65,7 +65,7 @@ test('priority sends a different report through the same bottleneck for one turn
   assert.equal(issue(s, 'priority', 102), true)
   const next = advance(s)
   assert.deepEqual(next.log[0].signed, ['Boston roll call'])
-  assert.deepEqual(next.log[0].late, ['Console trial'])
+  assert.deepEqual(next.log[0].late, ['Opening brief'])
   assert.equal(next.priority, null)
   assert.equal(activeReports(next)[0].id, 101)
 })
@@ -103,9 +103,9 @@ test('a successful proof saves two display units, while a mistake leaves the cre
   assert.equal(issue(error, 'proof', 101), false)
   const pending = advance(error)
   assert.equal(pending.reports[0].review, 1)
-  assert.deepEqual(pending.log[0].late, ['Console trial'])
+  assert.deepEqual(pending.log[0].late, ['Opening brief'])
   const checked = advance(pending)
-  assert.deepEqual(checked.log[1].checked, ['Console trial'])
+  assert.deepEqual(checked.log[1].checked, ['Opening brief'])
   assert.equal(checked.reports[0].result, null)
   const late = advance(advance(checked))
   assert.equal(late.reports[0].result.status, 'Late')
@@ -148,7 +148,7 @@ test('comparison verifies a computed report but heats the spare, and a switch co
   assert.deepEqual(solo.verified, [])
   assert.equal(issue(s, 'compare'), true)
   const pair = project(s)
-  assert.deepEqual(pair.verified, ['Core census'])
+  assert.deepEqual(pair.verified, ['Evening picture'])
   assert.ok(pair.s.heat[1] > solo.s.heat[1])
   assert.equal(pair.gain, 2)
   assert.equal(issue(s, 'duty', 'B'), true)

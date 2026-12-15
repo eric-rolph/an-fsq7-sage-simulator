@@ -124,7 +124,7 @@ def career(page: Page) -> None:
     turn(page, "1321", duty="A", compare=True)
     expect(page.locator("#panelTitle")).to_have_text("Watch passed")
     control(page, "upgrade", "line").click()
-    expect(page.locator("#name")).to_have_text("Acceptance night")
+    expect(page.locator("#name")).to_have_text("Midnight watch")
 
     turn(page, "2221", compare=True, line=302)
     turn(page, "2122", duty="B", compare=False, line=303)
