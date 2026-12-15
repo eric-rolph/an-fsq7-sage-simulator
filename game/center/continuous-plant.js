@@ -64,6 +64,15 @@ export function effort(s, desk, rush) {
 export function effectiveOrder(s) {
   const { order, director } = s.tour
   if (!director) return order
+  if (order === 'chief') {
+    const p = director.active
+    if (p && !p.jobs[1 - p.focus].result) return p.jobs[1 - p.focus].desk
+    if (Math.max(...s.world.fatigue) >= 55) return 'rest'
+    if (s.world.backlog.some((f) => f.kind === 'review') || s.world.worry >= 30) return 'records'
+    if (s.lines < 2) return 'phones'
+    if (s.world.wear[1 - s.duty] >= 20) return 'service'
+    return 'balanced'
+  }
   if (director.active?.jobs.some((j) => !j.result && j.desk === order)) return order
   if (order === 'service' && s.world.wear[1 - s.duty] === 0) return 'balanced'
   if (order === 'phones' && s.lines >= 5) return 'balanced'

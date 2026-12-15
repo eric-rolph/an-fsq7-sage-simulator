@@ -7,7 +7,7 @@ const button = (k, v, label, cls = 'secondary', off = false, pressed = null) =>
   `<button class="${cls}" data-do="${k}" data-value="${v}" ${off ? 'disabled' : ''} ${pressed === null ? '' : 'aria-pressed="' + pressed + '"'}>${label}</button>`
 const pad = (n) => String(n).padStart(2, '0')
 const time = (t) => pad(Math.floor((t * 8) / 3600) % 24) + ':' + pad(Math.floor((t * 8) / 60) % 60)
-const deskName = { rest: 'Breaks', service: 'Shop', records: 'Files', phones: 'Phones' }
+const deskName = { chief: 'Chief', rest: 'Breaks', service: 'Shop', records: 'Files', phones: 'Phones' }
 const tally = (d) => d.history.filter((e) => e.ok).length
 const report = (d) => (e) => {
   const job = stories[e.day].jobs[e.index]
@@ -92,7 +92,7 @@ export function board(s) {
    })
    .join('')}</div>
  <div class="muster-rows">${staffing(s, a.shift)}${next ? staffing(s, a.shift + 1) : ''}</div>
- <p class="dispatch-note">Choose a job for the detail and a standing order for each shift. ${concentrated(s) ? '<b class="strain">Working together · 90 min/h. Slower calls and +6 fatigue per person each hour.</b>' : a.order === 'balanced' ? '<b>General duty · 75 min/h. Split the jobs for 60 min/h each.</b>' : p.jobs.some((j) => !j.result && j.desk === a.order) ? '<b>Split crews · 60 min/h each. If the detail finishes first, it joins the other job.</b>' : '<b>Detail alone · 60 min/h. Give the crew a matching order to help.</b>'}</p>
+ <p class="dispatch-note">Choose a job for the detail and a standing order for each shift. ${a.order === 'chief' ? '<b>The chief gives each open job 60 min/h. Once one finishes, the chief returns to the floor.</b>' : concentrated(s) ? '<b class="strain">Working together · 90 min/h. Slower calls and +6 fatigue per person each hour.</b>' : a.order === 'balanced' ? '<b>General duty · 75 min/h. Split the jobs for 60 min/h each.</b>' : p.jobs.some((j) => !j.result && j.desk === a.order) ? '<b>Split crews · 60 min/h each. If the detail finishes first, it joins the other job.</b>' : '<b>Detail alone · 60 min/h. Give the crew a matching order to help.</b>'}</p>
  ${p.cover < 2 ? `<div class="lift">${canRun ? button('cover', '', 'Work next flight') : ''}<span>File a correct report at the console to free a clerk for 30 minutes on the selected job. ${2 - p.cover} left today.</span></div>` : ''}
  ${plane ? `<div class="lift">${canRun ? button('findLift', '', 'Find ' + plane.code + ' on scope', 'secondary', !canBorrow(s)) : ''}<span>Spend a seat, a favor and two lines for 60 minutes. You have ${tickets}.</span></div>` : '<p class="dispatch-note">Extra hands already sent. One flight per day.</p>'}
  <div class="dispatch-actions">${a.alert && canRun ? button('release', '', 'Run plan', 'primary') : !a.alert && (a.auto || a.rejoin) ? button('resumeTeam', '', a.auto ? 'Run plan' : 'Hand back', 'primary') : ''}${check ? button('checkpoint', '', 'Watch first result') : ''}${a.alert && canRun ? button('take', '', 'Take control') : ''}${button('roster', '', 'Orders')}</div>

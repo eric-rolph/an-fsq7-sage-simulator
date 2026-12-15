@@ -128,6 +128,9 @@ function settle(s, event, say) {
 
 function rateFor(plan, i, order) {
   const focus = plan.focus === i
+  // A chief staffs the other job until one is done, then turns back to the
+  // room. The remaining job has the undivided attention of the detail alone.
+  if (order === 'chief') return 2
   if (order === 'balanced') return focus ? 2.5 : 0
   if (order === plan.jobs[i].desk) return focus ? 3 : 2
   return focus ? 2 : 0

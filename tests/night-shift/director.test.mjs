@@ -391,3 +391,27 @@ test('director recalls preserve the four news decisions and filter routine refer
   )
   assert.equal(instruct(continuous(0, false).s, 'recall', 'director'), false)
 })
+
+test('a shift chief splits the two jobs and deals with fatigue and wear between details', () => {
+  const run = continuous(1)
+  const { s } = run
+  issue(s, 'recall', 'director')
+  issue(s, 'delegate', 'continuous')
+  for (const id of [0, 1, 2]) issue(s, 'assign', id, 'chief')
+  waitFor(s, first)
+  const d = s.tour.director
+  const predicted = forecast(s)
+  assert.ok(predicted.every((j) => j.ok))
+  const left = d.active.jobs.map((j) => j.left)
+  waitFor(s, s.time + 450)
+  assert.deepEqual(
+    d.active.jobs.map((j) => j.left),
+    left.map((n) => n - 900),
+  )
+  waitFor(s, first + 4 * 450)
+  assert.deepEqual(d.history, predicted)
+  assert.equal(d.active, null)
+  assert.equal(s.tour.order, 'chief')
+  restore(run)
+  assert.equal(instruct(continuous(0, false).s, 'assign', 0, 'chief'), false)
+})

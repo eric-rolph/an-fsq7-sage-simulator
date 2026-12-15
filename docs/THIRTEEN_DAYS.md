@@ -67,10 +67,13 @@ Open **Orders** to give each shift a standing assignment. Night works 00:00–08
 | Order | Effect |
 | --- | --- |
 | General duty | Routine service on the standby machine. The extra hand helps one desk at a time |
+| Chief’s discretion | Keep the two jobs moving in parallel. Once one is complete the chief turns to fatigue, disputed reports, priority lines or standby wear. The detail finishes the other job alone |
 | Stagger breaks | Staff recover faster. The shop gets less time |
 | Service standby | Repair the off-duty computer more quickly. Watch the shop operator’s fatigue |
 | Staff the phones | Regain one priority call per hour, up to five. Liaison works harder |
 | Review files | Every hour, answer public mail and close one disputed file if possible. A cleared dispute restores one trust. Genuine unknowns need new evidence |
+
+Use **Set all shifts** to give the other two crews the same order as the selected crew. For a hands-off night, try **Chief’s discretion** together with **Director’s desk**. The chiefs can keep the desks moving, but they leave the seats and the toughest deadlines to you.
 
 When the standby machine is serviced, the phones are full or the paperwork is caught up, that specialist returns to general duty until needed again. A matching job on the detail still needs staffing. The crew can keep its standing order between shifts.
 

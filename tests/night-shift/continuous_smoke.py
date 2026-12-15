@@ -61,6 +61,16 @@ def play(page, root, width, pictures):
     expect(at).to_have_text("00:00:00")
     shot("start")
     press("delegate")
+    press("assign", "chief")
+    press("allTeams", "chief")
+    press("recall", "director")
+    press("team", "2")
+    expect(dialog.locator('[data-do="assign"][data-value="chief"]')).to_have_class(
+        "order-key lit"
+    )
+    press("team", "0")
+    press("assign", "balanced")
+    press("recall", "normal")
     press("team", "1")
     press("assign", "service")
     press("team", "2")
