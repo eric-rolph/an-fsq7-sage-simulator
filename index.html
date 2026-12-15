@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07141d" />
     <meta
       name="description"
-      content="Boston, 1963. Take a live SAGE watch at the radar console, run the computer room and get a shared flight picture to command on time."
+      content="Boston Air Defense Sector, October 1962. Take the SAGE console, lead the direction center and answer to Air Division."
     />
     <title>SAGE — Direction Center · AN/FSQ-7</title>
     <link rel="icon" href="./art/star.svg" />
@@ -75,7 +75,7 @@
         <h2>Direction Center</h2>
         <nav aria-label="Games and instructions">
           <button class="primary" id="liveWatch">
-            <i data-icon="play"></i><span>Radar watch</span><i data-icon="arrow"></i>
+            <i data-icon="play"></i><span>Air defense watch</span><i data-icon="arrow"></i>
           </button>
           <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
           <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
@@ -83,7 +83,7 @@
           <button id="rescue"><i data-icon="fast"></i>Night Shift · Rescue</button>
         </nav>
       </div>
-      <footer><span class="wave"></span>Boston Center <b>/</b> 1963</footer>
+      <footer><span class="wave"></span>Boston Air Defense Sector <b>/</b> October 1962</footer>
       <noscript>This game requires JavaScript.</noscript>
     </main>
     <script type="module">
@@ -92,10 +92,10 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
-          const live = JSON.parse(localStorage.getItem('sage.radar.v1.career'))
-          $('liveWatch').querySelector('span').textContent = live?.tape?.length
-            ? 'Resume radar'
-            : 'Radar watch'
+          const live = JSON.parse(localStorage.getItem('sage.sector.v1.career'))
+          $('liveWatch').querySelector('span').textContent = live?.begun
+            ? 'Resume watch'
+            : 'Air defense watch'
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
           $('play').querySelector('span').textContent = stored?.history?.length
             ? 'Resume North Star'

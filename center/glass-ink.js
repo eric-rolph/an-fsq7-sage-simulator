@@ -97,6 +97,71 @@ function corners(c, radius, length, width) {
   c.stroke()
 }
 
+// Single-phosphor marks for the sector watch. Status remains legible with
+// labels suppressed, including the distinction between open and reported.
+export function sectorSymbol(c, p, cell, flash) {
+  const dim = p.dim && !p.selected && !p.guide
+  const gold = flash ? '#fff0c7' : '#ffcd7b'
+  const glow = flash ? '#ffe1a3' : amber
+  c.save()
+  if (dim) c.globalAlpha *= 0.57
+  c.save()
+  c.translate(p.x, p.y)
+  c.scale(cell, cell)
+  c.strokeStyle = glow
+  c.lineWidth = 0.65
+  const len = Math.hypot(p.vx, p.vy)
+  const gap = p.selected || p.guide || p.queued ? 9 : dim ? 4.4 : 6.8
+  if (len > gap * cell) {
+    c.beginPath()
+    c.moveTo((gap * p.vx) / len, (gap * p.vy) / len)
+    c.lineTo(p.vx / cell, p.vy / cell)
+    c.stroke()
+  }
+  c.strokeStyle = dim ? glow : gold
+  c.lineWidth = dim ? 1.04 : 1.37
+  c.beginPath()
+  if (p.glyph === 'circle') {
+    c.arc(0, 0, dim ? 3.1 : 4.65, 0, turn)
+  } else if (p.glyph === 'cross') {
+    c.moveTo(-4.2, 0)
+    c.lineTo(4.2, 0)
+    c.moveTo(0, -4.2)
+    c.lineTo(0, 4.2)
+  } else if (p.glyph === 'chevron') {
+    c.moveTo(-2.5, -4.1)
+    c.lineTo(2.8, 0)
+    c.lineTo(-2.5, 4.1)
+  } else {
+    const r = dim ? 4 : 5.3
+    c.moveTo(0, -r)
+    c.lineTo(r, 0)
+    c.lineTo(0, r)
+    c.lineTo(-r, 0)
+    c.closePath()
+    if (p.glyph === 'reported') {
+      c.fillStyle = gold
+      c.fillRect(-1.1, -1.1, 2.2, 2.2)
+    }
+  }
+  c.stroke()
+  if (p.selected) {
+    c.strokeStyle = white
+    corners(c, 7.2, 3.1, 1.25)
+  }
+  c.restore()
+  if (p.box) {
+    c.translate(p.box.x, p.box.y)
+    c.scale(p.box.cell, p.box.cell)
+    p.lines.forEach((line, i) => {
+      c.fillStyle = i === 0 ? gold : i === 2 && p.urgent ? white : glow
+      c.fill(line)
+      c.translate(0, 9)
+    })
+  }
+  c.restore()
+}
+
 // Painting the two phosphors separately avoids orange bloom in violet text.
 // The custom labels have the same row pitch and stencil as the replay desk.
 export function copySymbol(warm, cool, p, cell, flash) {
@@ -194,7 +259,7 @@ export function copyCues(c, p, cell, now, reduced, bright) {
         const t = (progress - delay) / (1 - delay)
         if (t < 0) continue
         c.globalAlpha = intensity * (1 - t) ** 2
-        c.strokeStyle = delay ? '#ffb464' : '#f0ddff'
+        c.strokeStyle = delay ? '#ffb464' : p.sector ? white : '#f0ddff'
         c.lineWidth = 1.4 - t
         c.beginPath()
         c.arc(0, 0, 6.8 + 11 * (1 - (1 - t) ** 2), 0, turn)
