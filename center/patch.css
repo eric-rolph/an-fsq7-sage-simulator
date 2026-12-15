@@ -1,0 +1,322 @@
+.patch {
+  --gap: clamp(11px, 2.4vw, 17px);
+  display: grid;
+  gap: var(--gap);
+  padding: clamp(12px, 3vw, 24px);
+  color: #ffedcb;
+  background:
+    repeating-linear-gradient(0deg, #bfdacf03 0 1px, transparent 1px 3px),
+    linear-gradient(115deg, #344c5b, #192f3d 70%, #152836);
+  box-shadow:
+    inset 0 1px #cce1e477,
+    inset 0 -2px #0005;
+}
+.patch .patch-head,
+.patch .patch-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.patch h2 {
+  font:
+    700 clamp(22px, 5.8vw, 34px)/1 Barlow,
+    sans-serif;
+  margin: 0;
+  outline: none;
+  letter-spacing: 0.015em;
+  text-shadow: 0 2px #05131d;
+}
+.patch .patch-count {
+  color: #ffe4a9;
+  background: #101f29;
+  padding: 7px clamp(5px, 1.3vw, 10px);
+  border-radius: 3px;
+  font:
+    500 clamp(11px, 2.2vw, 14px)/1.1 Mono,
+    monospace;
+  box-shadow:
+    inset 0 2px 4px #050e16,
+    0 1px #a4bdb944;
+}
+.patch .patch-hint,
+.patch .patch-result {
+  margin: 0;
+  font:
+    500 clamp(14px, 2.4vw, 16px)/1.35 Plex,
+    sans-serif;
+  color: #ffdc9f;
+}
+.patch .patch-hint {
+  color: #e3eaeb;
+  margin-top: calc(var(--gap) * -0.45);
+}
+.patch .patch-paper {
+  position: relative;
+  color: #172d34;
+  padding: 0 15px;
+  background:
+    repeating-linear-gradient(113deg, #60160704 0 1px, transparent 1px 3px),
+    linear-gradient(104deg, #e7d7b2, #f9edce 40%, #f2e3c0 90%);
+  box-shadow:
+    0 3px 5px #05111ba6,
+    inset 0 1px #fff8;
+}
+.patch .patch-paper::before,
+.patch .patch-paper::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 14px;
+  background: radial-gradient(circle, #192f3d 2.5px, #fff8 3px, transparent 4px) center / 100% 33.33%;
+}
+.patch .patch-paper::before {
+  left: 0;
+}
+.patch .patch-paper::after {
+  right: 0;
+}
+.patch .patch-strip {
+  font:
+    700 15px/1 Barlow,
+    sans-serif;
+  color: #80361f;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding: 7px 9px 5px;
+  border-bottom: 2px solid #9c523eb8;
+}
+.patch .patch-strip span {
+  font:
+    500 12px/1 Mono,
+    monospace;
+  letter-spacing: 0.08em;
+}
+.patch .patch-routes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  font:
+    500 clamp(18px, 4.4vw, 27px)/1.85 Mono,
+    monospace;
+}
+.patch .patch-routes span + span {
+  border-left: 1px solid #97523854;
+}
+.patch .patch-board {
+  --socket: clamp(33px, 7vw, 44px);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  isolation: isolate;
+  padding: 8px clamp(12px, 3.6vw, 26px);
+  height: clamp(222px, 40vw, 268px);
+  background:
+    radial-gradient(ellipse at top, #34454966, #060e1499),
+    repeating-linear-gradient(96deg, #b5e6ff09 0 1px, transparent 1px 4px), #101e27;
+  box-shadow:
+    0 1px 1px #d4eeeb5c,
+    inset 0 2px 12px #020914;
+  border: 2px solid #0a121a;
+  border-radius: 7px;
+}
+.patch .patch-board::before {
+  content: '';
+  position: absolute;
+  width: 32%;
+  height: 26px;
+  left: 34%;
+  top: 13%;
+  border-radius: 8px;
+  background: repeating-linear-gradient(#081319 0 3px, #97b1b032 3px 4px, transparent 4px 8px);
+}
+.patch .patch-bank {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.patch .patch-bank button {
+  gap: clamp(8px, 2.2vw, 16px);
+  cursor: grab;
+  touch-action: none;
+  min-height: 44px;
+  outline-offset: 1px;
+  color: #ffedcb;
+}
+.patch .patch-bank button:active {
+  cursor: grabbing;
+}
+.patch .patch-bank button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.patch .patch-bank:nth-child(2) button {
+  flex-direction: row-reverse;
+}
+.patch .patch-bank span {
+  font:
+    500 clamp(20px, 3.6vw, 25px)/1.3 Mono,
+    monospace;
+  width: 1.28em;
+  color: #192630;
+  background: linear-gradient(#fff4dc, #cfbd97);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px #0c1216,
+    0 3px 3px #070f15;
+}
+.patch .patch-bank button.patch-wrong span {
+  background: #ff854d;
+}
+.patch .patch-socket {
+  position: relative;
+  width: var(--socket);
+  height: var(--socket);
+  border-radius: 50%;
+  background:
+    radial-gradient(#05070b 0 25%, #655543 28%, #c3a278 33%, #17110b 37%, #34261b 42%, transparent 46%),
+    conic-gradient(
+      from 35deg,
+      #685745,
+      #d3b684 12%,
+      #745b39 21%,
+      #ffdfa2 39%,
+      #554735 53%,
+      #d2a977 68%,
+      #ffedc1 79%,
+      #685745
+    );
+  box-shadow:
+    inset 0 2px 1px #fff4cd85,
+    inset 0 -3px 1px #17171199,
+    0 0 0 2px #060c12,
+    0 5px 5px #050a0f;
+}
+.patch .patch-bank [aria-pressed='true'] .patch-socket {
+  outline: 2px solid #ffdb89;
+  outline-offset: 3px;
+  filter: drop-shadow(0 0 5px #ff942d99);
+}
+.patch .patch-live .patch-socket::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 39% 25%, #fff8, transparent 39%, #0006 80%), var(--cord);
+  box-shadow:
+    inset 0 2px #fff7,
+    0 0 0 2px #1b130d,
+    0 4px 5px #090c10c9;
+}
+.patch .patch-live .patch-socket::after {
+  content: '';
+  position: absolute;
+  inset: 26%;
+  z-index: 2;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 25%, #fff8, transparent 35%, #0004), var(--cord);
+  box-shadow:
+    inset 0 1px 1px #fff6,
+    0 0 0 2px #371d115e,
+    0 3px 4px #0c0a0659;
+}
+.patch svg.patch-cords {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.patch .patch-keys {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: var(--gap);
+  padding-bottom: 3px;
+}
+.patch .patch-keys button {
+  min-height: 44px;
+  font:
+    700 18px/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.035em;
+  border-radius: 4px;
+  border: 1px solid #020d14;
+  background: linear-gradient(#476374, #324c5c);
+  box-shadow:
+    inset 0 1px #f6ffff66,
+    0 3px #08141c,
+    0 4px 5px #030b1370;
+}
+.patch .patch-keys button.patch-check {
+  color: #251808;
+  background: linear-gradient(#ff9562, #ff6a34);
+  box-shadow:
+    inset 0 1px #fff0cb88,
+    0 3px #77321d,
+    0 4px 5px #030b1370;
+}
+.patch .patch-keys [hidden] + button {
+  grid-column: 1 / -1;
+}
+.patch .patch-keys button:active:enabled {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 5px #04101a77;
+}
+@media (hover: hover) {
+  .patch .patch-bank button:hover:enabled .patch-socket {
+    outline: 2px solid #ffdb89;
+    outline-offset: 3px;
+  }
+  .patch .patch-keys button:hover:enabled {
+    filter: brightness(1.1);
+  }
+}
+@media (max-height: 650px) {
+  .patch {
+    --gap: 10px;
+    padding: 11px;
+  }
+  .patch .patch-board {
+    --socket: 32px;
+    height: 201px;
+  }
+}
+@media (max-height: 500px) and (min-width: 431px) {
+  .patch {
+    --gap: 7px;
+    padding: 7px 12px;
+    grid-template-columns: 1fr 2fr;
+  }
+  .patch .patch-head,
+  .patch .patch-hint,
+  .patch .patch-keys,
+  .patch .patch-result {
+    grid-column: 1 / -1;
+  }
+  .patch h2 {
+    font-size: 23px;
+  }
+  .patch .patch-hint,
+  .patch .patch-result {
+    font-size: 14px;
+  }
+  .patch .patch-paper {
+    align-self: center;
+  }
+  .patch .patch-strip {
+    justify-content: center;
+  }
+  .patch .patch-strip span {
+    display: none;
+  }
+  .patch .patch-routes {
+    grid-template-columns: 1fr;
+    font-size: 21px;
+  }
+  .patch .patch-routes span + span {
+    border-left: 0;
+    border-top: 1px solid #97523854;
+  }
+  .patch .patch-bank span {
+    font-size: 20px;
+  }
+}
