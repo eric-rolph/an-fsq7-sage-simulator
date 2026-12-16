@@ -248,9 +248,15 @@ function arrive(s, assignment) {
     t.answer = yes ? 'change' : 'keep'
   } else {
     const drill = t.kind === 'exercise'
-    const count = 2 + (s.watch > 4 ? roll(s, 2) : 0)
+    let count = 2 + (s.watch > 4 ? roll(s, 2) : 0)
     if (s.edition === 2 && !drill) {
       for (const m of s.contacts) {
+        // A paid early call counts toward one update only, and only while
+        // this exact symbol is on the glass. Numbers can be reused later.
+        if (m.early && m.code === 'RPT' && count > 1) {
+          count--
+          delete m.early
+        }
         if (!taken(s, m.id) && (m.code === 'NEW' || m.code === 'UNK')) {
           m.code = 'NEW'
           t.ids.push(m.id)
@@ -319,7 +325,7 @@ function correctMark(s, t) {
       fix(contact, t.answer === 'post' ? t.code : 'UNK')
       return t.answer === 'post'
         ? `${t.id} now carries ${t.code}. The other consoles have the same entry.`
-        : `${t.id} stays unknown. Division has it on the next summary.`
+        : `${t.id} stays unidentified. Headquarters needs an update.`
     case 'pair':
       fix(track(s, t.answer), 'UNK')
       return `${t.code} remains on ${t.ids.find((id) => id !== t.answer)}. ${t.answer} is back on the unknown list.`
@@ -327,8 +333,8 @@ function correctMark(s, t) {
       fix(contact, t.answer === 'transfer' ? 'OUT' : contact.code)
       contact.held = t.answer === 'hold'
       return contact.held
-        ? `Boston retains ${t.id}. It stays in our count until we get a receipt.`
-        : `${t.id} signed over. It’s off Boston’s count.`
+        ? `Boston will keep watching ${t.id} until the next center takes over.`
+        : `The other center is watching ${t.id} now.`
     case 'change':
       fix(contact, t.answer === 'change' ? t.code : t.old)
       return `Track ${t.id} confirmed as ${contact.code}. Division has the amended list.`
@@ -342,7 +348,7 @@ function correctMark(s, t) {
       t.ids.forEach((id) => {
         fix(track(s, id), 'RPT')
       })
-      return `Division has ${t.ids.length} new unknowns. They stay on the glass until the next watch update.`
+      return `Headquarters now knows ${t.ids.join(' and ')} ${t.ids.length === 1 ? 'is' : 'are'} unidentified. The dot in each diamond means the update went through.`
   }
 }
 
@@ -449,7 +455,7 @@ function finish(s, t, ok, late = false) {
   // This is derived during replay, including on existing edition 2 journals.
   if (s.edition === 2 && t.serial === 4 && t.kind === 'summary') {
     s.midnight = { at: s.time, ids: [...(ok ? t.ids : t.marks)], ok, personal }
-    if (ok) note(s, 'Jean called Division with the two unknowns, ' + t.ids.join(' and ') + '.')
+    if (ok) note(s, 'Jean updated headquarters on ' + t.ids.join(' and ') + '.')
   }
   r.trust = w.trust
   if (!t.correction) recordCase(s, t, ok, say)
@@ -589,7 +595,7 @@ function step(s) {
     if (!a.auto || a.recall !== 'quiet') {
       if (a.auto) {
         take(s)
-        s.recalled = 'Division needs your signature.'
+        s.recalled = 'Headquarters needs a fresh picture.'
       }
       s.cover = true
       stop = true
@@ -859,6 +865,30 @@ function run(s, key, v) {
       t.marks = []
       s.selected = null
       return true
+    case 'broadcast': {
+      const r = s.outcome
+      const m = track(s, v)
+      if (
+        s.edition !== 2 ||
+        a.auto ||
+        !s.lines ||
+        !r?.ok ||
+        !r.marks.includes(v) ||
+        !['pair', 'identity'].includes(r.kind) ||
+        m?.code !== 'UNK' ||
+        taken(s, v)
+      )
+        return false
+      s.lines--
+      m.code = 'RPT'
+      m.early = true
+      m.stamp = s.time
+      r.sent = v
+      s.broadcasts ??= []
+      s.broadcasts.push({ at: s.time, id: v, serial: r.serial })
+      note(s, 'NORAD received ' + v + ' as unidentified on a priority line.')
+      return true
+    }
     case 'readback':
       if (
         s.edition !== 2 ||

@@ -194,13 +194,13 @@ export function plan(s) {
   const deadline = startTime(p.day) + 75
   const prompt =
     pending && p.day === 0 && s.time < deadline
-      ? `<p class="pr-small">Division asks for one report a day. The chief will call at ${clock(deadline)}.</p>`
+      ? `<p class="pr-small">The chief will call at ${clock(deadline)} to check the shared picture.</p>`
       : ''
   const cover =
     p.cover < 2
       ? key(
           'cover',
-          `${pending ? 'Work the report' : 'Take a track'} <span>Up to ${credit} min for ${desk}</span>`,
+          `${pending ? 'Check the picture' : 'Take a track'} <span>Up to ${credit} min for ${desk}</span>`,
           '',
           'pr-cover',
         )
@@ -287,7 +287,7 @@ export function command(s) {
   const relief = clock((a.shift + 1) * SHIFT)
   const recall =
     a.recall === 'quiet' && s.edition === 2
-      ? 'The chief signs the daily reports. Call me for emergencies and major news.'
+      ? 'The chief handles the daily checks. Call me for emergencies and major news.'
       : modes[a.recall][1]
   const go = a.recall === 'shift' ? 'Delegate until ' + relief : 'Delegate across shifts'
   return panel(
@@ -392,7 +392,8 @@ export function log(s) {
   return panel(
     'Duty log',
     `${score(s)}${standards(s)}
-    ${sheet ? '<details><summary>16 Oct · Jean’s copy</summary>' + sheet + '</details>' : ''}
+    ${sheet ? '<details><summary>16 Oct · First watch</summary>' + sheet + '</details>' : ''}
+    ${s.broadcasts?.length ? `<details><summary>Priority updates to NORAD · ${s.broadcasts.length}</summary>${s.broadcasts.map(({ id, at }) => entry({ at, text: 'Aircraft ' + id + ' reported as unidentified.' })).join('')}</details>` : ''}
     <h3>Recent entries</h3>${recent.slice(0, 5).map(entry).join('') || '<p>The crew has just come on duty.</p>'}
     ${reportBook(s)}${overtimeBook(s)}
     ${recent.length > 5 ? '<details><summary>Earlier entries</summary>' + recent.slice(5).map(entry).join('') + '</details>' : ''}
@@ -443,6 +444,7 @@ function watchReview(s) {
   const crew = s.tour.teams[largest.index % 3]
   return `<div class="pr-recap">
     <b>${tally(reports)} of ${reports.length} special reports accepted</b>
+    ${s.broadcasts?.length ? `<span>You sent ${s.broadcasts.length} priority ${s.broadcasts.length === 1 ? 'update' : 'updates'} to NORAD.</span>` : ''}
     <span>You filed ${personal.length}. The crew filed ${reports.length - personal.length}. ${effort}</span>
     <span>Busiest watch · ${stamp(largest.index * SHIFT)} · ${crew.name} crew · ${largest.good} of ${largest.calls} accepted.</span>
     </div>`

@@ -1,19 +1,19 @@
-// Fictional watch papers for the existing, already plotted symbols. The
-// paperwork is frozen when issued. Position and motion never affect a ruling.
+// A second desk's view of the existing, already plotted symbols. Its labels
+// stay fixed during the check. Position and motion never affect a ruling.
 const schedule = [
-  ['receipt', 'Who still belongs to Boston?'],
-  ['count', 'The noon count'],
-  ['drill', 'Practice is over'],
-  ['copies', 'Which copy went upstairs?'],
-  ['double', 'Two names copied twice'],
-  ['receipt', 'An unsigned page'],
-  ['count', 'The broadcast is starting'],
-  ['copies', 'The night crew’s corrections'],
-  ['recall', 'An acknowledgment withdrawn'],
-  ['drill', 'Two exercises on one sheet'],
-  ['double', 'Evelyn’s duplicate entries'],
-  ['copies', 'The last change before the briefing'],
-  ['recall', 'Sign for the last watch'],
+  ['receipt', 'Which flight stays with Boston?'],
+  ['count', 'Which diamonds are new?'],
+  ['drill', 'Practice flights still on screen'],
+  ['copies', 'Which flight names are wrong?'],
+  ['double', 'Four planes, two names'],
+  ['receipt', 'Which flights are still ours?'],
+  ['count', 'Kennedy’s broadcast'],
+  ['copies', 'The night crew changed a name'],
+  ['recall', 'A flight comes back to Boston'],
+  ['drill', 'The exercise is over'],
+  ['double', 'Two names appear twice'],
+  ['copies', 'New names before the briefing'],
+  ['recall', 'Which flights stay with us?'],
 ]
 
 function shuffle(items, draw) {
@@ -34,7 +34,7 @@ export function prepareReport(s, day, draw, fresh) {
   const [form, title] = schedule[day]
   const rows = []
   const row = (label, value) => rows.push({ label, value })
-  // The five standing positions remain visible until the report is filed.
+  // The five standing positions remain visible until the update is complete.
   // This also leaves all nine queue positions available for regular work.
   const pool = shuffle(
     s.contacts.filter((m) => m.slot >= 9),
@@ -54,14 +54,16 @@ export function prepareReport(s, day, draw, fresh) {
       solution = pool.slice(0, cut)
       const signed = pool.slice(cut)
       prompt = recall
-        ? 'Mark the flights Boston still carries. A withdrawn signature puts a flight back with us.'
-        : 'Mark the flights Boston still carries. Only a signature takes a flight off our count.'
+        ? 'Boston keeps any flight missing from “Signed for” plus the one marked “Withdrawn.” Touch those flights.'
+        : day === 0
+          ? 'The next center took two flights. Touch the one they haven’t signed for so Boston keeps it on screen.'
+          : 'The next center took the flights under “Signed for.” Touch the others to keep them with Boston.'
       row('Offered', names(shuffle(pool, draw)))
       row('Signed for', names(shuffle(recall ? [...signed, pool[0]] : signed, draw)))
       if (recall) row('Withdrawn', pool[0].code)
       for (const m of signed) changes[m.id] = 'OUT'
-      reason = 'Boston keeps ' + names(solution) + '. The rest have signed receipts.'
-      verb = 'Keep'
+      reason = 'Boston keeps ' + names(solution) + '. The next center has the rest.'
+      verb = 'Keep at Boston'
       break
     }
     case 'count': {
@@ -70,12 +72,12 @@ export function prepareReport(s, day, draw, fresh) {
       const sent = pool.slice(cut)
       prompt =
         day === 6
-          ? 'Division is on the line. Mark the UNK diamonds missing from the last count.'
-          : 'Mark the UNK diamonds we haven’t reported yet. Skip the numbers on the carbon.'
+          ? 'Headquarters needs an update now. Touch each UNK diamond missing from their last count.'
+          : 'Headquarters already has the numbers below. Touch the other UNK diamonds to add them to the count.'
       row('Last count', numbers(sent))
       for (const m of pool) changes[m.id] = 'RPT'
       reason = 'The last count covered ' + numbers(sent) + '. New this time · ' + numbers(solution) + '.'
-      verb = 'Report'
+      verb = 'Send update'
       break
     }
     case 'drill': {
@@ -85,11 +87,12 @@ export function prepareReport(s, day, draw, fresh) {
       )
       for (const m of pool) m.code = 'EX' + numbers.pop()
       solution = pool.slice(0, cut)
-      prompt = 'Mark the exercise crosses to remove. The next watch needs the ones on the reserve list.'
+      prompt =
+        'The next crew needs these practice flights. Touch each EX cross missing from the reserve list.'
       row('Reserve', names(pool.slice(cut)))
       for (const m of solution) changes[m.id] = 'SIM'
-      reason = 'Remove ' + names(solution) + '. The reserve list stays on the glass.'
-      verb = 'Remove'
+      reason = 'Only ' + names(solution) + ' can come off the screen. The reserve flights stay.'
+      verb = 'Remove flights'
       break
     }
     case 'copies': {
@@ -105,14 +108,14 @@ export function prepareReport(s, day, draw, fresh) {
         }
         return m.id + ' ' + code
       })
-      prompt =
-        'Mark every track whose name on the glass disagrees with the signed sheet.' +
-        (amended ? ' Apply the amendment first.' : '')
+      prompt = amended
+        ? 'A crossed-out name has changed. Touch each plane whose name differs from the latest one below.'
+        : 'The other desk confirmed these names. Touch each number on your scope that shows a different name.'
       row('Signed', sheet.slice(0, 3).join('   '))
       row('', sheet.slice(3).join('   '))
       if (amended) row('Amend', last.id + ' ' + changes[last.id])
-      reason = 'Correct entries · ' + list(solution.map((m) => m.id + ' ' + changes[m.id])) + '.'
-      verb = 'Correct'
+      reason = 'Confirmed names · ' + list(solution.map((m) => m.id + ' ' + changes[m.id])) + '.'
+      verb = 'Update names'
       break
     }
     case 'double': {
@@ -120,11 +123,12 @@ export function prepareReport(s, day, draw, fresh) {
       a.code = b.code
       c.code = d.code
       solution = [a, c]
-      prompt = 'Two names appear twice. Mark the extra copy of each name. Leave the signed tracks alone.'
+      prompt =
+        'The signed names below are correct. For each name, touch the other plane showing it on your scope.'
       row('Signed', list([b.id + ' ' + b.code, d.id + ' ' + d.code]))
       for (const m of solution) changes[m.id] = 'NEW'
-      reason = numbers([b, d]) + ' have signatures. ' + numbers(solution) + ' go on the unknown list.'
-      verb = 'Clear'
+      reason = numbers([b, d]) + ' keep their names. ' + numbers(solution) + ' are still unidentified.'
+      verb = 'Clear names'
       break
     }
   }
