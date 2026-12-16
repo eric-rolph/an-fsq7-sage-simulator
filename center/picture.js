@@ -179,7 +179,13 @@ function crewCue(k) {
   return s.tour.team + '-' + k + (variant % 2 ? '' : '2')
 }
 function line() {
-  if (flightNow(s)) return modal ? null : flightCue(latest(s))
+  if (flightNow(s)) {
+    if (modal) return null
+    // An early turn can beat the end of Orlov's question at high speed.
+    // Keep his caption until the recording ends without holding the clock.
+    if (radio.active?.keys[0] === 'airCaptain') return 'airCaptain'
+    return flightCue(latest(s))
+  }
   if (onCall(s) && activeAir(s)) return modal ? null : airCue(latest(s))
   if (onCall(s)) return modal ? null : incidentCue(s)
   const early = nightCue(s, modal)
@@ -230,6 +236,10 @@ function play(force = false) {
   channel.play([k], (current) => {
     sound.setSpeech(!!current)
     $('headset').classList.toggle('talking', !!current)
+    if (!current && k === 'airCaptain' && flightNow(s) && line() !== k) {
+      render()
+      play()
+    }
   })
 }
 function saveNow() {
