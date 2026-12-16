@@ -1,6 +1,6 @@
 // Fictional intercom and radio calls from Jean, Tom, Jack and Captain Orlov.
 // See audio/CREDITS.txt and docs/WATCH_VOICES.md.
-export const recording = './audio/air.mp3?v=2'
+export const recording = './audio/air.mp3?v=3'
 
 // Each entry is [start in seconds, end in seconds, speaker, caption].
 export const clips = {
@@ -34,22 +34,22 @@ export const clips = {
   airSoviet: [50.71, 54.376, 'Jean', 'It’s a Soviet bomber. … Hold it. He wants to talk to us.'],
   airCaptain: [
     54.376,
-    61.064,
+    61.736,
     'Captain Orlov',
     'American station, please. This is Captain Orlov. My orders are to return home. Can you hear me?',
   ],
   airTom: [
-    61.064,
-    66.1071,
+    61.736,
+    66.7791,
     'Tom',
     'Boston, I just heard the news. Nobody’s been hit. Jack’s right here with me.',
   ],
   airJack: [
-    66.1071,
-    70.318,
+    66.7791,
+    70.99,
     'Jack',
     'Somebody tell the colonel we’re both all right. He thinks he’s lost one of us.',
   ],
-  airWait: [70.318, 73.232, 'Jean', 'The general’s on. He wants to know if you believe him.'],
-  airTurn: [73.232, 77.834, 'Captain Orlov', 'Yes, I hear you now. … Thank you, Boston. We’re going home.'],
+  airWait: [70.99, 73.904, 'Jean', 'The general’s on. He wants to know if you believe him.'],
+  airTurn: [73.904, 78.266, 'Captain Orlov', 'Yes, I hear you now. … Thank you, Boston. We’re going home.'],
 }

@@ -65,4 +65,5 @@ air.mp3 holds 18 fictional calls from Jean, Tom, Jack and Captain Orlov,
 48 kHz mono. All four voices were created locally with Qwen3-TTS
 VoiceDesign and Base using only synthetic material. The radio noise
 and switch sounds are synthesized. Cue times and captions are in
-air-voice.js.
+air-voice.js. Orlov’s two English lines use the same original
+Russian-language synthetic voice reference.

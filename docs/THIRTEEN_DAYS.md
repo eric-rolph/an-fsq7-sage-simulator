@@ -104,6 +104,7 @@ Serve `game/` from the repository root with `uv run python -m http.server 8763 -
 ```powershell
 node --test (Get-ChildItem tests/night-shift -Filter '*.test.mjs').FullName
 uv run python tests/night-shift/midnight_smoke.py
+uv run python tests/night-shift/orlov_smoke.py
 uv run python tests/night-shift/continuous_smoke.py
 uv run python tests/night-shift/archived_smoke.py
 uv run python tests/night-shift/crisis_smoke.py --full-touch
