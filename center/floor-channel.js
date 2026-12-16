@@ -62,6 +62,9 @@ export function deskKeys(s, event, count, crowded) {
 // Keep both sides of a call together, even if another reply arrives while
 // the first is still loading. Explicit replay or leaving the desk cancels it.
 export class FloorChannel {
+  constructor(source = { recording, clips, joins }) {
+    this.source = source
+  }
   async unlock() {
     if (navigator.userActivation?.hasBeenActive === false) return false
     try {
@@ -71,7 +74,7 @@ export class FloorChannel {
         this.ctx = new Ctx()
       }
       if (!this.recording) {
-        this.recording = fetch(new URL(recording, import.meta.url))
+        this.recording = fetch(new URL(this.source.recording, import.meta.url))
           .then(async (r) => (r.ok ? this.ctx.decodeAudioData(await r.arrayBuffer()) : null))
           .catch(() => null)
       }
@@ -114,8 +117,8 @@ export class FloorChannel {
     const earliest = this.ctx.currentTime + 0.02
     for (let i = call.starts.length; i < call.keys.length; i++) {
       const key = call.keys[i]
-      const [start, end] = clips[key]
-      const at = i ? Math.max(earliest, call.end + (joins[key] ?? 0)) : earliest
+      const [start, end] = this.source.clips[key]
+      const at = i ? Math.max(earliest, call.end + (this.source.joins?.[key] ?? 0)) : earliest
       call.starts.push(at)
       call.end = at + (end - start)
       const source = this.ctx.createBufferSource()

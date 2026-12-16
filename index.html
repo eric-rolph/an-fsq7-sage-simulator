@@ -93,8 +93,8 @@
       const $ = (id) => document.getElementById(id)
       function saved() {
         try {
-          const live = JSON.parse(localStorage.getItem('sage.continuous.v1'))
-          $('liveWatch').querySelector('span').textContent = live?.run
+          const live = JSON.parse(localStorage.getItem('sage.picture.v1'))
+          $('liveWatch').querySelector('span').textContent = live?.version
             ? 'Resume crisis'
             : 'Thirteen days'
           const stored = JSON.parse(localStorage.getItem('sage.center.1'))
