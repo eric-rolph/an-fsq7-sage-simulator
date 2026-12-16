@@ -3,6 +3,8 @@ import { Sound } from '../sound.js'
 import { mountGlass } from './glass.js'
 import { FloorChannel } from './floor-channel.js'
 import * as cast from './picture-voice.js'
+import * as midnightCast from './midnight-voice.js'
+import { atDesk, nightCue, nightPlan, nightOrders } from './midnight.js'
 import { clips as deskClips } from './watch-floor.js'
 import {
   current,
@@ -18,6 +20,7 @@ import {
   clock,
   stamp,
   answered,
+  selectedAll,
   subject,
 } from './picture-model.js'
 import { frame, key, consoleSlip, taskStrip } from './picture-console.js'
@@ -56,6 +59,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <dialog id="brief" aria-labelledby="brief-title"></dialog>`
 const dialog = $('brief'),
   voice = new FloorChannel(cast),
+  night = new FloorChannel(midnightCast),
   floor = new FloorChannel(),
   sound = new Sound()
 let unavailable = false,
@@ -82,6 +86,7 @@ function read() {
   return create(0, prior ? 1 : 2)
 }
 let s = read(),
+  detailed = false,
   muted = store('sage.live.muted') === 'true',
   modal = '',
   running = false,
@@ -89,7 +94,8 @@ let s = read(),
   last = performance.now(),
   fraction = 0
 const view = { map: true, trails: true, grid: true, phase: 0, reduced: reduce.matches }
-const opening = () => !s.tour.auto && s.serial <= 3 && !s.done
+const opening = () =>
+  !s.tour.auto && !s.done && (s.serial <= 3 || (s.edition === 2 && current(s)?.serial === 4 && !s.outcome))
 function cue(name) {
   if (!muted) sound.cue(name)
 }
@@ -98,6 +104,8 @@ function crewCue(k) {
   return s.tour.team + '-' + k + (variant % 2 ? '' : '2')
 }
 function line() {
+  const early = nightCue(s, modal)
+  if (early !== undefined) return early
   if (modal === 'news') return { 6: 'address', 11: 'saturday', 12: 'sunday' }[s.wire]
   if (modal === 'relief') return crewCue('watch')
   const desk = cast.deskCue(s, modal)
@@ -115,19 +123,21 @@ function line() {
 }
 let previous = ''
 let heard = ''
-const recording = (k) => cast.clips[k] ?? deskClips[k]
+const recording = (k) => midnightCast.clips[k] ?? cast.clips[k] ?? deskClips[k]
 function play(force = false) {
   const k = line(),
     id = k ? k + '-' + s.serial : ''
   if (!force && id === previous) return
   previous = id
   voice.stop()
+  night.stop()
   floor.stop()
   sound.setSpeech(false)
   $('headset').classList.remove('talking')
   if (!k || muted || (!force && heard === id)) return
   heard = id
-  const channel = cast.clips[k] ? voice : floor
+  const channel = midnightCast.clips[k] ? night : cast.clips[k] ? voice : floor
+  $('headset').classList.remove('unheard')
   channel.play([k], (current) => {
     sound.setSpeech(!!current)
     $('headset').classList.toggle('talking', !!current)
@@ -152,6 +162,7 @@ function render() {
   const hand = !opening()
   const clip = line()
   $('scope-room').classList.toggle('learning', !hand)
+  $('scope-room').classList.toggle('midnight', atDesk(s))
   $('calendar').textContent = (s.done ? 29 : 16 + s.watch) + ' OCT 1962'
   $('now').textContent = clock(s.time)
   set(
@@ -159,7 +170,7 @@ function render() {
     hand
       ? key('pause', icon(running ? 'pause' : 'play') + (running ? 'Pause' : 'Run')) +
           key('speed', rate + '×')
-      : '<span>Ⅱ Clock stopped</span>',
+      : '<span>Ⅱ Paused</span>',
   )
   set('audio', icon(muted ? 'mute' : 'speaker'))
   $('audio').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -169,7 +180,7 @@ function render() {
     hot = s.heat[s.duty] >= 75
   set(
     'crew-bar',
-    hand
+    hand && !atDesk(s)
       ? key(
           'command',
           `<span>${crew.name} shift</span><span class="${hot ? 'warning' : ''}">Computer ${'AB'[s.duty]} · ${s.heat[s.duty]}% heat</span><span>Confidence ${s.world.trust} ›</span>`,
@@ -180,7 +191,11 @@ function render() {
   $('headset').hidden = !clip || !!modal
   if (clip) {
     const [, , name, words] = recording(clip)
-    set('headset', `<b>${icon('headset')}${name} · Intercom</b><span>“${words}”</span>`)
+    const role = atDesk(s) ? (name === 'Al' ? 'Flight plans' : 'Next console') : 'Intercom'
+    const waiting = !heard && clip === 'pickup'
+    $('headset').classList.toggle('unheard', waiting)
+    $('headset').setAttribute('aria-label', (waiting ? 'Listen to ' : 'Replay ') + name + '. ' + words)
+    set('headset', `<b>${icon('headset')}${name} · ${role}</b><span>“${words}”</span>`)
   }
   set('copy', consoleSlip(s))
   const task = current(s)
@@ -245,6 +260,10 @@ ${s.edition === 2 ? '<p>Overtime brings the next crew in early. You get three ca
 <p class="fine">A fictional composite of several jobs. Tracks, codes, console keys, deadlines and synthetic voices are dramatized. Historical events follow the public chronology. <a href="https://github.com/eric-rolph/an-fsq7-sage-simulator/blob/main/docs/THIRTEEN_DAYS.md" target="_blank" rel="noopener">History and sources</a></p>`,
   )
 function content(which) {
+  if (which === 'plan' && nightPlan(s)) {
+    const html = detailed ? panels.plan(s) : nightOrders(s, key)
+    return html + key('details', detailed ? 'Back to Jean and Frank' : 'Full duty board', '', 'night-more')
+  }
   if (Object.hasOwn(panels, which)) return panels[which](s)
   const a = s.tour,
     w = dispatches[s.wire]
@@ -320,12 +339,23 @@ function show(which, focusKey) {
   const preserve = modal === which,
     scroll = preserve ? dialog.scrollTop : 0
   modal = which
+  if (!preserve) detailed = false
   dialog.innerHTML =
     (which === 'final'
       ? ''
       : `<button class="dismiss" aria-label="Close" data-act="close">${icon('close')}</button>`) +
     content(which)
   dialog.querySelector('h2').id = 'brief-title'
+  const k = nightCue(s, which)
+  if (k && midnightCast.clips[k]) {
+    const [, , name, words] = recording(k)
+    dialog
+      .querySelector('h2')
+      .insertAdjacentHTML(
+        'afterend',
+        key('replay', `<b>${icon('headset')} ${name}</b><span>“${words}”</span>`, '', 'night-call'),
+      )
+  }
   if (!dialog.open) dialog.showModal()
   if (focusKey?.key === 'order' && which === 'command')
     dialog.querySelectorAll('.pr-roster')[Number(focusKey.v[0])].open = true
@@ -354,7 +384,8 @@ function settle() {
 function press(k, v = '') {
   if (!muted) {
     sound.unlock()
-    voice.unlock()
+    if (atDesk(s)) night.unlock()
+    else voice.unlock()
   }
   if (['plan', 'command', 'menu', 'guide', 'index', 'log', 'reset', 'speed', 'display'].includes(k)) {
     show(k)
@@ -363,6 +394,7 @@ function press(k, v = '') {
     store('sage.live.muted', String(muted))
     if (muted) {
       voice.stop()
+      night.stop()
       floor.stop()
     }
     play(true)
@@ -373,6 +405,10 @@ function press(k, v = '') {
     play(true)
   } else if (k === 'close') {
     hide()
+  } else if (k === 'details') {
+    detailed = !detailed
+    show('plan')
+    dialog.scrollTop = 0
   } else if (k === 'fresh') {
     hide(false)
     stop()
@@ -420,6 +456,11 @@ function press(k, v = '') {
   } else {
     if (modal) hide(false)
     stop()
+    if (k === 'file' && atDesk(s) && current(s)?.serial === 4 && !selectedAll(current(s))) {
+      issue(s, 'readback')
+      cue('click')
+      return settle()
+    }
     if (!issue(s, k, v)) return settle()
     if (k === 'request') nextStop(s)
     if (k === 'file') cue(s.outcome?.ok ? 'route' : 'lost')
@@ -450,6 +491,7 @@ document.addEventListener('keydown', (e) => {
 function suspend() {
   stop()
   voice.stop()
+  night.stop()
   floor.stop()
   sound.setSpeech(false)
   saveNow()

@@ -48,6 +48,7 @@ def watch(p, root, width, pictures):
     p.clock.install(time=start)
     p.clock.pause_at(start + timedelta(minutes=1))
     p.goto(root)
+    p.locator("#otherGames").click()
     p.locator("#shortWatch").click()
     p.evaluate("document.fonts.ready")
 

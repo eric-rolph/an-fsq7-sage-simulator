@@ -44,3 +44,11 @@ The line noise, switch contacts, room reflections and paper sounds were
 synthesized for the game. The archival recordings served as listening
 references only. The parts are fictional. Sources and listening notes
 are listed at https://github.com/eric-rolph/an-fsq7-sage-simulator/blob/main/docs/WATCH_VOICES.md
+
+Thirteen Days · Midnight relief
+
+midnight.mp3 holds 12 original intercom cues, 48 kHz mono. The actors
+for Jean, Al, Frank and Ruth use the same synthetic voice references
+and local Qwen3-TTS process described above. The line noise, switch
+contacts and rustle of paper are synthesized. Cue times and captions
+are in midnight-voice.js.

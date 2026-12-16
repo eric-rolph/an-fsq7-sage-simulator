@@ -1,10 +1,10 @@
 # SAGE • Direction Center
 
-**[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html)** · [Campaign guide](docs/THIRTEEN_DAYS.md) · [Three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily)
+**[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Campaign guide](docs/THIRTEEN_DAYS.md) · [Three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily)
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, October 16, 1962. Track 47 has no name. When Identification gives you one, it appears on your scope. A minute later the same name turns up on a second track. Which one belongs in the report to Division?
+Midnight, October 16, 1962. Jean has headquarters on the phone. She’s down to the last blank on her flight list. When you put a name on track 47, she sees it on her console too. Then Al spots the same name on a second aircraft.
 
 In **Thirteen Days**, work a SAGE console and direct the sector watch through the Cuban Missile Crisis. Select symbols on the glass, correct disputed identities, keep track of who has accepted a handover and send Division a count of the unknowns. The 312-hour clock carries the picture, three crews and two computers across 39 shifts.
 

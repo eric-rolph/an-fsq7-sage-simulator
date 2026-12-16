@@ -1,0 +1,239 @@
+/* A strip of blue carbon from the next desk. Registration holes and a
+   single ink colour distinguish Jean's copy from the watch chief's slip. */
+.jean-copy {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.85em;
+  flex-wrap: wrap;
+  padding: 0.58em 1.1em;
+  margin: 1em -0.24em 0;
+  color: #183d60;
+  background:
+    radial-gradient(circle, #827865 1.7px, #fbf0d7 2px, transparent 2.9px) left 1px center / 9px 12px repeat-y,
+    radial-gradient(circle, #827865 1.7px, #fbf0d7 2px, transparent 2.9px) right 1px center / 9px 12px
+      repeat-y,
+    linear-gradient(98deg, #c4d3cd, #d5e2dc 72%, #c5d5d0);
+  box-shadow:
+    0 1px 1px #3b2c1b55,
+    inset 0 0 0 1px #25425f36;
+  font:
+    500 clamp(15px, 1.25vw, 19px)/1.35 Mono,
+    monospace;
+}
+.jean-copy span {
+  font:
+    700 0.98em Barlow,
+    sans-serif;
+  color: #2a5267;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  margin-right: auto;
+}
+.jean-copy strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.jean-copy b {
+  font-weight: 600;
+}
+.jean-copy.stamped {
+  color: #14554f;
+}
+#scope-room.midnight #copy button:disabled {
+  background: #253844;
+  color: #bcc8ce;
+  border-color: #536472;
+  cursor: default;
+  box-shadow: none;
+}
+.jean-copy + p.pencil {
+  margin-top: 0.78em;
+  padding-top: 0;
+  border: 0;
+}
+#headset.unheard b::after {
+  content: 'Listen';
+  color: #ffc283;
+}
+#brief button.night-call:not(.dismiss) {
+  font:
+    500 16px/1.35 Plex,
+    sans-serif;
+  background: #091c26;
+  border: 0;
+  border-left: 3px solid #8dd7c8;
+  justify-content: flex-start;
+  box-shadow: none;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  width: 100%;
+  gap: 14px;
+  padding: 11px 14px;
+  margin: 0 0 1em;
+}
+.night-call b {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #95e2ce;
+  font:
+    700 16px Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+.night-call b svg {
+  width: 16px;
+  height: 16px;
+}
+#brief button.night-more:not(.dismiss) {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: #bdd1d9;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 5px 0;
+  min-height: 34px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#brief .first-orders .pr-keys {
+  margin-block: 1em 0;
+}
+#brief .first-orders .pr-keys button {
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 7px;
+  font-size: 21px;
+}
+#brief .first-orders .pr-keys button::before {
+  display: none;
+}
+#brief .first-orders .pr-keys button[aria-pressed='true'] {
+  color: #bcffee;
+}
+#brief .first-orders .pr-keys button[aria-pressed='true'] small::before {
+  content: '✓ ';
+}
+#brief .first-orders .pr-keys small {
+  font:
+    500 15px Plex,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.night-forecast,
+.night-record {
+  padding: 14px 16px;
+  border-radius: 3px;
+  background: #f5e8cc;
+  color: #102735;
+  margin: 10px 0 17px;
+}
+#brief .night-forecast p,
+#brief .night-record p {
+  display: flex;
+  color: #102735;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+#brief .night-record p {
+  gap: 16px;
+}
+.night-forecast strong,
+.night-record time {
+  color: #115049;
+  font:
+    500 16px/1.36 Mono,
+    monospace;
+  white-space: nowrap;
+}
+.night-forecast strong {
+  margin-left: auto;
+}
+.night-forecast .behind {
+  color: #93290b;
+}
+#brief .night-forecast p:last-child {
+  margin: 9px 0 0;
+  border-top: 1px solid #ab9273;
+  padding-top: 8px;
+  font-weight: 600;
+}
+#brief .night-record p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 590px), (max-height: 690px) {
+  .jean-copy {
+    gap: 10px;
+    margin-top: 10px;
+    padding-block: 6px;
+    font-size: 14px;
+  }
+  .jean-copy span {
+    font-size: 14px;
+  }
+  .midnight .plot-ticket h1 {
+    font-size: clamp(22px, 6.6vw, 28px);
+  }
+  #brief button.night-call:not(.dismiss) {
+    font-size: 15px;
+    gap: 10px;
+    margin-bottom: 9px;
+    padding: 8px;
+  }
+  #brief .first-orders .pr-keys button {
+    font-size: 18px;
+    padding-block: 9px;
+  }
+  #brief .first-orders .pr-keys small {
+    font-size: 13px;
+  }
+  .night-record,
+  .night-forecast {
+    padding: 10px;
+    margin: 9px 0;
+  }
+  #brief .night-forecast p,
+  #brief .night-record p {
+    gap: 8px;
+    font-size: 15px;
+  }
+  .night-forecast strong,
+  .night-record time {
+    font-size: 14px;
+  }
+  #brief .night-forecast p:last-child {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .jean-copy {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .jean-copy span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jean-copy b {
+    animation: carbon-strike 180ms ease-out;
+  }
+  @keyframes carbon-strike {
+    from {
+      transform: translateY(-2px);
+      display: inline-block;
+    }
+    to {
+      transform: translateY(0);
+      display: inline-block;
+    }
+  }
+}

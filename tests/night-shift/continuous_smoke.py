@@ -181,7 +181,7 @@ def play(page, root, width, pictures):
     press("speed")
     press("rate", "14400")
     page.clock.run_for(500)
-    expect(dialog).to_contain_text("Who has the track?")
+    expect(dialog).to_contain_text("Who gets the night crew?")
     shot("orders")
     press("order", "0-service")
     reload()

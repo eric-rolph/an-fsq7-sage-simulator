@@ -8,12 +8,13 @@ The watch runs continuously for thirteen days. Your relief inherits the open tra
 
 ## First watch
 
-1. Touch the bright diamond marked **47**. The brackets show where the light gun is pointing. You can also select a number from **Index**.
-2. Request the identification. Hear Al’s answer or read it on the slip. Decide what belongs beside the symbol. Watch the glass change.
-3. When the name appears twice, touch both symbols. The line connects the entries you selected. Ask the desk which track still has a confirmed identity.
-4. Check the handover. Has the other sector agreed to carry the track? Your answer changes Boston’s count.
+1. Jean is reading the flight list over the phone. She needs one more name. Touch the bright diamond marked **47**, or choose **47** from **Index**. Select the headset to hear the current line.
+2. Ask Al to check his flight plans. Read his answer on the slip and make your entry. Watch what changes on **Jean’s copy**.
+3. When the same name appears twice, mark both circles. Ask Al for the original and decide which name to clear. Watch what happens to 59.
+4. Check the handover. The next center has to sign before Jean can take an aircraft off Boston’s sheet.
+5. Give Jean the numbers of the new unknowns. She’ll check your count against hers before calling it in. Touch a marked symbol again to take it off your list.
 
-The first three entries wait for you. If a choice comes back, read the correction and try again. Watch what happens to 59 when Division asks for your first count. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
+The clock waits while you decide. A mistake on these first four entries gives you another try. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
 
 ### Reading the game display
 
@@ -41,7 +42,7 @@ Later you’ll compare the current picture with a previous count, check a reserv
 
 **Keep watch** leaves you at the console. When two entries overlap, the numbered keys above the slip show what’s waiting. A call advances the clock to the reply or the next interruption. Check both deadlines before choosing an ordinary call. Priority takes 16 seconds and costs one line and more operator fatigue. The **Delegate** key shows the chief’s estimated risk of an error on the current entry. It hands over all open entries.
 
-**Delegate to crew** opens the command desk. Choose how often to hear from the watch chief.
+Open **Command desk** to choose how often to hear from the watch chief.
 
 | Setting | When you return |
 | --- | --- |
@@ -53,7 +54,9 @@ Later you’ll compare the current picture with a previous count, check a reserv
 
 ### Two jobs, one relief crew
 
-At 00:45 the first staffing decision comes in. Choose a job for the relief crew, then give the operators on duty a standing order. Compare the expected finish time to the deadline. Putting both crews on the same job gets it done sooner but makes the other job wait. Orders follow a crew the next time it comes on shift.
+After Jean calls in the count, choose **Answer the computer room**. At 00:45 the relief crew is helping Jean get a signature. Frank has the spare computer to look after. Try **Help Jean** and **Help Frank** and compare the finish times. Your choice stays with the night crew until you change it. **Full duty board** lets you move the relief crew too.
+
+If you work the report yourself, check the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Until needed** takes you to the next interruption. Open **Jean’s copy** in the duty log to see what she sent and when the two jobs finished.
 
 **Split jobs** puts the two crews on separate jobs. **Work the report** or **Take a track** brings you back to the air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
 

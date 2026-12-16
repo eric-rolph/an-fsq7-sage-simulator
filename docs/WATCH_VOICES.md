@@ -2,9 +2,11 @@
 
 ## Air surveillance
 
-[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) and touch track 47. Jean passes you the scope. Al comes back with the identification. As soon as the name appears on the glass, Jean can see it at her console too.
+[Take the midnight watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/). Jean has picked up the phone. You can listen to her or go straight to track 47. Al has the flight plans. As soon as you put the name on the glass, Jean sees it at her console too.
 
-The new [cue sheet](../game/center/picture-voice.js) contains 26 synthetic recordings. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. All of these parts are fictional. Select the intercom to hear the current line again. Every report can be worked with the sound off.
+The [midnight recording](../game/center/midnight-voice.js) has 12 original lines for Jean, Al, Frank and Ruth. Listen for Al interrupting the count. Jean’s reply later in the watch depends on whether she got her signature in time.
+
+The [air picture recording](../game/center/picture-voice.js) contains another 26 lines. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. The dialogue is fictional and the voices are synthetic. Select the intercom to hear the current line again. Every report can be worked with the sound off.
 
 The two air picture editions also use selected performances from the [existing intercom recording](../game/center/watch-floor.js). The operator answering a request changes with the crew and the desk. Overlapping calls, fatigue and short deadlines affect the take you hear. A returned entry, a confirmed handover and a call from the computer room each have their own responses. The examples below refer to the [archived campaign](ARCHIVED_WATCH.md).
 
