@@ -1,6 +1,10 @@
 // A work minute is 15 units. Each eight-second tick earns two units from
 // the detail. Divide the floor to work in parallel, or crowd the same desk.
 import { stories } from './director-stories.js'
+import { duties } from './sector-duties.js'
+
+// Keep the original journal's assignments when replaying an archived watch.
+const duty = (s, day) => (s.tour.picture ? duties : stories)[day]
 
 const HOUR = 450,
   SHIFT = 8 * HOUR,
@@ -68,7 +72,7 @@ export function recordCase(s, t, right, say) {
       ' · Your report freed a clerk for ' +
       t.released +
       ' minutes on ' +
-      stories[p.day].jobs[p.focus].title.toLowerCase() +
+      duty(s, p.day).jobs[p.focus].title.toLowerCase() +
       '.'
     s.tour.current.events.push({ at: s.time, text })
     credit(s, 30, say)
@@ -85,7 +89,7 @@ function start(s, page, say) {
   const day = s.watch,
     a = s.tour,
     w = s.world
-  const story = stories[day],
+  const story = duty(s, day),
     row = rota[day]
   const jobs = story.jobs.map(({ desk }, i) => {
     const strain = {
@@ -132,7 +136,7 @@ function settle(s, event, say) {
       for (let i = 0; i < 3; i++) w.fatigue[i] = clamp(w.fatigue[i] + (ok ? -14 : 18))
       break
   }
-  const job = stories[event.day].jobs[event.index]
+  const job = duty(s, event.day).jobs[event.index]
   const status = {
     phones: s.lines + ' lines · ' + w.worry + ' worry',
     service: 'AB'[b] + ' now at ' + w.wear[b] + ' wear',
@@ -222,7 +226,7 @@ export function borrow(s, id, say) {
   const d = s.tour.director,
     p = d.active
   const text =
-    transport(s).code + ' · Relief arrived for ' + stories[p.day].jobs[p.focus].title.toLowerCase() + '.'
+    transport(s).code + ' · Relief arrived for ' + duty(s, p.day).jobs[p.focus].title.toLowerCase() + '.'
   s.tour.current.events.push({ at: s.time, text })
   say(s, '', text)
   d.seats--

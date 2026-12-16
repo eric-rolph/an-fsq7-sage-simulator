@@ -14,6 +14,7 @@ def play(page, root, steps, width, pictures, limit):
     page.clock.pause_at(start + timedelta(minutes=1))
     page.goto(root)
     page.goto(root + "center/live.html?evenings")
+    page.locator("#live:not([inert])").wait_for()
     page.evaluate("document.fonts.ready")
     popup = page.locator("#boardPanel")
     canvas = page.locator("#glass")

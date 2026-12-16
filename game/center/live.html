@@ -7,7 +7,7 @@
     <title>SAGE • Thirteen Days</title>
     <meta
       name="description"
-      content="Lead a SAGE direction center through the thirteen days of the Cuban Missile Crisis. One crew, two computers and a city on edge."
+      content="Work the situation display and direct three watches in the Boston Air Defense Sector during the thirteen days of the Cuban Missile Crisis."
     />
     <link rel="icon" href="../art/star.svg" />
     <link rel="stylesheet" href="../style.css" />
@@ -21,7 +21,29 @@
     <link rel="stylesheet" href="director-plan.css" />
     <link rel="stylesheet" href="first-watch.css" />
     <link rel="stylesheet" href="first-cases.css" />
-    <script type="module" src="sector.js"></script>
+    <link rel="stylesheet" href="picture.css" />
+    <link rel="stylesheet" href="picture-panels.css" />
+    <style>
+      #live[inert] {
+        visibility: hidden;
+      }
+    </style>
+    <script type="module">
+      const params = new URLSearchParams(location.search)
+      if (['archive', 'evenings', 'short', 'daily'].some((name) => params.has(name))) {
+        await import('./sector.js')
+      } else {
+        for (const sheet of document.querySelectorAll('link[rel=stylesheet]')) {
+          if (
+            !['../style.css', 'radar.css', 'picture.css', 'picture-panels.css'].includes(
+              sheet.getAttribute('href'),
+            )
+          )
+            sheet.disabled = true
+        }
+        await import('./picture.js')
+      }
+    </script>
   </head>
   <body class="live sector">
     <main class="instrument" id="live" inert>
@@ -37,7 +59,9 @@
         <div class="on-time"><label id="countLabel">Watch</label><b id="watchNo"></b></div>
         <div class="on-time"><label id="scoreLabel">Accepted</label><b id="score"></b></div>
         <span id="sceneState" hidden>Clock stopped</span>
-        <button id="roomToggle" data-do="roomToggle" class="console-key" aria-expanded="false" hidden>Crew &amp; display</button>
+        <button id="roomToggle" data-do="roomToggle" class="console-key" aria-expanded="false" hidden>
+          Crew &amp; display
+        </button>
         <button class="tool" id="logButton" data-do="log" aria-label="Watch log">
           <i data-icon="manual"></i><span>Watch log</span>
         </button>

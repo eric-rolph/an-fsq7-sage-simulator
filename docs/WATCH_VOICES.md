@@ -1,5 +1,15 @@
 # Voices on the watch
 
+## Air surveillance
+
+[Take the watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) and touch track 47. Jean passes you the scope. Al comes back with the identification. As soon as the name appears on the glass, Jean can see it at her console too.
+
+The new [cue sheet](../game/center/picture-voice.js) contains 26 synthetic recordings. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. All of these parts are fictional. Select the intercom to hear the current line again. Every report can be worked with the sound off.
+
+The cast and recording process are shared with the earlier watch. The examples below refer to that [archived campaign](ARCHIVED_WATCH.md).
+
+## Earlier watch
+
 On October 17, Bill has the depot on the telephone. Lou needs a head count.
 
 > **Bill** I’ve got Lou down at the depot. He wants to know how many.
@@ -12,7 +22,7 @@ On October 17, Bill has the depot on the telephone. Lou needs a head count.
 
 Bill is already passing along the count when Ruth cuts in. Listen to how her voice drops when she realizes what could have happened to the girl from Records.
 
-This is an original scene from [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html). We could not verify a surviving recording of a working shift at Boston’s SAGE direction center during October 1962. We used oral histories from people who worked at SAGE sites and contemporary civil aviation reports for the writing. For the performances, we listened to switchboard and radio telephone calls recorded in 1962 and 1963. The people and dialogue in the game are fictional. The game uses synthetic voices throughout.
+This is an original scene from [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive). We could not verify a surviving recording of a working shift at Boston’s SAGE direction center during October 1962. We used oral histories from people who worked at SAGE sites and contemporary civil aviation reports for the writing. For the performances, we listened to switchboard and radio telephone calls recorded in 1962 and 1963. The people and dialogue in the game are fictional. The game uses synthetic voices throughout.
 
 ## Two calls to listen to
 
@@ -60,4 +70,4 @@ We auditioned 46 readings for ten parts. We asked each speaker to play out a sma
 
 The Mercy 6 conversation uses cuts from Jean’s and Al’s auditions. Each of the ten selected performances also gave us a voice for further lines. The [audio credits](../game/center/audio/CREDITS.txt) identify the two Qwen3-TTS models used locally. All the voice references were synthetic. No archival audio or personal voice samples are in the game.
 
-The game has 195 spoken cues. The latest ten cover the first three inquiries, Jean’s call from baggage and two possible endings to Mae’s call home. Thirty-six routine cues reflect the state of the room. When calls pile up, Ruth can cut straight to “Here, I’ve got your copy!” Near the end of a long shift she can lose her place and ask “Where’s my copy?” Each desk follows its own operator’s fatigue. The crew can sound worn out even after the room quiets down.
+The earlier watch has 195 spoken cues. The latest ten cover the first three inquiries, Jean’s call from baggage and two possible endings to Mae’s call home. Thirty-six routine cues reflect the state of the room. When calls pile up, Ruth can cut straight to “Here, I’ve got your copy!” Near the end of a long shift she can lose her place and ask “Where’s my copy?” Each desk follows its own operator’s fatigue. The crew can sound worn out even after the room quiets down.

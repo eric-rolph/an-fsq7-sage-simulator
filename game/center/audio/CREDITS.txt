@@ -22,6 +22,10 @@ synthesized separately. The 24 kHz mono MP3 uses the cue list in intercom.js.
 
 Thirteen Days · Continuous watch
 
+picture.mp3 holds 26 spoken cues, 48 kHz mono, for the sector
+picture campaign. Cue times and captions are in picture-voice.js.
+The same synthetic cast and local recording process are used below.
+
 watch-floor.mp3 holds 195 spoken cues, 48 kHz mono. Cue times,
 captions, speakers and overlaps are in watch-floor.js.
 

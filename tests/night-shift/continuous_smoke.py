@@ -1,372 +1,204 @@
-"""Play a full tour at the public console with Chrome mouse and touch."""
+"""Work the actual CRT with a mouse or touch, then run all 39 shifts in Chrome."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
-from itertools import product
 from pathlib import Path
-import json
-import subprocess
 from playwright.sync_api import sync_playwright, expect
 
 
-def relay_location():
-    # Project the visible pen target independently of the running tab.
-    program = """
-import {continuous,instruct,elapse,END} from './game/center/continuous-model.js'
-import {sectorView} from './game/center/sector-tube.js'
-const {s}=continuous()
-instruct(s,'delegate','watch')
-elapse(s,END)
-const m=sectorView(s).records.find(t=>t.lines[1]==='NE63')
-console.log(JSON.stringify([m.x/1000,m.y/1000]))
-"""
-    return json.loads(
-        subprocess.check_output(
-            ["node", "--input-type=module", "-e", program],
-            cwd=Path(__file__).resolve().parents[2],
-        )
-    )
-
-
-def play(page, root, width, pictures, practice):
+def play(page, root, width, pictures):
     touch = width < 600
-    start = datetime(2026, 12, 15, 1, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 16, 1, tzinfo=timezone.utc)
     page.clock.install(time=start)
     page.clock.pause_at(start + timedelta(minutes=1))
     page.goto(root)
     page.locator("#liveWatch").click()
+    page.locator("#scope-room").wait_for()
     page.evaluate("document.fonts.ready")
-    at = page.locator("#at")
-    title = page.locator("#panelTitle")
-    dialog = page.locator("#boardPanel")
-
-    def press(k, v=None, inside=""):
-        selector = (
-            f'[data-do="{k}"]'
-            + (f'[data-value="{v}"]' if v is not None else "")
-            + ":visible"
-        )
-        if inside:
-            selector = inside + " " + selector
-        element = page.locator(selector).first
-        if touch:
-            element.tap()
-        else:
-            element.click()
+    dialog = page.locator("#brief")
+    copy = page.locator("#copy")
+    clock = page.locator("#now")
+    canvas = page.locator("#glass")
 
     def shot(name):
+        page.clock.run_for(48)
         if pictures:
-            # Allow the canvas to repaint before taking the shot.
-            if not dialog.is_visible():
-                page.clock.run_for(48)
             page.evaluate("scrollTo(0,0)")
-            page.screenshot(path=pictures / f"round-{width}-{name}.png")
+            page.screenshot(path=pictures / f"picture-{width}-{name}.png")
 
-    expect(at).to_have_text("00:00:00")
-    page.clock.run_for(80)
-    if practice:
-        # The player can read the evidence, get a choice wrong, reload, and
-        # correct it without spending time or trust on the first three calls.
-        subject = page.locator("#subject")
-        words = page.locator("#words")
-        correction = words.locator(".case-return")
-        expect(words).to_contain_text("Two numbers")
-        expect(page.locator("#watchstrip")).to_be_hidden()
-        press("start")
-        page.clock.run_for(64)
-        expect(subject).to_contain_text("Which number")
-        shot("first")
-        page.keyboard.press("n")
-        expect(at).to_have_text("00:00:00")
-        press("ask", "idDesk")
-        press("jump")
-        expect(words).to_contain_text("42")
-        expect(words).to_contain_text("40")
-        expect(page.locator('#controls [data-do="file"]')).to_have_count(2)
-        expect(page.locator('#controls')).to_be_in_viewport(ratio=0.98)
-        shot("decision")
-        press("file", "unknown")
-        expect(correction).to_be_visible()
-        before = at.inner_text()
-        page.clock.run_for(1500)
-        expect(at).to_have_text(before)
-        shot("correction")
+    def press(act, value=None, scope=None):
+        if scope is None:
+            scope = "#brief" if dialog.is_visible() else "#scope-room"
+        selector = f'{scope} [data-act="{act}"]'
+        if value is not None:
+            selector += f'[data-value="{value}"]'
+        b = page.locator(selector + ":visible").first
+        if touch:
+            b.tap()
+        else:
+            b.click()
+
+    # Read only displayed symbols, never the answer. Render and hit testing
+    # run separately so a misplaced label or an unclickable mark fails here.
+    def symbols():
+        return page.evaluate("""async () => {
+          const {restore,slot} = await import('./picture-model.js')
+          const {frame} = await import('./picture-console.js')
+          const s=restore(localStorage.getItem(slot))
+          return frame(s,{}).records.map(({id,x,y,lines})=>({id,x,y,lines}))
+        }""")
+
+    def tap(x, y):
+        page.clock.run_for(48)
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        point = box["x"] + box["width"] * x / 1000, box["y"] + box["height"] * y / 1000
+        if touch:
+            page.touchscreen.tap(*point)
+        else:
+            page.mouse.click(*point)
+
+    def mark(number):
+        p = next(m for m in symbols() if m["id"] == number)
+        tap(p["x"], p["y"])
+
+    def mark_new():
+        entries = [p for p in symbols() if "NEW" in p["lines"]]
+        assert len(entries) in (2, 3)
+        for p in entries:
+            tap(p["x"], p["y"])
+        press("file", "send")
+
+    def reload():
         page.reload()
-        expect(correction).to_be_visible()
-        expect(page.locator("#score")).to_have_text("0 / 26")
-        expect(page.locator("#centerKey")).to_contain_text("64 trust")
-        press("file", "known")
-        expect(subject).to_contain_text("Atlantic 42 posted")
-        press("jump")
-        expect(page.locator("#meta")).to_contain_text("C54")
-        expect(words).not_to_contain_text("train")
-        press("ask", "liaison")
-        press("jump")
-        expect(words).to_contain_text("train")
-        press("file", "known")
-        expect(correction).to_be_visible()
-        press("file", "unknown")
-        expect(page.locator("#centerKey")).to_contain_text("64 trust")
-        press("jump")
-        expect(page.locator("#meta")).to_contain_text("Mercy 6")
-        expect(words).not_to_contain_text("Ames")
-        press("ask", "idDesk")
-        press("jump")
-        press("ask", "liaison")
-        press("jump")
-        expect(subject).to_have_text("What does Ames need?")
-        expect(page.locator("#controls")).to_be_in_viewport(ratio=0.98)
-        press("file", "help")
-        expect(subject).to_have_text("Doctor on the way")
-        expect(words).not_to_contain_text("glove")
-        press("jump")
-        expect(page.locator("#watchstrip")).to_be_visible()
-        expect(page.locator("#roomToggle")).to_be_visible()
-        shot("fourth")
-        press("roomToggle")
-        expect(page.locator(".station").first).to_be_visible()
-        press("roomToggle")
-        expect(page.locator(".station").first).to_be_hidden()
-        # The order in force when the detail arrived stays available if the
-        # player tries a different plan, even if neither job needs that desk.
-        press("roster", inside="#watchstrip")
-        press("assign", "chief")
-        press("run", "watch")
-        press("jump")
-        expect(title).to_have_text("The missing glove")
-        press("staff", "0-service")
-        page.reload()
-        press("staff", "0-chief")
-        expect(dialog.locator('[data-value="0-chief"]')).to_have_attribute(
-            "aria-pressed", "true"
-        )
-        print(width, "passed supervised reports, corrections and reload", flush=True)
-        return
-    shot("start")
-    press("menu")
-    press("delegate", inside="#boardPanel")
-    expect(dialog).to_contain_text("Delegate until 08:00")
-    shot("delegate")
-    press("roster", inside="#boardPanel")
-    press("assign", "chief")
-    press("allTeams", "chief")
-    press("recall", "director")
-    press("team", "2")
-    expect(dialog.locator('[data-do="assign"][data-value="chief"]')).to_have_class(
-        "order-key lit"
-    )
-    press("team", "0")
-    press("assign", "balanced")
-    press("recall", "normal")
-    press("team", "1")
-    press("assign", "service")
-    press("team", "2")
-    press("assign", "rest")
-    press("team", "0")
-    shot("orders")
-    press("run", "watch")
-    page.clock.run_for(720)
-    expect(title).to_contain_text("Mercy 6")
-    expect(at).to_have_text("00:05:36")
-    page.reload()
-    expect(title).to_contain_text("Mercy 6")
-    exchange = dialog.locator(".exchange")
-    expect(exchange).to_contain_text("Which one?")
-    expect(exchange.locator("b")).to_have_text(["Jean", "Al", "Jean", "Al"])
-    expect(exchange).not_to_contain_text("Ames")
-    press("hear", inside="#boardPanel")
-    expect(at).to_have_text("00:05:36")
-    shot("recall")
-    press("take", inside="#boardPanel")
-    expect(page.locator("#hold")).to_have_attribute("aria-label", "Resume watch")
-    expect(page.locator("#meta")).to_contain_text("Mercy 6")
-    page.clock.run_for(300)
-    expect(at).to_have_text("00:05:36")
-    canvas = page.locator("#glass")
-    canvas.scroll_into_view_if_needed()
-    x, y = relay_location()
-    box = canvas.bounding_box()
-    point = (box["x"] + box["width"] * x, box["y"] + box["height"] * y)
-    if touch:
-        page.touchscreen.tap(*point)
-    else:
-        page.mouse.click(*point)
-    press("relay")
-    for _ in range(7):
-        if "Captain Ames" in page.locator("#words").inner_text():
-            break
-        press("jump")
-    expect(page.locator("#words")).to_contain_text("Captain Ames")
-    expect(page.locator("#words")).to_contain_text("Ames speaking")
-    page.clock.run_for(48)
-    expect(page.locator("#words .listen-slip")).to_have_count(2)
-    press("audio")
-    expect(page.locator(".listen-slip").first).to_have_text("Sound on")
-    before = at.inner_text()
-    press("listen", "liaison")
-    expect(page.locator("#spoken")).to_have_text("Mercy Six, go ahead.")
-    press("listen", "idDesk")
-    expect(page.locator("#speaker")).to_have_text("Al")
-    expect(at).to_have_text(before)
-    shot("call")
-    press("file", "help")
-    expect(page.locator("#subject")).to_have_text("Doctor on the way")
-    press("resumeTeam")
-    press("speed")
-    press("rate", "1")
+        page.locator("#scope-room").wait_for()
+        page.clock.run_for(48)
+
+    expect(copy).to_contain_text("Unidentified track 47")
+    expect(clock).to_have_text("00:00:00")
     page.clock.run_for(1000)
-    press("speed")
-    press("rate", "3600")
-    page.clock.run_for(400)
-    press("pause")
-    current = at.inner_text()
-    page.clock.run_for(320)
-    expect(at).to_have_text(current)
-    press("take", inside="#watchstrip")
-    press("center")
-    expect(dialog).to_contain_text("Frank")
-    shot("center")
-    press("close")
+    expect(clock).to_have_text("00:00:00")
+    shot("start")
+    tap(768, 339)
+    expect(copy).to_contain_text("brackets")
+    press("request")
+    expect(copy).to_contain_text("AF261")
+    shot("identity")
+    press("file", "unknown")
+    expect(copy).to_contain_text("Put it on 47")
+    reload()
+    expect(copy).to_contain_text("Put it on 47")
+    press("file", "post")
+    press("next")
+    shot("pair")
+    mark("59")
+    expect(copy).to_contain_text("One marked · 59")
+    reload()
+    mark("47")
+    shot("link")
+    press("request")
+    expect(copy).to_contain_text("on 47 only")
+    press("file", "59")
+    assert "UNK" in next(p for p in symbols() if p["id"] == "59")["lines"]
+    press("next")
+    mark("47")
+    press("request")
+    expect(copy).to_contain_text("No acknowledgment")
+    shot("receipt")
+    press("file", "hold")
+    expect(copy).to_contain_text("Boston keeps the watch")
+    press("next")
+    expect(copy).to_contain_text("Report new unknowns")
+    shot("summary")
+    mark_new()
+    expect(copy).to_contain_text("Division has")
+    press("command", scope="#handover")
+    shot("command")
+    press("mode", "shift")
     press("delegate")
-    press("run", "watch")
-    press("jump")
-    expect(title).to_have_text("The missing glove")
-    expect(exchange).to_contain_text("can you try baggage again?")
-    expect(dialog).to_contain_text("min short")
-    expect(dialog).to_contain_text("Put Night on Shop")
-    shot("shortfall")
-    press("staff", "0-service")
-    expect(dialog).not_to_contain_text("min short")
-    expect(dialog).to_contain_text("Both jobs on time")
-    shot("detail")
-    press("focus", "1")
-    page.reload()
-    expect(dialog.locator('[data-do="focus"][data-value="1"]')).to_have_attribute(
-        "aria-pressed", "true"
-    )
-    press("focus", "0")
-    dialog.locator(".extra-help summary").click()
-    press("focus", "1")
-    press("focus", "0")
-    expect(dialog.locator('[data-do="cover"]')).to_be_visible()
-    press("cover")
-    expect(page.locator("#subject")).to_have_text("Eastern 69")
-    expect(page.locator("#promise")).to_be_visible()
-    shot("cover")
-    press("ask", "idDesk")
-    press("jump")
-    press("file", "known")
-    expect(dialog).to_contain_text("freed a clerk")
-    shot("return")
-    press("resumeTeam", inside="#boardPanel")
-    press("board", inside="#watchstrip")
-    dialog.locator(".extra-help summary").click()
-    expect(exchange).to_contain_text("can you try baggage again?")
-    press("hear", inside="#boardPanel")
-    press("checkpoint")
-    expect(dialog).to_contain_text("Jean found the glove")
-    press("resumeTeam", inside="#boardPanel")
-    press("jump")
-    expect(title).to_have_text("Jean found the glove")
-    page.reload()
-    expect(title).to_have_text("Jean found the glove")
-    expect(dialog.locator(".job-result:visible")).to_have_count(2)
-    expect(dialog).to_contain_text("Help Frank check the backup")
-    shot("result")
-    press("continueWatch")
-    for _ in range(12):
-        if title.text_content() == "End of delegation":
-            break
-        press("release")
-        press("jump")
-    expect(title).to_have_text("End of delegation")
-    expect(at).to_have_text("08:00:00")
-    press("take", inside="#boardPanel")
-    press("delegate")
-    press("run", "continuous")
     press("speed")
     press("rate", "14400")
-    page.clock.run_for(400)
-    shot("day")
-    if not dialog.is_visible():
-        press("jump")
-    pages = 0
-    helped_mae = False
-    heard_mae = False
-    while pages < 160:
-        expect(dialog).to_be_visible()
-        subject = title.text_content()
-        if subject == "Last relief":
+    page.clock.run_for(500)
+    expect(dialog).to_contain_text("Who has the track?")
+    shot("orders")
+    press("order", "0-service")
+    reload()
+    expect(dialog).to_contain_text("Both jobs are on schedule")
+    press("cover")
+    shot("cover")
+    number = copy.locator("h1").inner_text().split()[-1].rstrip("?")
+    mark(number)
+    press("request", "priority")
+    press("file", "hold" if "No acknowledgment" in copy.inner_text() else "transfer")
+    expect(dialog).to_contain_text("freed an operator")
+    shot("credit")
+    press("commit")
+    press("next")
+    expect(dialog).to_contain_text("Both jobs on time")
+    shot("result")
+    press("close")
+    for _ in range(30):
+        if "Change of watch" in dialog.inner_text():
             break
-        if pages == 3:
-            page.reload()
-            expect(title).to_have_text(subject)
-        if dialog.locator('[data-do="continueWatch"]').count():
-            expect(dialog.locator(".job-result:visible")).to_have_count(2)
-            if subject == "Mae got through":
-                heard_mae = True
-                expect(dialog.locator(".job-result.missed")).to_have_count(0)
-                shot("home")
-            press("continueWatch")
-            pages += 1
-            continue
-        if "Kennedy addresses" in subject:
-            expect(dialog).to_contain_text("Open a family line")
-            expect(exchange.locator("b")).to_have_text(["Mae", "Evelyn"])
-            press("staff", "2-balanced")
-            shot("news")
-            assert dialog.evaluate("e => e.scrollWidth <= e.clientWidth")
-            press("planCover", "rest-0")
-            expect(page.locator("#promise")).to_contain_text("family line")
-            shot("mae")
-            press("ask", "liaison")
-            press("ask", "idDesk")
-            for _ in range(6):
-                if not page.locator('#controls [data-do="ask"]').count():
-                    break
-                press("jump")
-            shot("family")
-            last_reply = page.locator("#words .reply").last
-            expect(last_reply).to_be_in_viewport(ratio=0.97)
-            reply_box = last_reply.bounding_box()
-            controls = page.locator("#controls")
-            assert reply_box["y"] + reply_box["height"] <= controls.bounding_box()["y"]
-            expect(controls).to_be_in_viewport(ratio=0.98)
-            expect(page.locator("#words")).to_contain_text("Miss Bishop")
-            expect(page.locator("#words")).to_contain_text("My name? It’s Bass")
-            press("file", "unknown")
-            expect(dialog).to_contain_text("freed a clerk")
-            expect(dialog).to_contain_text("Both jobs on time")
-            shot("both")
-            helped_mae = True
-            press("resumeTeam", inside="#boardPanel")
-            press("jump")
-            pages += 1
-            continue
-        if "Moscow accepts" in subject:
-            shot("moscow")
-        press("release")
-        press("jump")
-        pages += 1
-    expect(title).to_have_text("Last relief")
-    assert helped_mae and heard_mae
-    expect(dialog).to_contain_text("312 hours complete")
-    expect(dialog).to_contain_text("of 26 jobs on time")
-    expect(at).to_have_text("00:00:00")
+        if dialog.is_visible():
+            press("close")
+        elif page.locator('#handover [data-act="delegate"]').count():
+            press("delegate")
+        else:
+            press("next")
+    expect(dialog).to_contain_text("Change of watch")
+    expect(clock).to_have_text("08:00:00")
+    press("command")
+    press("mode", "command")
+    press("delegate")
+    news = []
+    for _ in range(240):
+        if dialog.is_visible():
+            title = dialog.locator("h2").inner_text().lower()
+            if "sector handover" in title:
+                break
+            if "kennedy addresses" in title:
+                shot("address")
+                expect(dialog).to_contain_text("DEFCON 3")
+                news.append("Kennedy")
+            if "quarantine in effect" in title:
+                expect(dialog).to_contain_text("NORAD")
+                news.append("NORAD")
+            if "moscow accepts" in title:
+                news.append("Moscow")
+                shot("agreement")
+            if "division wants the picture" in title and dialog.locator('[data-act="cover"]').count():
+                shot("oct22")
+                press("cover")
+                expect(copy).to_contain_text("Report new unknowns")
+                shot("count")
+                mark_new()
+                expect(dialog).to_contain_text("freed an operator")
+                shot("report")
+                press("commit")
+            elif dialog.locator('[data-act="commit"]').count():
+                press("commit")
+            elif dialog.locator('[data-act="swap"]').count():
+                press("swap")
+            else:
+                press("close")
+        elif page.locator('#handover [data-act="delegate"]').count():
+            press("delegate")
+        else:
+            press("next")
+    expect(dialog).to_contain_text("312 hours")
+    assert news == ["Kennedy", "NORAD", "Moscow"]
+    expect(clock).to_have_text("00:00:00")
+    reload()
+    expect(dialog).to_contain_text("Sector handover")
     shot("end")
-    page.reload()
-    expect(title).to_have_text("Last relief")
-    press("journal", inside="#boardPanel")
-    expect(page.locator(".entries").first.locator("details")).to_have_count(39)
-    expect(page.locator(".entries").last.locator("details")).to_have_count(30)
-    shot("journal")
-    print(
-        width,
-        "passed 312h / 39 shifts / 30 bulletins /",
-        pages,
-        "further recalls",
-        flush=True,
-    )
+    press("log")
+    expect(dialog).to_contain_text("Shifts · 39 of 39")
+    expect(dialog).to_contain_text("Duty assignments · 26")
+    shot("book")
+    press("close")
+    expect(dialog).to_contain_text("Sector handover")
+    print(width, "passed direct light-gun input, 312 hours, 39 shifts, 26 jobs and reload", flush=True)
 
 
 if __name__ == "__main__":
@@ -376,25 +208,21 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
-        sizes = [(1440, 900), (390, 844)]
-        for practice, (w, h) in product((True, False), sizes):
-            p = browser.new_page(
-                viewport={"width": w, "height": h}, has_touch=w < 500, is_mobile=w < 500
-            )
+        for width, height in [(1440, 900), (390, 844)]:
+            page = browser.new_page(viewport=dict(width=width, height=height),
+                                    has_touch=width < 600, is_mobile=width < 600)
             errors = []
-            p.set_default_timeout(5000)
-            p.on("pageerror", lambda e: errors.append(str(e)))
-            p.on(
-                "console",
-                lambda m: errors.append(m.text) if m.type == "error" else None,
-            )
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.set_default_timeout(5000)
+            page.set_default_navigation_timeout(30000)
             try:
-                play(p, args.root, w, args.pictures, practice)
+                play(page, args.root, width, args.pictures)
                 assert not errors, errors
             except Exception:
-                print(str(errors).encode("ascii", "replace"))
+                print(errors, page.locator('body').inner_text()[-800:])
                 if args.pictures:
-                    p.screenshot(path=args.pictures / f"round-{w}-error.png")
+                    page.screenshot(path=args.pictures / f"picture-{width}-error.png")
                 raise
-            p.close()
+            page.close()
         browser.close()
