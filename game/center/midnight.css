@@ -1,44 +1,115 @@
-/* A strip of blue carbon from the next desk. Registration holes and a
-   single ink colour distinguish Jean's copy from the watch chief's slip. */
-.jean-copy {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.85em;
-  flex-wrap: wrap;
-  padding: 0.58em 1.1em;
-  margin: 1em -0.24em 0;
-  color: #183d60;
-  background:
-    radial-gradient(circle, #827865 1.7px, #fbf0d7 2px, transparent 2.9px) left 1px center / 9px 12px repeat-y,
-    radial-gradient(circle, #827865 1.7px, #fbf0d7 2px, transparent 2.9px) right 1px center / 9px 12px
-      repeat-y,
-    linear-gradient(98deg, #c4d3cd, #d5e2dc 72%, #c5d5d0);
+/* Read the active watch directly on the instrument. */
+.shared .plot-ticket:not(.link-update) {
+  background: linear-gradient(100deg, #0b202c, #091c27);
+  color: #e3eef0;
+  border: 1px solid #46616d;
   box-shadow:
-    0 1px 1px #3b2c1b55,
-    inset 0 0 0 1px #25425f36;
-  font:
-    500 clamp(15px, 1.25vw, 19px)/1.35 Mono,
-    monospace;
+    inset 0 2px 7px #030b11aa,
+    0 1px 0 #78909c66;
+  padding: clamp(16px, 1.4vw, 27px);
 }
-.jean-copy span {
+.shared .plot-ticket::before {
+  display: none;
+}
+.shared .plot-line {
+  color: #99e1d0;
   font:
-    700 0.98em Barlow,
+    700 15px/1.1 Barlow,
     sans-serif;
-  color: #2a5267;
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
-  margin-right: auto;
+  letter-spacing: 0.075em;
 }
-.jean-copy strong {
-  font-weight: 500;
-  white-space: nowrap;
+.shared .plot-line span:last-child {
+  color: #ffc68a;
 }
-.jean-copy b {
-  font-weight: 600;
+.shared .plot-ticket h1 {
+  color: #fff1d8;
+  margin-block: 0.28em;
+  font-size: clamp(26px, 2.35vw, 42px);
 }
-.jean-copy.stamped {
-  color: #14554f;
+.shared .plot-ticket p.pencil {
+  color: #a5f0d9;
+  border-color: #33505b;
+  margin-top: 0.7em;
+  padding-top: 0.63em;
+}
+.shared .plot-ticket small {
+  color: #ffc093;
+}
+.shared .plot-ticket p b {
+  color: #9ee4cf;
+}
+#scope-room .picture-desk .send-choices button:not(#headset) {
+  flex-direction: column;
+  gap: 5px;
+}
+.send-choices small {
+  font:
+    500 15px/1.1 Plex,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#scope-room.shared .picture-desk {
+  gap: clamp(7px, 1.4vh, 15px);
+}
+#scope-room.shared .picture-desk:has(.link-update) {
+  gap: 7px;
+}
+@media (max-height: 770px), (orientation: portrait), (max-width: 920px) {
+  .shared .plot-ticket:not(.link-update) {
+    padding: 11px 14px;
+  }
+  .shared .plot-line {
+    font-size: 13px;
+  }
+  .shared .plot-ticket h1 {
+    font-size: 24px;
+    margin-block: 0.24em;
+  }
+  .shared .plot-ticket p {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .shared .plot-ticket p.pencil {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+  #scope-room.shared .picture-desk {
+    gap: 7px;
+  }
+  .shared #headset {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .send-choices small {
+    font-size: 14px;
+  }
+}
+@media (orientation: portrait), (max-width: 625px) and (min-height: 560px) {
+  .shared .picture-metal {
+    height: clamp(240px, min(41svh, 95vw, 100svh - 515px), 500px);
+  }
+  .shared .picture-stage {
+    padding-block: 6px;
+  }
+  /* Duties is available just below the actions. Keep enough of the glass
+     visible for the full comparison and the two decision keys. */
+  .shared .picture-desk:has(.link-update) #crew-bar,
+  .shared .picture-desk:has(.link-update) #queue:has(.covering):not(:has(.tasks)) {
+    display: none;
+  }
+  .shared .plot-ticket h1 {
+    font-size: clamp(21px, 6vw, 28px);
+  }
+}
+@media (max-width: 360px), (max-height: 710px) {
+  .shared .plot-ticket:not(.link-update) {
+    padding: 9px 11px;
+  }
+  .shared .plot-ticket p {
+    font-size: 15px;
+    line-height: 1.25;
+  }
 }
 #scope-room.midnight #copy button:disabled {
   background: #253844;
@@ -46,11 +117,6 @@
   border-color: #536472;
   cursor: default;
   box-shadow: none;
-}
-.jean-copy + p.pencil {
-  margin-top: 0.78em;
-  padding-top: 0;
-  border: 0;
 }
 #headset.unheard b::after {
   content: 'Listen';
@@ -169,15 +235,6 @@
   margin-bottom: 0;
 }
 @media (max-width: 590px), (max-height: 690px) {
-  .jean-copy {
-    gap: 10px;
-    margin-top: 10px;
-    padding-block: 6px;
-    font-size: 14px;
-  }
-  .jean-copy span {
-    font-size: 14px;
-  }
   .midnight .plot-ticket h1 {
     font-size: clamp(22px, 6.6vw, 28px);
   }
@@ -214,26 +271,7 @@
   }
 }
 @media (max-width: 360px) {
-  .jean-copy {
-    font-size: 12px;
-    gap: 6px;
-  }
-  .jean-copy span {
-    font-size: 12px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .jean-copy b {
-    animation: carbon-strike 180ms ease-out;
-  }
-  @keyframes carbon-strike {
-    from {
-      transform: translateY(-2px);
-      display: inline-block;
-    }
-    to {
-      transform: translateY(0);
-      display: inline-block;
-    }
+  .send-choices small {
+    font-size: 13px;
   }
 }

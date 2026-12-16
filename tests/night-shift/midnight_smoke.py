@@ -38,14 +38,15 @@ def watch(page, root, width, pictures):
     page.goto(home)
     start_watch = page.locator("#liveWatch")
     expect(start_watch).to_contain_text("Take the midnight watch")
-    expect(page.locator("#invitation")).to_contain_text("Kennedy")
+    expect(page.locator("#invitation")).to_contain_text("NORAD")
+    expect(page.locator("#invitation")).to_contain_text("Soviet air attack")
     if touch:
         start_watch.tap()
     else:
         page.keyboard.press("Enter")
     desk = page.locator("#scope-room")
     slip = page.locator("#copy")
-    carbon = slip.locator(".jean-copy")
+    network = desk.locator("#network")
     clock = page.locator("#now")
     dialog = page.locator("#brief")
     handoff = page.locator("#handover button:visible")
@@ -77,7 +78,16 @@ def watch(page, root, width, pictures):
             selector += f'[data-value="{value}"]'
         button = parent.locator(selector + ":visible")
         expect(button).to_be_enabled()
-        if action in {"request", "file", "next", "cover", "commit", "order", "correct"}:
+        if action in {
+            "site",
+            "broadcast",
+            "file",
+            "next",
+            "cover",
+            "commit",
+            "order",
+            "correct",
+        }:
             # Check before Tab or a touch action can scroll the prompt into view.
             expect(button).to_be_in_viewport(ratio=0.99)
         if touch:
@@ -114,28 +124,27 @@ def watch(page, root, width, pictures):
         assert index()[number] == label
         press("pen", number)
 
-    def try_again(wrong, right, hint):
-        before = slip.inner_text()
-        at = clock.inner_text()
-        press("file", wrong)
-        expect(clock).to_have_text(at)
-        assert slip.inner_text() != before, "The player got no feedback"
-        expect(slip).to_contain_text(hint)
-        expect(
-            slip.locator(f'[data-act="file"][data-value="{wrong}"]')
-        ).to_be_disabled()
-        expect(handoff).to_have_count(0)
-        press("file", right)
-
     settle()
     expect(clock).to_have_text("00:00:00")
     expect(slip).to_be_in_viewport()
     expect(page.locator("#glass")).to_be_in_viewport()
-    expect(slip).to_contain_text(re.compile("Jean", re.I))
-    expect(slip).to_contain_text(re.compile("eight", re.I))
+    expect(slip).to_contain_text("NORAD")
+    expect(slip).to_contain_text("Pine and Bay")
     expect(slip).to_contain_text("47")
     expect(handoff).to_have_count(0)
     shot("arrival")
+    views = {}
+    for site in ("pine", "bay", "cape", "all"):
+        press("site", site, network)
+        views[site] = index()
+        press("close")
+        if site == "pine":
+            shot("single")
+    assert len(views["all"]) == 6
+    assert views["pine"]["47"] == views["bay"]["47"] == "UNK"
+    assert "47" not in views["cape"]
+    assert views["all"] == views["pine"] | views["bay"] | views["cape"]
+    expect(clock).to_have_text("00:00:00")
     press("replay")
     page.clock.run_for(1000)
     if not touch:
@@ -152,50 +161,74 @@ def watch(page, root, width, pictures):
             box["x"] + 0.768 * box["width"], box["y"] + 0.339 * box["height"]
         )
     else:
+        press("site", "bay", network)
         choose("47", "UNK")
-    press("request")
+        expect(network.locator('[data-value="all"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
     expect(slip).to_contain_text("AF261")
-    try_again("unknown", "post", "Put it on 47")
-    expect(carbon).to_be_visible()
-    expect(carbon).to_contain_text("47")
-    expect(carbon).to_contain_text("AF261")
+    press("file", "post")
+    expect(slip).to_contain_text("Air Force 261")
+    for site in ("pine", "bay"):
+        press("site", site, network)
+        assert index()["47"] == "AF261"
+        press("close")
+    press("site", "all", network)
     shot("jean")
     page.goto(home)
     expect(start_watch).to_contain_text("Resume night watch")
     expect(page.locator("#invitation")).to_contain_text("Jean")
+    page.locator("#otherGames").click()
+    page.locator("#opening").click()
+    settle()
+    expect(clock).to_have_text("00:00:00")
+    expect(page.locator("#custody")).to_contain_text("Not saved")
+    choose("47", "UNK")
+    expect(slip.locator('[data-act="file"]')).to_be_enabled()
+    press("home")
+    expect(start_watch).to_contain_text("Resume night watch")
     start_watch.click()
     settle()
-    expect(carbon).to_contain_text("AF261")
+    expect(slip).to_contain_text("Air Force 261")
     press("next")
-    expect(carbon).to_contain_text("59")
-    choose("59", "AF261")
+    expect(slip).to_contain_text("59")
+    choose("47", "AF261")
     reload()
-    choose("47", "AF261")
-    press("request")
-    try_again("47", "59", "Clear it from 59")
-    expect(carbon).to_contain_text(re.compile(r"59\W*UNK", re.I))
+    expect(slip).to_contain_text("Touch 59")
+    choose("59", "AF261")
+    expect(slip).to_contain_text("59 is unidentified")
     shot("duplicate")
-    press("next")
-    choose("47", "AF261")
-    press("request")
-    try_again("transfer", "hold", "Keep 47 at Boston")
+    if touch:
+        press("broadcast", "59")
+        reload()
+        expect(slip).to_contain_text("NORAD has 59")
+        assert index()["59"] == "RPT"
+        press("close")
     expect(handoff).to_have_count(0)
     press("next")
 
     expect(handoff).to_have_count(0)
     shot("count")
     numbers = [number for number, label in index().items() if label == "NEW"]
-    assert len(numbers) == 2 and "59" in numbers, numbers
-    press("pen", numbers[0])
-    # Send an incomplete count. Jean should catch the omission on her copy.
+    if touch:
+        assert len(numbers) == 1 and "59" not in numbers
+        press("pen", "59")
+    else:
+        assert len(numbers) == 2 and "59" in numbers, numbers
+        press("pen", numbers[0])
+    # Deliberately include an already-sent aircraft or omit a new one.
     at = clock.inner_text()
     press("file", "send")
     expect(clock).to_have_text(at)
-    expect(slip.locator(".pencil")).to_contain_text(numbers[1])
+    expect(slip.locator(".pencil")).to_contain_text(
+        "already has 59" if touch else numbers[1]
+    )
     expect(slip.locator('[data-act="file"]')).to_be_disabled()
     expect(handoff).to_have_count(0)
     shot("missing")
-    choose(numbers[1], "NEW")
+    if touch:
+        choose("59", "RPT")
+    choose(numbers[-1], "NEW")
     choose("47", "AF261")
     expect(slip.locator(".pencil")).to_contain_text("47")
     choose("47", "AF261")
@@ -230,6 +263,7 @@ def watch(page, root, width, pictures):
     )
     press("cover")
     expect(slip).to_contain_text("AF261")
+    shot("handover")
     if touch:
         # Send a bad handover. The first returned report should offer an
         # immediate correction without opening the whole duty board.
@@ -242,7 +276,7 @@ def watch(page, root, width, pictures):
         press("correct")
     choose("47", "AF261")
     press("file", "send")
-    feedback = "Division took the correction" if touch else "freed an operator"
+    feedback = "Both centers agree" if touch else "freed an operator"
     expect(dialog.locator(".first-orders")).to_contain_text(feedback)
     expect(dialog.locator(".pr-call")).to_have_count(0)
     shot("filed")
@@ -251,10 +285,11 @@ def watch(page, root, width, pictures):
     press("commit")
     press("next", parent=slip)
     receipt = dialog.locator(".night-record")
-    for entry in [*numbers, "47", "signature", "Frank"]:
+    for entry in [*numbers, "59", "47", "next center", "Frank"]:
         expect(receipt).to_contain_text(entry)
     if touch:
-        expect(receipt).to_contain_text("took the correction")
+        expect(receipt).to_contain_text("corrected the picture")
+        expect(receipt).to_contain_text("minutes early")
     shot("receipt")
     check_paper(receipt)
     print(

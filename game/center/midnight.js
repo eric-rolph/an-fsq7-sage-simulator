@@ -1,6 +1,16 @@
-// The night crew's first count. Read the same register as the glass. The
-// carbon survives the shift in the journal, even when numbers are reused.
-import { answered, canCorrect, clock, current, selectedAll, track } from './picture-model.js'
+// A first watch on the shared picture. The visible actions use the same
+// journal as any later shift, including a watch resumed halfway through.
+import {
+  advance,
+  answered,
+  canCorrect,
+  clock,
+  current,
+  issue,
+  nextStop,
+  selectedAll,
+  track,
+} from './picture-model.js'
 import { forecast } from './director-model.js'
 
 export const atDesk = (s) =>
@@ -15,180 +25,181 @@ export function nightCue(s, modal) {
     if (modal === 'results' && s.midnight && d.history.length === 2)
       return d.history.find((r) => r.index === 0).ok ? 'signed' : 'missed'
     if (modal === 'relief' && s.tour.shift === 1) return 'relief'
-    if (modal === 'relief' && s.tour.shift === 6) return 'later'
     return
   }
   if (!atDesk(s)) return
   const r = s.outcome
   if (r) {
     if (!r.ok) return
-    return ['', 'posted', '', '', 'sent'][r.serial] || null
+    if (r.serial === 1) return 'posted'
+    if (r.serial === 4 && r.marks.length === 2) return 'sent'
+    return null
   }
-  if (t.serial === 1) return answered(s, t) ? 'identified' : t.marks.length ? 'ask' : 'pickup'
-  if (t.serial === 2) return answered(s, t) ? null : selectedAll(t) ? 'paper' : 'double'
-  if (t.serial === 3) return answered(s, t) ? 'hold' : null
+  if (t.serial === 1) return answered(s, t) ? 'identified' : 'first'
+  if (t.serial === 2) return 'double'
+  if (t.serial === 3) return 'hold'
   return 'count'
 }
 
-const text = (words) => `<p>${words}</p>`
-const prompt = (words) => `<p class="pencil">${words}</p>`
-const copy = (label, items, signed = false) =>
-  `<div class="jean-copy${signed ? ' stamped' : ''}"><span>${label}</span>${items.map(([id, code]) => `<strong>${id} <b>${code}</b></strong>`).join('')}</div>`
-function carbon(s, ids) {
-  const marks = ids.map((id) => track(s, id)).filter(Boolean)
-  return copy(
-    'Jean’s copy',
-    marks.map((m) => [m.id, m.code]),
-  )
+// Let the operator select the disputed aircraft directly. Keep the
+// underlying lookup and cross-check in the journal for existing saves.
+export function touchOpening(s, id) {
+  const t = current(s)
+  if (!atDesk(s) || s.outcome || !t || t.serial > 2 || !t.ids.includes(id)) return false
+  if (!answered(s, t)) {
+    for (const n of t.ids) if (!t.marks.includes(n)) issue(s, 'pen', n)
+    if (t.ready == null) issue(s, 'request')
+    nextStop(s)
+  }
+  if (t.serial === 2 && answered(s, t)) issue(s, 'file', id)
+  return true
+}
+
+// Give the routine transfer to the crew. Stop on the next task or alert.
+export function crewTransfer(s) {
+  const t = current(s)
+  if (!atDesk(s) || t?.serial !== 3 || s.outcome || s.alerts.length) return false
+  issue(s, 'delegate')
+  while (current(s) === t && s.tour.auto) {
+    if (!advance(s, 1)) break
+  }
+  if (s.tour.auto) issue(s, 'manual')
+  if (!current(s) && !s.alerts.length) nextStop(s)
+  return true
+}
+
+export function broadcastKeys(s, key, otherwise) {
+  const r = s.outcome
+  if (s.edition !== 2 || !r?.ok || !['identity', 'pair'].includes(r.kind)) return ''
+  if (r.sent) return ''
+  const id = r.marks.find((n) => track(s, n)?.code === 'UNK')
+  if (!id || !s.lines) return ''
+  const cost = s.lines === 1 ? 'Use last line' : 'Use 1 of ' + s.lines + ' lines'
+  return `<div class="key-row send-choices">${key('broadcast', 'Send ' + id + ' now<small>' + cost + '</small>', id)}
+    ${otherwise}</div>`
 }
 
 export function openingSlip(s, { slip, pair, key, next }) {
   const t = current(s),
-    r = s.outcome,
-    seen = track(s, s.selected)
-  const ticket = (title, body, keys = '') => slip('Boston  /  Night watch', title, body, keys, '16 Oct 62')
-  const file = (v, label) => key('file', label, v, '', t.tried && v !== t.answer)
-  const check = (label) => key('request', label, '', 'primary')
-  const first = carbon(s, ['47', '59'])
+    r = s.outcome
+  const pending = s.contacts.filter((m) => m.code === 'NEW' || m.code === 'UNK').length
+  const status = t?.serial === 2 ? 'Name conflict' : pending ? `${pending} to check` : 'Up to date'
+  const ticket = (title, body, action = '', hint = '') =>
+    slip(
+      `Boston · ${s.contacts.length} aircraft`,
+      title,
+      `<p>${body}</p>` + (hint ? `<p class="pencil">${hint}</p>` : ''),
+      action,
+      status,
+      'live-board',
+    )
+  const early = s.broadcasts?.find((e) => e.serial === 2)
   if (r) {
     if (!r.ok) return null
     switch (r.serial) {
       case 1:
         return ticket(
-          '47 is on Jean’s copy',
-          text('The diamond turns into a circle. Jean crosses 47 off her list of unknowns.') + first,
-          next('Answer Al'),
+          '47 is Air Force 261',
+          'The diamond became a circle. Everyone in the center can see that 47 is a known flight.',
+          next('Continue watch'),
         )
       case 2:
+        if (r.sent)
+          return ticket(
+            'NORAD has 59',
+            `The dot in the diamond means you’ve reported it. Jean can skip 59 next time. You have ${s.lines} priority ${s.lines === 1 ? 'line' : 'lines'} left.`,
+            next('Continue watch'),
+          )
         return ticket(
-          '59 goes on the list',
-          text('47 keeps its name. A diamond appears beside 59. Jean pencils it in under “Unknowns.”') +
-            first,
-          next('Check the handover'),
+          '59 is unidentified',
+          s.lines
+            ? 'NORAD still sees a routine flight. Call now to correct it, or wait for the next update and save a priority line for later.'
+            : 'You’re out of priority lines. Include 59 in the next update to NORAD.',
+          broadcastKeys(s, key, key('next', 'Wait<small>Next update · Free</small>')) || next('Next update'),
         )
       case 3:
         return ticket(
-          'Boston keeps the watch',
-          text(
-            'Jean leaves 47 on Boston’s sheet until the other center signs. Division headquarters is back on the line for a count of the unknowns.',
-          ) + first,
-          next('Help Jean with the count'),
+          'Boston still has 47',
+          'Jean is following 47 until the next center takes over.',
+          next('Update NORAD'),
         )
       case 4:
         return ticket(
-          'Boston calls it in',
-          text('Division has both numbers. A few minutes ago, 59 would have gone unreported.') +
-            copy(
-              'Jean sent',
-              r.marks.map((id) => [id, 'RPT']),
-              true,
-            ) +
-            prompt('RPT means reported. Both stay on the screen.'),
+          'NORAD has both aircraft',
+          early
+            ? `Headquarters already knew about 59. You added ${r.marks[0]}. Both diamonds stay on the screen until somebody identifies them.`
+            : `You sent ${r.marks.join(' and ')} as unidentified. They stay on the screen. The dot inside a diamond means headquarters knows about it.`,
           next('Answer the computer room'),
         )
     }
   }
-  const wrong = seen && !t.ids.includes(seen.id) && !t.marks.includes(seen.id)
-  const tip = (words) => prompt(wrong ? `${seen.id} is ${seen.code}. ${words}` : words)
-  const mistake = (words) => (t.tried ? prompt(words) : '')
+  const seen = track(s, s.selected)
+  const wrong = seen && !t.ids.includes(seen.id)
   if (t.serial === 1) {
     if (!t.marks.length)
       return ticket(
-        'Unidentified track 47',
-        text(
-          'You’re in charge of Boston’s air defense watch until eight. Jean’s reading the flight list to headquarters. She’s one name short.',
-        ) + tip('Touch the bright diamond marked 47.'),
+        'One unidentified aircraft',
+        'Pine and Bay both show 47. SAGE combines their reports into one picture. NORAD needs to know if this is a flight we expect.',
+        '',
+        wrong
+          ? `${seen.id} is already identified. Touch the diamond marked 47.`
+          : 'Touch the bright diamond marked 47.',
       )
     if (!answered(s, t))
       return ticket(
-        'Jean needs a name',
-        text('The brackets are on 47. UNK means nobody’s identified it yet. Al has the flight plans.') +
-          carbon(s, ['47']),
-        check('Ask Al about 47'),
+        'Who’s flying 47?',
+        'Al has the flight plans.',
+        key('request', 'Check flight plans', '', 'primary'),
       )
     return ticket(
-      'What goes on 47?',
-      text('Al’s slip reads AF261. Whatever you enter will appear on Jean’s screen, too.') +
-        mistake('Al confirmed AF261. Put it on 47.') +
-        carbon(s, ['47']),
-      pair(file('unknown', 'Leave it blank'), file('post', 'Post AF261')),
+      'It’s a scheduled flight',
+      'Al checked the flight plan. The computer calls this plane 47. Its flight name is Air Force 261, or AF261.',
+      key('file', 'Put AF261 on every screen', 'post', 'primary'),
     )
   }
-  if (t.serial === 2) {
-    if (!selectedAll(t))
-      return ticket(
-        'Al stops the count',
-        text(
-          'The name you put on 47 just appeared on a second aircraft. With both circles on her screen, Jean will report zero unknowns.',
-        ) +
-          first +
-          tip(
-            t.marks.length
-              ? 'One marked · ' + t.marks[0] + '. Touch the other AF261.'
-              : 'Touch both circles labeled AF261.',
-          ),
-      )
-    if (!answered(s, t))
-      return ticket(
-        'Which entry can we trust?',
-        text('Al has one flight plan. Jean has two entries.') + first,
-        check('Have Al check the original'),
-      )
+  if (t.serial === 2)
     return ticket(
-      'Which name comes off?',
-      text('Al’s original has AF261 on 47 only. Leave both aircraft on the screen.') +
-        mistake('Keep the name on 47. Clear it from 59.') +
-        first,
-      pair(file('47', 'Clear 47’s name'), file('59', 'Clear 59’s name')),
+      'AF261 just appeared twice',
+      'You put AF261 on 47. Now 59 has the same name. Leave it there and we’ll tell NORAD we know both planes.',
+      '',
+      t.tried
+        ? '47 is the flight Al confirmed. Touch 59 to clear the other name.'
+        : wrong
+          ? 'Choose one of the two circles marked AF261.'
+          : 'Touch the plane with the wrong name to clear it.',
     )
-  }
-  if (t.serial === 3) {
-    if (!t.marks.length)
-      return ticket(
-        'Who’s watching 47?',
-        text(
-          'Jean offered 47 to the next air defense center. If she crosses it off too soon, neither room will count it.',
-        ) + tip('Select 47 to check for a reply.'),
-      )
-    if (!answered(s, t))
-      return ticket(
-        'Has the other center signed?',
-        text('Jean has them on the phone. She needs a signature before she can take 47 off Boston’s sheet.') +
-          carbon(s, ['47']),
-        check('Ask Jean for the receipt'),
-      )
+  if (t.serial === 3)
     return ticket(
-      'Whose count includes 47?',
-      text('No acknowledgment yet. The other center has the offer, but the receipt is blank.') +
-        mistake('No signature. Keep 47 at Boston.') +
-        copy('Receipt', [['47', '—']]),
-      pair(file('transfer', 'Sign over'), file('hold', 'Keep at Boston')),
+      'Who’s watching 47?',
+      'The next center hasn’t taken over yet. Jean can keep 47 on Boston’s screen while you work on the unknowns.',
+      key('crew-transfer', 'Let Jean watch 47', '', 'primary'),
     )
-  }
   const count = t.marks.length
   const extra = t.marks.find((id) => !t.ids.includes(id))
   const missing = t.ids.find((id) => !t.marks.includes(id))
   const advice = extra
-    ? `${extra} already has a name. Touch it again to leave it out.`
+    ? track(s, extra).code === 'RPT'
+      ? `NORAD already has ${extra}. Touch it again to leave it out.`
+      : `${extra} already has a name. Touch it again to leave it out.`
     : missing
-      ? `Jean still has ${missing} on her sheet. Look for its diamond.`
-      : 'Both desks agree. Send the count.'
+      ? `${missing} is missing. Look for its diamond.`
+      : 'Ready to send. Both pictures will agree.'
   return ticket(
-    'Report new unknowns',
-    text('Jean has 59 on her sheet. A second unknown just came in. She needs both numbers.') +
-      prompt(t.checked ? advice : 'Touch each diamond marked NEW. Touch again to undo.') +
-      (count
-        ? copy(
-            'Your count',
-            t.marks.slice(0, 3).map((id) => [id, track(s, id).code]),
-          )
-        : ''),
+    'Update NORAD',
+    early
+      ? 'Jean has 47. NORAD already knows about 59. Which unidentified plane is new?'
+      : 'Jean is watching 47. A second unidentified plane has joined 59. Send both to headquarters.',
     count
       ? pair(
           key('clear', 'Start over'),
-          key('file', 'Give Jean ' + count, 'send', 'primary', t.checked && !selectedAll(t)),
+          key('file', 'Send ' + count + ' to NORAD', 'send', 'primary', t.checked && !selectedAll(t)),
         )
       : '',
+    t.checked
+      ? advice
+      : count
+        ? 'Selected · ' + t.marks.join(' · ') + '  /  Touch again to undo.'
+        : 'Touch each diamond marked NEW.',
   )
 }
 
@@ -212,15 +223,15 @@ export function nightOrders(s, key) {
   const filed = s.reports[0]
   if (filed && !filed.ok) {
     const retry = canCorrect(s)
-    const reason = filed.late ? 'The list came in late.' : 'The list and the receipts don’t agree.'
+    const reason = filed.late ? 'Our update came in late.' : 'The centers disagree about who’s watching 47.'
     const cost = retry
       ? 'Jean can call in one correction now. It costs one priority line.'
-      : 'Records will have to check the list.'
+      : 'Records will check the disagreement.'
     return `<section class="picture-report first-orders">
-      <h2>Division sent the sheet back</h2>
-      <p>${reason} Two flights have signatures. Only AF261, the name you put on 47, still belongs on Boston’s sheet.</p>
+      <h2>Check the handover</h2>
+      <p>${reason} The other center took two flights. Only AF261, the flight you identified, stays with Boston.</p>
       <p class="pr-note">${cost} Division’s confidence is down eight points.</p>
-      <div class="pr-actions">${retry ? key('correct', 'Correct the list', '', 'primary') : ''}${key('commit', 'Leave it to Records')}</div>
+      <div class="pr-actions">${retry ? key('correct', 'Fix the picture', '', 'primary') : ''}${key('commit', 'Leave it to Records')}</div>
       </section>`
   }
   const eta = forecast(s)
@@ -238,27 +249,27 @@ export function nightOrders(s, key) {
       ? 'Jean gets the answer sooner. Frank will be working alone until she’s done.'
       : 'Unless you send help, Frank will miss his deadline.'
   const heading = filed?.corrected
-    ? 'Division took the correction'
+    ? 'Both centers agree'
     : filed
-      ? 'Division took your report'
+      ? 'Boston is watching 47'
       : 'Who gets the night crew?'
   const update = filed?.corrected
-    ? 'Jean has 47 back on the sheet. The correction took the time she’d have saved on the phones.'
+    ? '47 is back on our screen. The correction took the time Jean would have saved on the phones.'
     : filed
-      ? `47 stays on Boston’s sheet. By taking the scope you freed an operator for ${s.outcome.released} minutes to help Jean.`
-      : 'The relief crew is helping Jean get that signature for 47. Frank needs the spare computer ready in case the other one quits.'
+      ? `By taking the scope you freed an operator for ${s.outcome.released} minutes to help Jean.`
+      : 'Jean needs the next center to take over 47. Frank needs a hand with the second computer. If the first one quits, that spare keeps every screen in the room alive.'
   const actions = filed
     ? key('commit', 'Give crew the scope', '', 'primary') + key('close', 'Stay at the scope')
-    : key('cover', 'Work the report', '', 'primary') + key('commit', 'Let the crew file')
+    : key('cover', 'Check the handover', '', 'primary') + key('commit', 'Let the crew check')
   return `<section class="picture-report first-orders">
     <h2>${heading}</h2>
     <p>${update}</p>
     <div class="pr-keys" aria-label="Assign the night crew" role="group">
     ${choice('phones', 'Help Jean', 'Phones') + choice('service', 'Help Frank', 'Computer room')}</div>
     <div class="night-forecast" aria-live="polite">
-    ${line(0, 'Jean · Get receipt') + line(1, 'Frank · Spare ready')}
+    ${line(0, 'Jean · Transfer 47') + line(1, 'Frank · Spare ready')}
     <p>${effect}</p></div>
-    <p>${filed ? 'The crew will keep these orders each night until you change them. They’ll call when they need you.' : 'Division wants the flights Boston still carries. Work the report yourself to free up an operator for Jean.'}</p>
+    <p>${filed ? 'The crew will keep these orders each night until you change them. They’ll call when they need you.' : 'Check which flights the other center has taken. Doing it yourself frees another operator for Jean.'}</p>
     <div class="pr-actions">${actions}</div>
     </section>`
 }
@@ -271,23 +282,26 @@ export function firstReceipt(s) {
   if (!s.midnight || jobs.length !== 2) return ''
   const { at, ids, ok } = s.midnight
   const count = ok
-    ? 'Jean gave Division ' + ids.join(' and ') + ' as unknowns.'
-    : 'Division returned the first count for a check.'
+    ? 'NORAD received ' + ids.join(' and ') + ' as unidentified.'
+    : 'Headquarters asked for another count.'
   const items = [{ at, line: count }]
+  const early = s.broadcasts?.find((call) => call.serial === 2)
+  if (early)
+    items.push({
+      at: early.at,
+      line: `Your priority call put ${early.id} on NORAD’s display ${Math.floor(((at - early.at) * 8) / 60)} minutes early.`,
+    })
   const report = s.reports.find((r) => r.day === 0)
   if (report)
     items.push({
       at: report.at,
-      line:
-        report.ok && !report.corrected
-          ? 'Boston still carried 47 on the signed list.'
-          : 'Division questioned the list of handovers.',
+      line: report.ok && !report.corrected ? 'Boston kept watch on 47.' : 'The centers disagreed over 47.',
     })
   if (report?.corrected)
     items.push({
       at: report.corrected.at,
       line: report.corrected.ok
-        ? 'Division took the correction. Boston kept 47.'
+        ? 'Boston corrected the picture and kept 47.'
         : 'The correction went to Records for review.',
     })
   for (const j of jobs)
@@ -296,7 +310,7 @@ export function firstReceipt(s) {
       line:
         j.index === 0
           ? j.ok
-            ? 'Jean got the signature. Boston took 47 off the count.'
+            ? 'Jean heard the next center take over 47.'
             : 'Both rooms counted 47. Jean has to call back.'
           : j.ok
             ? 'Frank had the spare computer ready on time.'

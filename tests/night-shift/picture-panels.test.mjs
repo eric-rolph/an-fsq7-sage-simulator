@@ -123,12 +123,12 @@ test('the chief can always split the crew. The plan distinguishes scope custody 
   const s = assignment(0)
   // A live entry must be handled before the chief can issue the paper.
   assert.match(plan(s), /Take a track/)
-  assert.doesNotMatch(plan(s), /Work the report/)
+  assert.doesNotMatch(plan(s), /Check the picture/)
   s.queue = []
   s.active = null
   const html = plan(s)
   assert.match(html, /data-value="0-chief"[^>]*>Split jobs/)
-  assert.match(html, /Work the report/)
+  assert.match(html, /Check the picture/)
   assert.match(html, /Hand scope to crew/)
   assert.match(html, /Return to watch/)
   assert.match(html, /00:55/)

@@ -227,7 +227,7 @@
         <h2>Thirteen Days</h2>
         <p class="period">Cuban Missile Crisis · <span id="date">16 October 1962</span></p>
         <p id="invitation">
-          In six days, Kennedy will tell the country about Soviet missiles in Cuba. Tonight, you have Boston’s midnight watch.
+          NORAD is watching for a Soviet air attack. You run Boston’s SAGE center. Can your crew account for every aircraft over New England?
         </p>
         <button class="primary" id="liveWatch">
           <i data-icon="play"></i><span>Take the midnight watch</span>
@@ -245,6 +245,7 @@
       <button class="close" id="closeGames" aria-label="Close"><i data-icon="close"></i></button>
       <h2 id="games-title">Other games</h2>
       <nav aria-label="Other games">
+        <button id="opening"><i data-icon="play"></i>Replay opening · No save</button>
         <button id="shortWatch"><i data-icon="calendar"></i><span>Air Defense · 3 nights</span></button>
         <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
         <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
@@ -299,6 +300,7 @@
           $('games').close()
       }
       $('liveWatch').onclick = () => (location.href = './center/live.html')
+      $('opening').onclick = () => (location.href = './center/live.html?opening')
       $('shortWatch').onclick = () => (location.href = './center/live.html?short')
       $('play').onclick = () => (location.href = './center/?desk=radar')
       $('manage').onclick = () => (location.href = './center/')

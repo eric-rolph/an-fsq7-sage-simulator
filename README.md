@@ -4,13 +4,15 @@
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Midnight, October 16, 1962. Jean has headquarters on the phone. She’s down to the last blank on her flight list. When you put a name on track 47, she sees it on her console too. Then Al spots the same name on a second aircraft.
+Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Two radar sites show the same unidentified aircraft. The shared screen shows it once, under the number 47.
+
+[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). When a second plane turns up with the same flight name, correct the picture on the glass. Decide whether to tell headquarters immediately or save a priority line.
 
 In **Thirteen Days**, work a SAGE console and direct the sector watch through the Cuban Missile Crisis. Select symbols on the glass, correct disputed identities, keep track of who has accepted a handover and send Division a count of the unknowns. The 312-hour clock carries the picture, three crews and two computers across 39 shifts.
 
 Choose **Command desk** to set standing orders and decide when the chief should interrupt you. On October 22, as Kennedy addresses the country, the evening crew needs relief and Division wants a fresh count. Take the scope yourself to free an operator, or leave the work to the crew and live with the report they send.
 
-Each day, compare the signed slips with the labels on the glass. A withdrawn signature can put an aircraft back on Boston’s count. If the job board runs short, call the next crew in early and they’ll carry that fatigue into their own watch.
+Each day, check your screen against another desk’s. A flight the next center took over can come back to Boston. If you need more operators, call the next crew in early. They’ll carry that fatigue into their own watch.
 
 The [guide](docs/THIRTEEN_DAYS.md) separates the historical setting from the fictional console cases. The [previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) and [earlier continuous campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive) retain their own saves.
 

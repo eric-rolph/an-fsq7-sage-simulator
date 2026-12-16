@@ -65,15 +65,16 @@ def play(page, root, width, pictures):
 
     def mark_new():
         entries = [p for p in symbols() if "NEW" in p["lines"]]
-        assert len(entries) in (2, 3)
-        if "16 OCT" in page.locator("#calendar").inner_text():
-            assert "59" in [p["id"] for p in entries]
+        assert len(entries) == 2
+        assert "59" in [p["id"] for p in entries]
         for p in entries:
             tap(p["x"], p["y"])
         press("file", "send")
+        sent = {p["id"] for p in symbols() if "RPT" in p["lines"]}
+        assert sent == {p["id"] for p in entries}
 
     def work_report():
-        # Read only the carbon copy and labels, as a player would.
+        # Read only the other desk's entries and the labels on the glass.
         rows = copy.locator("dl.carbon > div").evaluate_all(
             "(rows) => rows.map(r=>[r.firstChild.textContent, r.lastChild.textContent])"
         )
@@ -118,6 +119,7 @@ def play(page, root, width, pictures):
             reload()
             expect(copy).to_contain_text("agrees")
         shot("report-" + page.locator("#calendar").inner_text()[:2])
+        expect(copy.locator('[data-act="file"]')).to_be_in_viewport(ratio=0.99)
         press("file", "send")
         if correcting:
             expect(dialog).to_contain_text("accepted the correction")
@@ -130,7 +132,9 @@ def play(page, root, width, pictures):
         page.locator("#scope-room").wait_for()
         page.clock.run_for(48)
 
-    expect(copy).to_contain_text("Unidentified track 47")
+    expect(copy).to_contain_text("47")
+    expect(copy).to_contain_text("NORAD")
+    expect(page.locator('#network [data-value="all"]')).to_have_attribute("aria-pressed", "true")
     expect(clock).to_have_text("00:00:00")
     page.clock.run_for(1000)
     expect(clock).to_have_text("00:00:00")
@@ -142,38 +146,36 @@ def play(page, root, width, pictures):
         press("grid")
         press("close")
     tap(768, 339)
-    expect(copy).to_contain_text("brackets")
-    press("request")
     expect(copy).to_contain_text("AF261")
     shot("identity")
-    press("file", "unknown")
-    expect(copy).to_contain_text("Put it on 47")
     reload()
-    expect(copy).to_contain_text("Put it on 47")
+    expect(copy.locator('[data-act="file"][data-value="post"]')).to_be_enabled()
     press("file", "post")
+    assert [p["id"] for p in symbols() if "AF261" in p["lines"]] == ["47"]
     press("next")
+    assert {p["id"] for p in symbols() if "AF261" in p["lines"]} == {"47", "59"}
     shot("pair")
-    mark("59")
-    expect(copy).to_contain_text("One marked · 59")
+    # Deliberately choose the confirmed flight. The correction should survive
+    # a reload, with both labels still present until we touch the other one.
+    mark("47")
+    expect(copy.locator(".pencil")).to_contain_text("59")
     reload()
-    mark("47")
+    expect(copy.locator(".pencil")).to_contain_text("59")
+    assert {p["id"] for p in symbols() if "AF261" in p["lines"]} == {"47", "59"}
     shot("link")
-    press("request")
-    expect(copy).to_contain_text("on 47 only")
-    press("file", "59")
+    mark("59")
     assert "UNK" in next(p for p in symbols() if p["id"] == "59")["lines"]
+    assert [p["id"] for p in symbols() if "AF261" in p["lines"]] == ["47"]
+    # Wait for the regular update so 59 must still be in the shared count.
+    expect(copy.locator('[data-act="broadcast"][data-value="59"]')).to_be_enabled()
+    shot("priority")
     press("next")
-    mark("47")
-    press("request")
-    expect(copy).to_contain_text("No acknowledgment")
-    shot("receipt")
-    press("file", "hold")
-    expect(copy).to_contain_text("Boston keeps the watch")
-    press("next")
-    expect(copy).to_contain_text("Report new unknowns")
+    expect(copy).to_contain_text("NORAD")
+    expect(copy).to_contain_text("47")
     shot("summary")
     mark_new()
-    expect(copy).to_contain_text("Division has")
+    expect(copy).to_contain_text("NORAD")
+    expect(copy).to_contain_text("59")
     press("command", scope="#handover")
     shot("command")
     press("mode", "shift")

@@ -13,7 +13,15 @@ import {
 } from '../../game/center/picture-model.js'
 import { consoleSlip, key } from '../../game/center/picture-console.js'
 import { forecast } from '../../game/center/director-model.js'
-import { firstReceipt, atDesk, nightCue, nightOrders, nightPlan } from '../../game/center/midnight.js'
+import {
+  firstReceipt,
+  atDesk,
+  nightCue,
+  nightOrders,
+  nightPlan,
+  touchOpening,
+  crewTransfer,
+} from '../../game/center/midnight.js'
 import { clips, recording } from '../../game/center/midnight-voice.js'
 import { clips as picture } from '../../game/center/picture-voice.js'
 import { clips as floor } from '../../game/center/watch-floor.js'
@@ -30,7 +38,7 @@ function opening(seed = 0, edition = 2) {
   ]) {
     for (const id of ids) send(s, 'pen', id)
     if (edition === 2 && ids.length === 2) {
-      assert.equal(nightCue(s), 'paper')
+      assert.equal(nightCue(s), 'double')
       assert.equal(consoleSlip(s).match(/AF261/g).length, 2)
     }
     send(s, 'request')
@@ -41,6 +49,70 @@ function opening(seed = 0, edition = 2) {
   }
   return s
 }
+
+test('touching the glass finds the flight and fixes the name in either order of an old selection', () => {
+  for (const existing of [[], ['47'], ['59'], ['59', '47']]) {
+    const s = create(53)
+    assert.equal(touchOpening(s, '12'), false)
+    assert.ok(touchOpening(s, '47'))
+    assert.equal(nightCue(s), 'identified')
+    send(s, 'file', 'post')
+    nextStop(s)
+    for (const id of existing) send(s, 'pen', id)
+    assert.ok(touchOpening(s, '47'))
+    assert.ok(current(s).tried)
+    assert.ok(touchOpening(s, '59'))
+    assert.equal(track(s, '47').code, 'AF261')
+    assert.equal(track(s, '59').code, 'UNK')
+    assert.deepEqual(restore(save(s)), s)
+  }
+})
+
+test('one priority line changes what headquarters knows and leaves the seeded flight and the crew intact', () => {
+  for (const seed of [0, 17, 122]) {
+    const s = create(seed)
+    touchOpening(s, '47')
+    send(s, 'file', 'post')
+    nextStop(s)
+    touchOpening(s, '59')
+    const normal = restore(save(s))
+    assert.equal(issue(s, 'broadcast', '47'), false)
+    send(s, 'broadcast', '59')
+    assert.equal(issue(s, 'broadcast', '59'), false)
+    assert.equal(s.lines, normal.lines - 1)
+    for (const watch of [normal, s]) {
+      nextStop(watch)
+      assert.equal(crewTransfer(watch), true)
+      assert.equal(watch.tour.current.personal, 2)
+      assert.equal(watch.tour.current.calls, 3)
+      assert.equal(track(watch, '47').held, true)
+      assert.deepEqual(restore(save(watch)), watch)
+    }
+    assert.equal(s.random, normal.random)
+    assert.equal(s.time, normal.time)
+    assert.deepEqual(
+      current(s).ids,
+      current(normal).ids.filter((id) => id !== '59'),
+    )
+    assert.equal(current(s).ids.length, 1)
+    assert.equal(track(s, '59').code, 'RPT')
+    assert.equal(track(normal, '59').code, 'NEW')
+    send(s, 'pen', current(s).ids[0])
+    send(s, 'file', 'send')
+    assert.notEqual(nightCue(s), 'sent', 'the actor should not say she just sent two')
+    nextStop(s)
+    send(s, 'order', '0-service')
+    send(s, 'cover')
+    send(s, 'ack')
+    send(s, 'pen', '47')
+    send(s, 'file', 'send')
+    send(s, 'ack')
+    send(s, 'delegate')
+    nextStop(s)
+    assert.match(firstReceipt(s), /59 on NORAD’s display 18 minutes early/)
+    assert.deepEqual(restore(save(s)), s)
+  }
+})
 
 test('the first count uses the duplicate and a live second number, even after an incomplete readback and reload', () => {
   const seen = new Set()
@@ -55,7 +127,7 @@ test('the first count uses the duplicate and a live second number, even after an
     seen.add(other)
     send(s, 'pen', other)
     send(s, 'readback')
-    assert.match(consoleSlip(s), /Jean still has 59/)
+    assert.match(consoleSlip(s), /59 is missing/)
     s = restore(save(s))
     send(s, 'pen', '47')
     assert.match(consoleSlip(s), /47 already has a name/)

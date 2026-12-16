@@ -2,19 +2,21 @@
 
 [Take the scope](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Resume the previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) · [Earlier campaign and save](ARCHIVED_WATCH.md) · [Game room](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, midnight on October 16, 1962. Your crew shares one picture of the aircraft in the sector. If an operator puts the same identity on two tracks, the error goes upstairs to Division. If the next sector has yet to accept a handover, Boston still owes a report.
+Boston Air Defense Sector, midnight on October 16, 1962. NORAD is watching for a possible Soviet air attack. You run the SAGE center responsible for New England. Your crew must keep the shared picture accurate. A plane with no name could be an ordinary flight. Giving it somebody else’s name would tell headquarters we knew who it was.
 
-The watch runs continuously for thirteen days. Your relief inherits the open tracks, the backlog, two computers and the standing orders you left for each crew.
+Your relief inherits the open tracks, the backlog, two computers and each crew’s standing orders. The campaign lasts thirteen days.
 
 ## First watch
 
-1. Jean is reading the flight list over the phone. She needs one more name. Touch the bright diamond marked **47**, or choose **47** from **Index**. Select the headset to hear the current line.
-2. Ask Al to check his flight plans. Read his answer on the slip and make your entry. Watch what changes on **Jean’s copy**.
-3. When the same name appears twice, mark both circles. Ask Al for the original and decide which name to clear. Watch what happens to 59.
-4. Check the handover. The next center has to sign before Jean can take an aircraft off Boston’s sheet.
-5. Give Jean the numbers of the new unknowns. She’ll check your count against hers before calling it in. Touch a marked symbol again to take it off your list.
+[Try the opening without saving](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). **Exit preview** takes you back to the title. Reloading the preview starts it over.
 
-The clock waits while you decide. A mistake on these first four entries gives you another try. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
+1. Look at **Pine** and **Bay**. Each has the same bright diamond. **All sites** shows every plane once, including that diamond. You can switch views while the clock is stopped.
+2. Touch **47** or choose it from **Index**. Al checks the flight plan. Put the flight name on the screen. Watch the diamond become a circle on both sites.
+3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
+4. A priority call updates NORAD immediately and uses one of your lines. Waiting saves the line for a later rush. What you send now changes what you must select in the next update.
+5. Jean keeps watch on 47. Touch the diamonds marked **NEW**. If you already called about one of them, the dot inside its diamond means headquarters knows about it. Leave it out.
+
+The clock waits while you decide. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
 
 ### Reading the game display
 
@@ -30,13 +32,13 @@ The clock waits while you decide. A mistake on these first four entries gives yo
 
 For a group request, select the symbols on the glass. Touch a symbol again to remove it from the group. The number on the submit key is **your count**. The computer leaves the choice to you.
 
-### Sign the daily report
+### Check the shared picture
 
-At 00:45, open **Work the report** on the duty board. Read the offered flights and the signed receipts, then touch the aircraft Boston still carries. Track numbers and flight names are different. Match the name on the slip to the name beside a symbol. The dim symbols without labels are outside this report.
+At 00:45, choose **Check the handover**. Compare the names on your screen with the flights the other center has accepted. Touch the one Boston still needs to watch. The dim symbols without labels are outside this check.
 
-Later you’ll compare the current picture with a previous count, check a reserve list after an exercise and reconcile two copies of an amended sheet. If the chief has already taken over, **Across shifts** brings you back for these reports. **Emergencies** lets the chief sign them.
+On later days, **Check the picture** brings up the other desk’s information. A crossed-out name has been replaced. Touching an aircraft lights up its number or name in the comparison. With **Across shifts** the chief calls you for these checks. With **Emergencies** the chief handles them.
 
-**Check** buys a second opinion on your marks for one priority line. Signing correctly yourself earns four points of confidence. A correct crew report earns two. A late or disputed report costs eight. Before time advances you can spend a line to file one correction. You still lose the confidence and the original entry stays in the duty log. A correction can restore a clean handover but earns no time on a staffing assignment.
+**Ask** buys a second opinion for one priority line. A correct update earns you four points of confidence. A correct crew update earns two. A late or disputed update costs eight. Before time advances you can spend a line on one correction. The original entry stays in the log. A correction can restore a clean handover but earns no time on a staffing assignment.
 
 ## Direct the shift
 
@@ -56,9 +58,9 @@ Open **Command desk** to choose how often to hear from the watch chief.
 
 After Jean calls in the count, choose **Answer the computer room**. At 00:45 the relief crew is helping Jean get a signature. Frank has the spare computer to look after. Try **Help Jean** and **Help Frank** and compare the finish times. Your choice stays with the night crew until you change it. **Full duty board** lets you move the relief crew too.
 
-If you work the report yourself, check the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Until needed** takes you to the next interruption. Open **Jean’s copy** in the duty log to see what she sent and when the two jobs finished.
+If you check the handover yourself, compare the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Until needed** takes you to the next interruption. Open **First watch** in the duty log to see what headquarters knew and when the two jobs finished.
 
-**Split jobs** puts the two crews on separate jobs. **Work the report** or **Take a track** brings you back to the air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
+**Split jobs** puts the two crews on separate jobs. **Check the picture** or **Take a track** brings you back to the air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
 
 **Overtime** calls in the next shift for up to 45 minutes. Each of their three operators starts that shift with 24 extra fatigue, up to the maximum of 100. You have three calls for the campaign and can use one per assignment.
 
@@ -67,6 +69,8 @@ For a **clean handover**, sign all 13 reports, finish at least 22 of 26 assignme
 The **Duty log** shows disputed and late entries, jobs finished on time and the record of every shift. At midnight on October 29 the next crew signs for the picture. Your work changes the handover. The historical agreement remains fixed.
 
 ## History and fiction
+
+[IBM’s account of SAGE](https://www.ibm.com/history/sage) describes the project’s air defense mission and its shared view of the sky. The game takes its name from **Semi-Automatic Ground Environment**. Pine, Bay and Cape are fictional views of a single set of preplotted symbols. The little screens, priority calls, assignment deadlines and messages to NORAD are game conventions. The game models a crew sharing information. It does not simulate radar physics or military procedures.
 
 The [Computer History Museum](https://www.computerhistory.org/revolution/real-time-computing/6/120) describes a SAGE operator querying displayed objects and assigning numbers with a light gun. A [history of the AN/FSQ-7 design](https://archive.computerhistory.org/resources/access/text/2018/09/102686388-05-01-acc.pdf#page=7) describes the shared picture, the map on the display and the combination of light-gun selection and keyed entries. [MIT Lincoln Laboratory](https://www.ll.mit.edu/about/history/sage-semi-automatic-ground-environment-air-defense-system) documents the direction center and the people at its consoles. The [Air Force](https://www.af.mil/About-Us/Biographies/Display/Article/107587/brigadier-general-denis-m-brown/) places the Boston sector at Stewart Air Force Base in New York during the crisis.
 
@@ -86,6 +90,7 @@ Serve `game/` from the repository root with `uv run python -m http.server 8763 -
 
 ```powershell
 node --test (Get-ChildItem tests/night-shift -Filter '*.test.mjs').FullName
+uv run python tests/night-shift/midnight_smoke.py
 uv run python tests/night-shift/continuous_smoke.py
 uv run python tests/night-shift/archived_smoke.py
 uv run python tests/night-shift/crisis_smoke.py --full-touch
@@ -96,4 +101,4 @@ uv run python tests/night-shift/check_cpu.py
 
 The [watch model](../game/center/picture-model.js) runs at eight seconds per step. Clock playback, time compression, delegation and save recovery use the same transitions. The glass uses the [existing display renderer](../game/center/glass.js) and [animated illustration paths](../game/center/crisis-sky.js). The [shift simulation](../game/center/continuous-plant.js) carries fatigue and computer load across reliefs. [Forecasts](../game/center/director-model.js) use the same work calculation as committed orders. The [daily assignments and dispatches](../game/center/sector-duties.js) include references for the public news items.
 
-The Chrome test selects moving symbols on the canvas, compares all thirteen printed reports with the visible labels, deliberately files and corrects a disputed report, calls in overtime and reaches all 39 shifts. It also resumes each air picture independently. Pass a deployed site root with a trailing slash to check GitHub Pages.
+The Chrome checks compare the three site views with the shared picture, exercise both priority choices, check all thirteen daily updates against the visible labels, correct a deliberate error, call in overtime and reach all 39 shifts. They also check the preview and independent saves. Pass a deployed site root with a trailing slash to check GitHub Pages.

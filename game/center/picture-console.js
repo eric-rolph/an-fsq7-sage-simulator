@@ -11,7 +11,8 @@ import {
   delay,
 } from './picture-model.js'
 import { duties, dispatches } from './sector-duties.js'
-import { atDesk, openingSlip } from './midnight.js'
+import { atDesk, openingSlip, broadcastKeys } from './midnight.js'
+import { siteRecords, siteName } from './shared-display.js'
 
 export const key = (k, title, v = '', style = '', disabled = false) =>
   `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
@@ -21,6 +22,8 @@ export function frame(s, view) {
   const marks = s.outcome?.marks ?? t?.marks ?? []
   const sky = crisisSky(s, view)
   const start = !s.outcome && !s.tour.auto && t?.serial === 1
+  const conflict = s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 2
+  const local = s.edition === 2 && view.site && view.site !== 'all'
   const records = s.contacts.map((m) => {
     const { code, id } = m
     const live = s.queue.find((q) => subject(q, id))
@@ -36,14 +39,18 @@ export function frame(s, view) {
             : code.startsWith('EX') || code === 'SIM'
               ? 'cross'
               : 'circle'
-    const lines = outside || (start && id !== '47' && id !== s.selected) ? [] : [id, code]
+    const intro = start || conflict || (s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 4)
+    const lines =
+      outside || (!local && intro && !live && id !== s.selected && code !== 'RPT') ? [] : [id, code]
     return {
       ...sky.plot(m.slot, m),
       id,
+      slot: m.slot,
+      highlight: active || (intro && !!live) || s.selected === id,
       sector: true,
       lines,
       glyph,
-      dim: !!outside || (start && !live) || code === 'OUT',
+      dim: !!outside || (!local && intro && !live) || code === 'OUT',
       fresh: s.time - m.stamp < 2,
       queued: active || !!(live && live.ready > s.time),
       urgent: live && live.due - s.time < 14,
@@ -52,11 +59,17 @@ export function frame(s, view) {
   return {
     frame: s.time,
     picture: true,
-    records,
-    guide: start && !marks.length ? ['47'] : [],
+    records: local ? siteRecords(records, view.site) : records,
+    guide: start && !marks.length ? ['47'] : conflict ? t.ids : [],
     selected: t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected) ? null : s.selected,
     marked: marks,
-    links: marks.length === 2 && t?.kind === 'pair' && !s.outcome ? [[...marks]] : [],
+    links: local
+      ? []
+      : marks.length === 2 && t?.kind === 'pair' && !s.outcome
+        ? [[...marks]]
+        : conflict
+          ? [t.ids]
+          : [],
     center: { x: 500, y: 500 },
     zoom: 1,
     bright: 1.12,
@@ -95,10 +108,11 @@ const ask = (t) =>
         : t.review
           ? 'Records sent this track back. Division needs a new entry.'
           : 'Identification has a report for this unknown.',
-    pair: `${t.code} appears twice. Division needs to know which track can keep that designation.`,
-    pass: `Boston offered ${t.code} to the next sector. Check who’s responsible before you take it off the board.`,
-    change: `The desk has a change for ${t.old}. The operator needs your approval to put it on the board.`,
-    summary: 'Division wants every new unknown on the shared picture. Skip the ones already reported.',
+    pair: `Two planes show ${t.code}. Touch both to find out which one should keep the name.`,
+    pass: `The next center may have taken over ${t.code}. Select it to check who’s watching.`,
+    change: `Someone wants to change the name of ${t.old}. Select that flight to check the new name.`,
+    summary:
+      'Touch the diamonds marked NEW so headquarters knows which flights we can’t identify. Skip the ones marked RPT.',
     exercise:
       'The exercise has ended. Take the practice entries out of the duty picture. Keep all other tracks on the board.',
   })[t.kind]
@@ -119,10 +133,10 @@ function choices(t) {
         ['post', 'Post ' + t.code],
       ]
     case 'pair':
-      return t.ids.map((id) => [id, 'Clear ID on ' + id])
+      return t.ids.map((id) => [id, 'Clear name on ' + id])
     case 'pass':
       return [
-        ['transfer', 'Sign over'],
+        ['transfer', 'Hand over'],
         ['hold', 'Keep at Boston'],
       ]
     case 'change':
@@ -132,46 +146,83 @@ function choices(t) {
       ]
   }
 }
-function slip(label, heading, body, actions, time = '') {
-  return `<section class="plot-ticket"><div class="plot-line"><span>${label}</span><span>${time}</span></div><h1>${heading}</h1>${body}</section><div class="plot-keys">${actions}</div>`
+function slip(label, heading, body, actions, time = '', className = '') {
+  return `<section class="plot-ticket${className ? ' ' + className : ''}"><div class="plot-line"><span>${label}</span><span>${time}</span></div><h1>${heading}</h1>${body}</section><div class="plot-keys">${actions}</div>`
 }
 const pair = (a, b) => `<div class="key-row">${a}${b}</div>`
 const next = (label = 'Next track') => key('next', label, '', 'primary')
 const note = (text) => `<p class="pencil">${text}</p>`
 function paperSlip(s, t) {
   const p = t.paper
+  // Cross-light only the labels the operator can see on the two displays.
+  // A correction supersedes an earlier name on the same track number.
+  const marked = t.marks.map((id) => track(s, id))
+  const update = p.rows.find(({ label }) => label === 'Amend' || label === 'Withdrawn')
+  const reference = (label, item) => {
+    const token = item.split(' ')[0]
+    const lit = marked.some((m) => m.id === token || m.code === token)
+    const old = update?.value.split(' ')[0] === token && label !== update.label && label !== 'Offered'
+    return `<span${lit ? ' class="linked"' : ''}>${old ? '<del>' + item + '</del>' : item}</span>`
+  }
   const rows = p.rows
     .map(
       ({ label, value }) =>
         `<div><dt>${label}</dt><dd>${value
           .split(/\s+·\s+|\s{2,}/)
-          .map((item) => `<span>${item}</span>`)
+          .map((item) => reference(label, item))
           .join(' ')}</dd></div>`,
     )
     .join('')
   const clerk = s.tour.teams[s.tour.team].names[1]
-  const marks = t.marks.join('  ·  ')
+  const marks = marked.map((m) => `<span>${m.id} ${m.code}</span>`).join(' ')
   const audit = t.audit ? `<p class="check-note">${clerk} at last check · ${t.audit}</p>` : ''
-  const handover = p.day === 0 && p.pool.includes('47') && s.midnight?.personal
-  const headline = handover ? 'Jean’s handover sheet' : p.day === 0 ? 'Boston’s first count' : p.title
-  const instruction = `<p>${handover ? 'Jean offered three flights to the next center. Mark the one they haven’t signed for.' : p.prompt}</p><dl class="carbon">${rows}</dl>`
-  const status = `<div class="pen-count">${marks ? 'Marked  ' + marks : 'Touch the labeled symbols on the scope.'}</div>`
+  const instruction = `<p>${p.prompt}</p><dl class="carbon">${rows}</dl>`
+  const status = marks ? `<div class="pen-count">Selected ${marks}</div>` : ''
   const actions = !marks
     ? ''
     : pair(
-        !t.audit && s.lines ? key('audit', 'Check · 1 line') : key('clear', 'Clear marks'),
-        key('file', p.verb + ' ' + t.marks.length, 'send', 'primary'),
+        !t.audit && s.lines ? key('audit', 'Ask ' + clerk + ' · 1 line') : key('clear', 'Start over'),
+        key('file', p.verb, 'send', 'primary'),
       )
   return slip(
-    t.correction ? 'Correction' : 'Division report',
-    headline,
+    t.correction ? 'Correction' : 'Shared picture',
+    p.title,
     instruction + status + audit,
     actions,
     minutes(t.due - s.time) + ' left',
+    'link-update',
   )
 }
 
-export function consoleSlip(s) {
+export function consoleSlip(s, site = 'all') {
+  if (s.edition === 2 && site !== 'all') {
+    const local = siteRecords(s.contacts, site)
+    const label = siteName(site)
+    const focus = current(s)
+    const detail =
+      focus?.serial === 1
+        ? local.some((m) => m.id === '47')
+          ? 'Pine and Bay both show 47. It’s the same aircraft on both screens.'
+          : 'Cape has no 47. The other two sites both show it.'
+        : focus?.serial === 2
+          ? `${label} shows AF261 on ${local
+              .filter((m) => m.code === 'AF261')
+              .map((m) => m.id)
+              .join(' and ')}. Compare that with the shared picture.`
+          : `This view has ${local.length} of the ${s.contacts.length} aircraft on Boston’s display. Other sites may show some of the same flights.`
+    const action =
+      focus?.serial === 2
+        ? 'Touch the plane with the wrong name to clear it.'
+        : 'Touch a plane to select it on the shared picture.'
+    return slip(
+      'Radar site',
+      label + ' only',
+      `<p>${detail}</p><p class="pencil">${action}</p>`,
+      key('site', 'Show all sites', 'all', 'primary'),
+      local.length + ' aircraft',
+      'live-board',
+    )
+  }
   if (atDesk(s)) {
     const opening = openingSlip(s, { slip, pair, key, next })
     if (opening) return opening
@@ -187,19 +238,22 @@ export function consoleSlip(s) {
       )
     : ''
   if (r) {
-    const heading = r.late
-      ? 'Entry overdue'
-      : !r.ok
-        ? 'Entry disputed'
-        : r.serial === 1
-          ? '47  ·  AF261'
-          : r.serial === 2
-            ? 'Conflict cleared'
-            : r.serial === 3
-              ? 'Boston keeps the watch'
-              : r.title
-                ? 'Report signed'
-                : 'Picture updated'
+    const send = broadcastKeys(s, key, next('Wait for the next update'))
+    const heading = r.sent
+      ? 'NORAD has ' + r.sent
+      : r.late
+        ? 'Entry overdue'
+        : !r.ok
+          ? 'Entry disputed'
+          : r.serial === 1
+            ? '47  ·  AF261'
+            : r.serial === 2
+              ? 'Conflict cleared'
+              : r.serial === 3
+                ? 'Boston keeps the watch'
+                : r.title
+                  ? 'Picture confirmed'
+                  : 'Picture updated'
     const handoff = s.rejoin || r.serial === 3
     const msg =
       r.serial === 3
@@ -210,13 +264,14 @@ export function consoleSlip(s) {
     return slip(
       `${r.title ? 'Division' : 'Track ' + r.id}  /  ${r.ok ? 'Accepted' : 'Review'}${r.delta && r.serial > 3 ? '  ·  Confidence ' + (r.delta > 0 ? '+' : '−') + Math.abs(r.delta) : ''}`,
       heading,
-      `<p>${r.text}</p>${msg ? note(msg) : ''}`,
-      handoff
-        ? pair(
-            s.rejoin ? back : key('command', 'Delegate to crew', '', 'primary'),
-            key('next', s.queue.length ? 'Next entry' : 'Keep watch'),
-          )
-        : next(r.serial === 1 ? 'Next track' : s.queue.length ? 'Next entry' : 'Continue watch'),
+      `<p>${r.sent ? 'Headquarters has the new unknown. You have ' + s.lines + ' priority lines left.' : r.text}</p>${msg ? note(msg) : ''}`,
+      send ||
+        (handoff
+          ? pair(
+              s.rejoin ? back : key('command', 'Delegate to crew', '', 'primary'),
+              key('next', s.queue.length ? 'Next entry' : 'Keep watch'),
+            )
+          : next(r.serial === 1 ? 'Next track' : s.queue.length ? 'Next entry' : 'Continue watch')),
       clock(s.time),
     )
   }
@@ -226,11 +281,11 @@ export function consoleSlip(s) {
     return slip(
       crew.name + ' shift',
       a.auto ? 'Crew has the scope' : 'Sector watch',
-      `<p>${crew.names.join(', ')}. ${a.current.good} of ${a.current.calls} entries accepted this shift.</p>` +
+      `<p>${crew.names.join(', ')}. ${a.current.good} of ${a.current.calls} updates accepted this shift.</p>` +
         (a.auto && s.queue.length ? note('Open · ' + s.queue.map(taskTitle).join(' / ')) : '') +
         (raw || note(w.title + ' · ' + w.text)),
       pair(
-        next(a.auto ? 'Until needed' : 'Next entry'),
+        next(a.auto ? 'Until needed' : 'Next aircraft'),
         a.auto ? key('manual', 'Take over') : key('command', 'Delegate'),
       ),
       s.queue.length + ' open',
@@ -255,7 +310,7 @@ export function consoleSlip(s) {
     body =
       (t.serial <= 4
         ? `<p>${ask(t)}</p>` + note(hint(t))
-        : `<p>${t.kind === 'exercise' ? 'Set aside the EX crosses. Leave the duty picture intact.' : ask(t)}</p>` +
+        : `<p>${t.kind === 'exercise' ? 'Touch each EX cross to take the practice flights off the shared screen.' : ask(t)}</p>` +
           (t.kind === 'identity' && t.review ? note('Review track ' + t.id + '.') : '')) +
       (wrong ? `<small>${m.id} carries ${m.code}. Try another symbol.</small>` : '')
     if (isSet(t)) {
@@ -279,7 +334,7 @@ export function consoleSlip(s) {
     if (t.serial > 3) {
       const wait = delay(s, true)
       const endangered = s.queue.filter((q) => q.due <= s.time + wait)
-      body = `<p>${t.kind === 'pair' ? 'Which track has the signed entry?' : requestName(t) + ' for track ' + t.id + '.'}</p>`
+      body = `<p>${t.kind === 'pair' ? 'Ask which plane the flight plan belongs to.' : requestName(t) + ' for track ' + t.id + '.'}</p>`
       if (endangered.length)
         body += note(
           'Ordinary call would miss the deadline for ' + endangered.map((q) => q.id).join(' and ') + '.',
@@ -304,8 +359,8 @@ export function consoleSlip(s) {
     const message = t.serial < 5 || s.edition === 1 ? briefing(s, t) : deskReply(t)
     heading = {
       identity: 'What goes on ' + t.id + '?',
-      pair: 'Which ID comes off?',
-      pass: 'Who holds ' + t.id + '?',
+      pair: 'Which plane has the wrong name?',
+      pass: 'Who is watching ' + t.id + '?',
       change: 'Which name stays?',
     }[t.kind]
     body = `<p><b>${team.names[Number(t.kind === 'pass')]} · ${t.kind === 'pass' ? 'Liaison' : 'Identification'}</b>${message}</p>`
@@ -325,15 +380,19 @@ export function consoleSlip(s) {
 function deskReply(t) {
   switch (t.kind) {
     case 'pair':
-      return `${t.code} · Signed copy, track ${t.ids.find((id) => id !== t.answer)}. No second flight on file.`
+      return `${t.code} belongs to ${t.ids.find((id) => id !== t.answer)}. There’s only one flight with that name.`
     case 'identity':
       return t.answer === 'post'
-        ? `${t.code} · Signed for track ${t.id}.`
-        : `${t.code} · Claim withdrawn. Nothing else on file for ${t.id}.`
+        ? `The flight plan for ${t.code} matches ${t.id}.`
+        : `${t.code} is a different plane. We still don’t know who ${t.id} is.`
     case 'change':
-      return `Original · ${t.old}. Amendment · ${t.code}. ${t.answer === 'change' ? 'Signed by the watch chief.' : 'Withdrawn before signature.'}`
+      return t.answer === 'change'
+        ? `The chief confirmed the change from ${t.old} to ${t.code}.`
+        : `The chief canceled the change to ${t.code}. The original name was ${t.old}.`
     case 'pass':
-      return `Track ${t.id} · Offered to next sector. ${t.answer === 'hold' ? 'Receipt still blank.' : 'Receipt signed by the receiving chief.'}`
+      return t.answer === 'hold'
+        ? `The next center hasn’t answered about ${t.id} yet.`
+        : `The next center confirmed they’re watching ${t.id}.`
   }
 }
 export function taskStrip(s) {

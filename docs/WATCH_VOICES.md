@@ -2,9 +2,9 @@
 
 ## Air surveillance
 
-[Take the midnight watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/). Jean has picked up the phone. You can listen to her or go straight to track 47. Al has the flight plans. As soon as you put the name on the glass, Jean sees it at her console too.
+[Take the midnight watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/). Jean points out the diamond on the shared display. Touch 47 and Al checks the flight plans. As soon as you put the name on the glass, Jean sees it at her console too.
 
-The [midnight recording](../game/center/midnight-voice.js) has 12 original lines for Jean, Al, Frank and Ruth. Listen for Al interrupting the count. Jean’s reply later in the watch depends on whether she got her signature in time.
+The [midnight recording](../game/center/midnight-voice.js) holds 12 original lines for Jean, Al, Frank and Ruth. The watch uses a selection of them. Al breaks in when the flight name appears twice. Jean will call in two numbers only if you waited to send both together.
 
 The [air picture recording](../game/center/picture-voice.js) contains another 26 lines. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. The dialogue is fictional and the voices are synthetic. Select the intercom to hear the current line again. Every report can be worked with the sound off.
 

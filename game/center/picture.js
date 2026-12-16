@@ -4,7 +4,8 @@ import { mountGlass } from './glass.js'
 import { FloorChannel } from './floor-channel.js'
 import * as cast from './picture-voice.js'
 import * as midnightCast from './midnight-voice.js'
-import { atDesk, nightCue, nightPlan, nightOrders } from './midnight.js'
+import { atDesk, nightCue, nightPlan, nightOrders, touchOpening, crewTransfer } from './midnight.js'
+import { siteName, siteRecords, networkHTML } from './shared-display.js'
 import { clips as deskClips } from './watch-floor.js'
 import {
   current,
@@ -44,10 +45,11 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <div class="picture-stage">
 <section class="picture-metal metal" aria-label="Situation display">
 <div class="visor"><div class="barrel"><div class="lip"><canvas width="1000" height="1000" id="glass" aria-label="Sector tracks. Select a symbol or use the Track index."></canvas></div></div></div>
-<span class="sd-tag">SD • 02</span><span class="power-tag"><i></i> ON LINE</span>
+<span class="sd-tag" id="screen-label">SD • 02</span><span class="power-tag"><i></i> ON LINE</span>
 <div class="scope-keys">${key('map', 'Map')}${key('trails', 'History')}${key('grid', 'Grid')}${key('index', 'Index')}${key('display', 'Display')}</div></section>
 <section class="picture-desk" aria-label="Air surveillance">
 <div id="crew-bar"></div>
+<div id="network"></div>
 <div id="queue"></div>
 <button id="headset" data-act="replay" aria-label="Replay intercom"></button>
 <div id="copy" aria-live="polite"></div>
@@ -72,9 +74,17 @@ function store(k, v) {
     unavailable = true
   }
 }
-const prior = new URLSearchParams(location.search).get('picture') === '1'
+const params = new URLSearchParams(location.search)
+const prior = params.get('picture') === '1'
+const preview = !prior && params.has('opening')
+if (preview) {
+  const log = document.querySelector('.picture-foot button')
+  log.textContent = 'Exit preview ›'
+  log.dataset.act = 'home'
+}
 const journal = prior ? earlierSlot : slot
 function read() {
+  if (preview) return create()
   const raw = store(journal)
   if (raw)
     try {
@@ -93,7 +103,7 @@ let s = read(),
   rate = 8,
   last = performance.now(),
   fraction = 0
-const view = { map: true, trails: true, grid: true, phase: 0, reduced: reduce.matches }
+const view = { map: true, trails: true, grid: true, site: 'all', phase: 0, reduced: reduce.matches }
 const opening = () =>
   !s.tour.auto && !s.done && (s.serial <= 3 || (s.edition === 2 && current(s)?.serial === 4 && !s.outcome))
 function cue(name) {
@@ -144,7 +154,7 @@ function play(force = false) {
   })
 }
 function saveNow() {
-  if (!broken) store(journal, save(s))
+  if (!preview && !broken) store(journal, save(s))
 }
 function stop() {
   running = false
@@ -152,6 +162,7 @@ function stop() {
 }
 function launch(n = rate) {
   if (s.alerts.length || s.done || opening()) return
+  view.site = 'all'
   rate = n
   last = performance.now()
   running = true
@@ -163,6 +174,17 @@ function render() {
   const clip = line()
   $('scope-room').classList.toggle('learning', !hand)
   $('scope-room').classList.toggle('midnight', atDesk(s))
+  $('scope-room').classList.toggle('shared', s.edition === 2)
+  if (s.edition === 2) {
+    const full = frame(s, { ...view, site: 'all' }).records
+    const active = $('network').contains(document.activeElement) ? document.activeElement.dataset.value : ''
+    set('network', networkHTML(full, view.site))
+    if (active && !$('network').contains(document.activeElement))
+      $('network').querySelector(`[data-value="${active}"]`)?.focus({ preventScroll: true })
+    const label = view.site === 'all' ? 'SAGE · All sites' : siteName(view.site) + ' only'
+    $('screen-label').textContent = label
+    $('glass').setAttribute('aria-label', label + '. Select an aircraft or use Index.')
+  }
   $('calendar').textContent = (s.done ? 29 : 16 + s.watch) + ' OCT 1962'
   $('now').textContent = clock(s.time)
   set(
@@ -192,12 +214,12 @@ function render() {
   if (clip) {
     const [, , name, words] = recording(clip)
     const role = atDesk(s) ? (name === 'Al' ? 'Flight plans' : 'Next console') : 'Intercom'
-    const waiting = !heard && clip === 'pickup'
+    const waiting = !heard && clip === 'first'
     $('headset').classList.toggle('unheard', waiting)
     $('headset').setAttribute('aria-label', (waiting ? 'Listen to ' : 'Replay ') + name + '. ' + words)
     set('headset', `<b>${icon('headset')}${name} · ${role}</b><span>“${words}”</span>`)
   }
-  set('copy', consoleSlip(s))
+  set('copy', consoleSlip(s, view.site))
   const task = current(s)
   const forecast = task && crewEstimate(s, task)
   const handBack = !task
@@ -207,7 +229,7 @@ function render() {
       : 'Delegate · ' + forecast.risk + '% risk'
   set(
     'handover',
-    hand
+    hand && view.site === 'all'
       ? key('command', 'Command desk') +
           (d.active ? key('plan', 'Duties', '', 'lit') : '') +
           (a.auto || s.outcome || !current(s)
@@ -237,7 +259,7 @@ function render() {
             : s.recalled
               ? 'Chief requests help'
               : 'You have the scope'
-  $('custody').textContent = alert ? alert + '   /   ' + custody : custody
+  $('custody').textContent = preview ? 'Preview · Not saved' : alert ? alert + '   /   ' + custody : custody
   sound.sync({ enabled: !muted, playing: running && !modal, danger: s.queue.length > 1 ? 1 : 0 })
 }
 function panel(title, body) {
@@ -246,13 +268,14 @@ function panel(title, body) {
 const guide = () =>
   panel(
     'The air picture',
-    `<p>Boston’s direction center keeps a shared picture of the aircraft in its sector. The watch chief needs to know which tracks are unidentified and which ones are still Boston’s responsibility.</p>
+    `<p>SAGE stands for Semi-Automatic Ground Environment. NORAD relied on the network for warning of a possible Soviet air attack. You’re in charge of Boston’s share of the picture.</p>
+${s.edition === 2 ? '<h3>Read the room</h3><p>Choose Pine, Bay or Cape to see one site. All sites returns to the combined display. An aircraft can appear on two screens and still be one plane. The number identifies the symbol. The name below it identifies the flight.</p><p>When a plane loses its name, a priority call updates headquarters at once. It costs one of the same lines you use for urgent checks. Waiting leaves the unknown for the next update.</p>' : ''}
 <h3>Light gun</h3>
-<p>Touch a symbol or its lettering on the scope. Brackets show the selected track. Use <b>Index</b> for a list. Mark both symbols when a name appears twice. Select a marked symbol again to undo.</p>
+<p>Touch a symbol or its lettering on the scope. Use <b>Index</b> for a list. ${s.edition === 2 ? 'For the first duplicate, touch the aircraft with the wrong name. Later, select both planes so the crew can check them.' : 'Mark both symbols when a name appears twice.'} Touch a marked symbol again to undo a selection.</p>
 <p>◇ UNK · Unknown &nbsp; ○ · Identified &nbsp; › OUT · Signed over</p>
-<p>◇ NEW · Requested for a summary &nbsp; + EX · Exercise</p>
-<p>The clock stops for each new request. Calling a desk advances to the reply or the next interruption. Use the numbered keys above the slip to switch entries. Priority takes 16 seconds and tires the operator sooner.</p>
-${s.edition === 2 ? '<h3>Division reports</h3><p>Once a day the chief needs your signature. Compare the slip against the labeled symbols. Mark the ones that belong in the report. Check spends a priority line for a second opinion on your current marks.</p><p>You earn four points of confidence for a signed report. The crew earns two. A disputed or late report costs eight. Before the clock moves, a priority line buys one correction. The original loss stands.</p><p>Delegate gives the crew all open entries. The percentage estimates their risk of an error on the current entry.</p>' : '<p class="watch-claim">Earlier air picture saved here. <a href="./live.html">Open the new watch</a> for Division reports and overtime.</p>'}
+<p>◇ NEW · Include in the update &nbsp; ◈ RPT · Already sent &nbsp; + EX · Exercise</p>
+<p>The clock stops for each new request. Calling a desk advances to the reply or the next interruption. Use the numbered keys to switch between aircraft. A priority check takes 16 seconds and tires the operator sooner.</p>
+${s.edition === 2 ? '<h3>Check the shared picture</h3><p>Once a day, compare the screen with another desk. Touch the planes you need to update. Ask a colleague for a second opinion at the cost of one priority line.</p><p>A correct update earns four points of confidence. The crew earns two. A disputed or late update costs eight. Before the clock moves, a priority line buys one correction. The original loss stands.</p><p>Delegate gives the crew all open entries. The percentage estimates their risk of an error on the current entry.</p>' : '<p class="watch-claim">Earlier air picture saved here. <a href="./live.html">Open the new watch</a> for Division reports and overtime.</p>'}
 <h3>Running the sector</h3>
 <p>Give the crew the scope from <b>Command desk</b>. The clock stops when they need you. Split work between your shift and the relief crew. Taking a track yourself can free an operator for up to 30 minutes. Check the duty log for what carried over.</p>
 ${s.edition === 2 ? '<p>Overtime brings the next crew in early. You get three calls for all thirteen days. Each one costs that crew 24 fatigue at the next change of watch.</p>' : ''}
@@ -292,7 +315,10 @@ function content(which) {
     case 'index':
       return panel(
         'Track index',
-        `<p>Choose a number to mark it on the scope.</p><div class="track-index">${s.contacts
+        `<p>${view.site === 'all' ? 'Choose a number to mark it on the scope.' : siteName(view.site) + ' only · Choose an aircraft to select it on the shared picture.'}</p><div class="track-index">${siteRecords(
+          s.contacts,
+          view.site,
+        )
           .filter((m) => s.outcome || a.auto || !current(s)?.paper || subject(current(s), m.id))
           .slice()
           .sort((a, b) => a.id.localeCompare(b.id))
@@ -382,12 +408,20 @@ function settle() {
   play()
 }
 function press(k, v = '') {
+  if (k === 'home') {
+    location.href = '../'
+    return
+  }
   if (!muted) {
     sound.unlock()
     if (atDesk(s)) night.unlock()
     else voice.unlock()
   }
-  if (['plan', 'command', 'menu', 'guide', 'index', 'log', 'reset', 'speed', 'display'].includes(k)) {
+  if (k === 'site') {
+    stop()
+    view.site = v
+    cue('click')
+  } else if (['plan', 'command', 'menu', 'guide', 'index', 'log', 'reset', 'speed', 'display'].includes(k)) {
     show(k)
   } else if (k === 'audio') {
     muted = !muted
@@ -415,7 +449,7 @@ function press(k, v = '') {
     s = create(crypto.getRandomValues(new Uint32Array(1))[0], prior ? 1 : 2)
     rate = 8
     broken = false
-    Object.assign(view, { map: true, trails: true, grid: true })
+    Object.assign(view, { map: true, trails: true, grid: true, site: 'all' })
     previous = ''
     heard = ''
   } else if (['map', 'grid', 'trails'].includes(k)) {
@@ -427,10 +461,14 @@ function press(k, v = '') {
   } else if (k === 'rate') {
     hide(false)
     launch(+v)
+  } else if (k === 'crew-transfer') {
+    crewTransfer(s)
   } else if (k === 'next') {
     stop()
+    const transfer = atDesk(s) && s.outcome?.serial === 2 && s.outcome.ok
     if (s.outcome && s.queue.length) issue(s, 'manual')
     else nextStop(s)
+    if (transfer) crewTransfer(s)
     if (!s.tour.auto) rate = 8
   } else if (['focus', 'mode', 'order', 'overtime'].includes(k)) {
     if (issue(s, k, v)) {
@@ -443,6 +481,7 @@ function press(k, v = '') {
     else hide()
   } else if (k === 'cover' || k === 'correct') {
     if (issue(s, k)) {
+      view.site = 'all'
       if (modal) hide()
       stop()
       rate = 8
@@ -456,6 +495,11 @@ function press(k, v = '') {
   } else {
     if (modal) hide(false)
     stop()
+    if (k === 'pen') view.site = 'all'
+    if (k === 'pen' && touchOpening(s, v)) {
+      cue(s.outcome ? 'route' : current(s)?.tried ? 'lost' : 'click')
+      return settle()
+    }
     if (k === 'file' && atDesk(s) && current(s)?.serial === 4 && !selectedAll(current(s))) {
       issue(s, 'readback')
       cue('click')
@@ -463,7 +507,7 @@ function press(k, v = '') {
     }
     if (!issue(s, k, v)) return settle()
     if (k === 'request') nextStop(s)
-    if (k === 'file') cue(s.outcome?.ok ? 'route' : 'lost')
+    if (k === 'file' || k === 'broadcast') cue(s.outcome?.ok ? 'route' : 'lost')
     else cue('click')
   }
   settle()
