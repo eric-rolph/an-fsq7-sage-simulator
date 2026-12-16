@@ -15,11 +15,14 @@ import { atDesk, openingSlip, broadcastKeys } from './midnight.js'
 import { siteRecords, siteName } from './shared-display.js'
 import { incidentSlip } from './incident-desk.js'
 import { onCall, liveCase } from './incident-model.js'
+import { activeAir } from './air-watch.js'
+import { responseFrame, airSlip } from './air-desk.js'
 
 export const key = (k, title, v = '', style = '', disabled = false) =>
   `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
 const minutes = (t) => clock(Math.max(t, 0)).slice(3)
 export function frame(s, view) {
+  if (onCall(s) && activeAir(s)) return responseFrame(s, view, liveCase(s))
   const t = current(s)
   const call = onCall(s) && liveCase(s)
   const marks = call ? [call.id] : (s.outcome?.marks ?? t?.marks ?? [])
@@ -203,6 +206,22 @@ function paperSlip(s, t) {
 }
 
 export function consoleSlip(s, site = 'all') {
+  if (onCall(s) && activeAir(s)) return airSlip(s, liveCase(s), { slip, key })
+  const mostRecent = s.crisis?.book.at(-1)
+  if (mostRecent?.air && !mostRecent.day && mostRecent.closed === s.time && !s.queue.length)
+    return slip(
+      'Boston · Watch resumed',
+      'The crew after 59',
+      '<p>' +
+        mostRecent.consequence +
+        ' ' +
+        (mostRecent.order === 'alert'
+          ? 'The command staff are still on the phones.'
+          : 'Jean has the phones to herself.') +
+        ' Frank needs help in the computer room.</p>',
+      next('Assign the night crew'),
+      clock(s.time),
+    )
   const warning = incidentSlip(s, { slip, key, next })
   if (warning) return warning
   if (s.edition === 2 && site !== 'all') {

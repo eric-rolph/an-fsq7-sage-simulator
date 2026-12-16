@@ -13,22 +13,26 @@ Your relief inherits the open tracks, the backlog, two computers and each crew�
 1. Look at **Pine** and **Bay**. Each has the same bright diamond. **All sites** shows every plane once, including that diamond. You can switch views while the clock is stopped.
 2. Touch **47** or choose it from **Index**. Al checks the flight plan. Put the flight name on the screen. Watch the diamond become a circle on both sites.
 3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
-4. A priority call updates NORAD immediately and uses one of your lines. Waiting saves the line for a later rush. What you send now changes what you must select in the next update.
-5. Jean keeps watch on 47. Touch the diamonds marked **NEW**. If you already called about one of them, the dot inside its diamond means headquarters knows about it. Leave it out.
+4. **Send 59 now** spends one priority line. Jean takes 47 and the routine count while you take the air defense call. Calling early gives the base or Rescue time for a second call.
+5. **Wait** keeps the line. Touch the two diamonds marked NEW to include them in the next report. The clock has advanced nearly twenty minutes.
 
 ### What happens to 59?
 
-The first time NORAD hears about 59, the clock stops. Touch the lit track or the amber lamp to read what the two rooms said. **Question the warning** spends a priority line to hear from an aide at headquarters. He can be mistaken. Alerting the base cancels leave and adds work to Jean’s desk. If the warning stays on the watch floor, the commander may be hard to reach.
+[Start at the Soviet bomber call](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). This preview takes you straight to the scope without changing your campaign. In a regular campaign the plane can also be American or remain unidentified.
 
-Ruth’s day shift arrives at the gate. Bringing them in gives Jean 42 minutes of help. They still owe the full day shift at eight. If NORAD has more questions after the initial finding, a double watch costs the day crew another 16 fatigue. The alternative raises the night crew’s chance of a mistake by eight percentage points through 08:00.
+Tom and Jack are already airborne when NORAD calls back. Touch **59** to take the call. Calling in the command staff gives headquarters time to hear a second call. It also cancels leave, tires the crew and adds work at the phones.
 
-These are **fictional incidents**. A new campaign draws its own outcomes. Reloading keeps the same aircraft and the same account from headquarters. What you decide changes the response, the workload and how people judge the center. The news wire follows the historical chronology.
+The glass switches to a fictional illustration of the people involved. Touch a name to hear that pilot or use **Index**. Listening costs no time. Touch a desk to put the selected voice through. The dotted line shows the connection. Each desk takes one call. **1 CALL** means the desk needs its answer next. A priority line buys time at the cost of crew fatigue.
 
-The center faces further scares after the announcements on October 22, 24 and 27. Even **Emergencies** delegation stops for them. Read **Duty log → Air defense** to see what was known at each decision. The entries stay with the original incident when the scope reuses a track number.
+If 59 is Soviet, Captain Orlov wants to speak to NORAD. The base believes it has lost an American pilot. Whose voice should the general hear? When he asks if you trust Orlov, listen to the captain on 59 before vouching for him. Keeping the alert costs the next crew its rest. Releasing them early can lead to a recall and an inquiry.
 
-An older save resumes at its existing time. If the first watch is already past the call, use **Replay opening** in the game room to try 59 without changing the campaign.
+In another version of the watch, one pilot is in trouble. His friend thinks he heard him say he’d been hit. The order in which you connect the men to Rescue and NORAD can change whether both get home and whether an attack warning goes out.
 
-The clock waits while you decide. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
+These scenes, names and voices are fictional. Each new watch draws its own story. Reloading preserves what happened, including the captain’s orders. The news wire follows the historical chronology.
+
+The crisis returns after the announcements on October 22, 24 and 27. Even **Emergencies** delegation stops for these decisions. On the last Saturday you take the pilots’ calls again. Your earlier choices affect who’s on the line and how much time you have. **Duty log → Air defense** keeps each incident separate even after a track number is reused.
+
+Existing watches keep their position. An incident already decided under the earlier rules plays out under those rules. New incidents use the new console.
 
 ### Reading the game display
 

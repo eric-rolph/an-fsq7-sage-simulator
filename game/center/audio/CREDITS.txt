@@ -58,3 +58,11 @@ Thirteen Days · Track 59
 incident.mp3 holds three fictional calls from Jean and Frank, 48 kHz
 mono. The same synthetic cast and local Qwen3-TTS process were used
 for these lines. Cue times and captions are in incident-voice.js.
+
+Thirteen Days · Radio calls
+
+air.mp3 holds 18 fictional calls from Jean, Tom, Jack and Captain Orlov,
+48 kHz mono. All four voices were created locally with Qwen3-TTS
+VoiceDesign and Base using only synthetic material. The radio noise
+and switch sounds are synthesized. Cue times and captions are in
+air-voice.js.

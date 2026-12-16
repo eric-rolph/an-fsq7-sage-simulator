@@ -70,8 +70,64 @@ def play(page, root, width, pictures):
         for p in entries:
             tap(p["x"], p["y"])
         press("file", "send")
-        sent = {p["id"] for p in symbols() if "RPT" in p["lines"]}
-        assert sent == {p["id"] for p in entries}
+
+    def air_response(day):
+        # Tap the displayed marks themselves, including the call destinations.
+        # The keyboard test covers these same choices through the index.
+        room = page.locator("#scope-room.air-watch")
+        expect(room).to_be_visible()
+        expect(page.locator("#calendar")).to_contain_text(day + " OCT")
+        tracks = [p["id"] for p in symbols() if p["id"].isdigit()]
+        assert len(tracks) == 1, tracks
+        if day == "16":
+            assert tracks == ["59"]
+        shot("incident-" + day)
+        mark(tracks[0])
+        shot("warning-" + day)
+        press("air", "alert", scope="#copy")
+        page.clock.run_for(3500)
+        if day == "16" and "Soviet bomber confirmed" in copy.inner_text():
+            mark("59")
+            expect(page.locator("#headset")).to_contain_text("Orlov")
+            shot("captain")
+            mark("NORAD")
+            page.clock.run_for(3500)
+            mark("TOM")
+            mark("RESCUE")
+            page.clock.run_for(3500)
+            expect(copy.locator('[data-act="air"][data-value="trust"]')).to_be_enabled()
+            shot("general")
+            press("air", "trust", scope="#copy")
+        elif day == "16":
+            mark("TOM")
+            headset = page.locator("#headset")
+            expect(headset).to_be_visible()
+            pilot = "TOM"
+            if "sick" not in headset.inner_text().lower():
+                pilot = "JACK"
+                mark(pilot)
+            expect(headset).to_contain_text(re.compile("sick", re.I))
+            shot("pilot-" + day)
+            mark("RESCUE")
+            page.clock.run_for(3500)
+            shot("rescue-" + day)
+            mark(pilot)
+            mark("NORAD")
+        else:
+            mark("TOM")
+            mark("NORAD")
+            page.clock.run_for(3500)
+            shot("norad-" + day)
+            mark("JACK")
+            mark("RESCUE")
+        page.clock.run_for(3500)
+        expect(copy.locator('[data-act="air"][data-value="finish"]')).to_be_enabled()
+        result = copy.inner_text()
+        reload()
+        assert copy.inner_text() == result
+        shot("verdict-" + day)
+        press("air", "finish", scope="#copy")
+        expect(room).to_have_count(0)
 
     def work_report():
         # Read only the other desk's entries and the labels on the glass.
@@ -174,10 +230,7 @@ def play(page, root, width, pictures):
     expect(copy).to_contain_text("47")
     shot("summary")
     mark_new()
-    expect(copy).to_contain_text("NORAD")
-    expect(copy).to_contain_text("59")
-    shot("incident")
-    press("decide", "alert" if touch else "watch", scope="#copy")
+    air_response("16")
     press("command", scope="#handover")
     shot("command")
     press("mode", "shift")
@@ -185,12 +238,6 @@ def play(page, root, width, pictures):
     press("speed")
     press("rate", "14400")
     page.clock.run_for(500)
-    expect(clock).to_have_text("00:37:36")
-    reload()
-    expect(clock).to_have_text("00:37:36")
-    shot("relief")
-    press("decide", "bring" if touch else "release", scope="#copy")
-    press("next", scope="#copy")
     expect(dialog).to_contain_text("Who gets the night crew?")
     shot("orders")
     press("order", "0-service")
@@ -202,11 +249,6 @@ def play(page, root, width, pictures):
     shot("credit")
     press("commit")
     press("next")
-    expect(copy).to_contain_text("59")
-    shot("verdict")
-    reinforce = copy.locator('[data-act="decide"][data-value="reinforce"]').count()
-    press("decide", "reinforce" if touch and reinforce else "resume", scope="#copy")
-    press("next", scope="#copy")
     expect(dialog).to_contain_text("Both jobs on time")
     shot("result")
     press("close")
@@ -226,8 +268,13 @@ def play(page, root, width, pictures):
     press("delegate")
     news = []
     reports = {"16"}
+    second_response = False
     for _ in range(240):
-        if dialog.is_visible():
+        if page.locator("#scope-room.air-watch").count():
+            assert not second_response
+            air_response("27")
+            second_response = True
+        elif dialog.is_visible():
             title = dialog.locator("h2").inner_text().lower()
             if "sector handover" in title:
                 break
@@ -267,6 +314,7 @@ def play(page, root, width, pictures):
             press("delegate")
         else:
             press("next")
+    assert second_response
     assert len(reports) == 13
     expect(dialog).to_contain_text("312 hours")
     expect(dialog).to_contain_text("13 of 13 special reports accepted")

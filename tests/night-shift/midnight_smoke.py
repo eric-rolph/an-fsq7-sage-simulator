@@ -81,8 +81,7 @@ def watch(page, root, width, pictures):
         if action in {
             "site",
             "broadcast",
-            "decide",
-            "inquire",
+            "air",
             "file",
             "next",
             "cover",
@@ -105,12 +104,15 @@ def watch(page, root, width, pictures):
             expect(button).to_be_focused()
             page.keyboard.press("Enter")
 
-    def index():
+    def open_index():
         if touch:
             press("index", parent=desk.locator(".scope-keys"))
         else:
             page.keyboard.press("i")
         expect(dialog).to_be_visible()
+
+    def index():
+        open_index()
         # Read the labels the player can see rather than the hidden button values.
         labels = dialog.locator(".track-index button").all_inner_texts()
         entries = {}
@@ -126,11 +128,22 @@ def watch(page, root, width, pictures):
         assert index()[number] == label
         press("pen", number)
 
-    def first_call():
-        expect(slip).to_contain_text("NORAD")
-        expect(slip).to_contain_text("59")
+    def air_response():
+        def select(name):
+            open_index()
+            press("pen", name)
+            expect(dialog).to_be_hidden()
+
+        # Read the headset even when audio is off. Neither the pilot's name
+        # nor the outcome is taken from a hidden answer or the saved game.
+        headset = desk.locator("#headset")
         expect(handoff).to_have_count(0)
-        expect(slip.locator('[data-act="decide"]')).to_have_count(2)
+        shot("incident")
+        select("59")
+        for action in ("alert", "wait"):
+            expect(
+                slip.locator(f'[data-act="air"][data-value="{action}"]')
+            ).to_be_enabled()
         at = clock.inner_text()
         question = slip.inner_text()
         reload()
@@ -139,24 +152,43 @@ def watch(page, root, width, pictures):
         page.clock.run_for(1200)
         expect(clock).to_have_text(at)
         assert slip.inner_text() == question
-        assert index()["59"] == "RPT"
-        press("close")
-        shot("incident")
-        if touch:
-            press("incidentLog")
+        shot("warning")
+        press("air", "alert", slip)
+        page.clock.run_for(3500)
+        if "Soviet bomber confirmed" in slip.inner_text():
+            select("59")
+            expect(headset).to_contain_text("Orlov")
+            shot("captain")
+            select("NORAD")
+            page.clock.run_for(3500)
+            select("TOM")
+            select("RESCUE")
+            page.clock.run_for(3500)
+            expect(slip.locator('[data-act="air"][data-value="trust"]')).to_be_enabled()
+            shot("general")
+            press("air", "trust", slip)
         else:
-            choose("59", "RPT")
-        expect(dialog).to_contain_text("Five nine. Unidentified.")
-        press("close", parent=dialog.locator(".picture-report"))
-        assert slip.inner_text() == question
-        if touch:
-            press("inquire", "59", slip)
-            expect(slip).to_contain_text("The aide at headquarters")
-            reload()
-            expect(slip.locator('[data-act="inquire"]')).to_have_count(0)
-            shot("aide")
-        press("decide", "alert" if touch else "watch", slip)
-        expect(slip.locator('[data-act="decide"]')).to_have_count(0)
+            pilot = "TOM"
+            select(pilot)
+            expect(headset).to_be_visible()
+            if "sick" not in headset.inner_text().lower():
+                pilot = "JACK"
+                select(pilot)
+            expect(headset).to_contain_text(re.compile("sick", re.I))
+            shot("pilot")
+            select("RESCUE")
+            page.clock.run_for(3500)
+            shot("rescue")
+            select(pilot)
+            select("NORAD")
+        page.clock.run_for(3500)
+        finish = slip.locator('[data-act="air"][data-value="finish"]')
+        expect(finish).to_be_enabled()
+        verdict = slip.inner_text()
+        reload()
+        assert slip.inner_text() == verdict
+        shot("verdict")
+        press("air", "finish", slip)
 
     settle()
     expect(clock).to_have_text("00:00:00")
@@ -233,54 +265,35 @@ def watch(page, root, width, pictures):
     expect(slip).to_contain_text("59 is unidentified")
     shot("duplicate")
     if touch:
+        # The priority call goes straight to the response on the scope.
         press("broadcast", "59")
-        expect(slip).to_contain_text("NORAD has 59")
-        first_call()
-    expect(handoff).to_have_count(0)
-    press("next")
-
-    expect(handoff).to_have_count(0)
-    shot("count")
-    numbers = [number for number, label in index().items() if label == "NEW"]
-    if touch:
-        assert len(numbers) == 1 and "59" not in numbers
-        press("pen", "59")
     else:
+        # Waiting leaves 59 in the next regular update.
+        expect(handoff).to_have_count(0)
+        press("next")
+        expect(handoff).to_have_count(0)
+        shot("count")
+        numbers = [number for number, label in index().items() if label == "NEW"]
         assert len(numbers) == 2 and "59" in numbers, numbers
         press("pen", numbers[0])
-    # Deliberately include an already-sent aircraft or omit a new one.
-    at = clock.inner_text()
-    press("file", "send")
-    expect(clock).to_have_text(at)
-    expect(slip.locator(".pencil")).to_contain_text(
-        "already has 59" if touch else numbers[1]
-    )
-    expect(slip.locator('[data-act="file"]')).to_be_disabled()
-    expect(handoff).to_have_count(0)
-    shot("missing")
-    if touch:
-        choose("59", "RPT")
-    choose(numbers[-1], "NEW")
-    choose("47", "AF261")
-    expect(slip.locator(".pencil")).to_contain_text("47")
-    choose("47", "AF261")
-    expect(slip.locator(".pencil")).to_contain_text("agree")
-    expect(handoff).to_have_count(0)
-    press("file", "send")
-    for number in numbers:
-        expect(slip).to_contain_text(number)
-    if not touch:
-        first_call()
-    expect(slip.locator('[data-act="decide"]')).to_have_count(0)
-    shot("readback")
-    press("next", parent=slip)
+        # Deliberately omit an aircraft, then include one in error.
+        at = clock.inner_text()
+        press("file", "send")
+        expect(clock).to_have_text(at)
+        expect(slip.locator(".pencil")).to_contain_text(numbers[1])
+        expect(slip.locator('[data-act="file"]')).to_be_disabled()
+        expect(handoff).to_have_count(0)
+        shot("missing")
+        choose(numbers[-1], "NEW")
+        choose("47", "AF261")
+        expect(slip.locator(".pencil")).to_contain_text("47")
+        choose("47", "AF261")
+        expect(slip.locator(".pencil")).to_contain_text("agree")
+        expect(handoff).to_have_count(0)
+        press("file", "send")
 
-    expect(clock).to_have_text("00:37:36")
-    assert index()["59"] == "RPT"
-    press("close")
-    shot("relief")
-    press("decide", "bring" if touch else "release", slip)
-    reload()
+    air_response()
+    shot("readback")
     press("next", parent=slip)
 
     expect(dialog).to_be_visible()
@@ -328,22 +341,14 @@ def watch(page, root, width, pictures):
     expect(dialog.locator(".first-orders")).to_contain_text(feedback)
     press("commit")
     press("next", parent=slip)
-    expect(slip).to_contain_text("59")
-    verdict = slip.inner_text()
-    reload()
-    assert slip.inner_text() == verdict
-    shot("verdict")
-    press("decide", "resume", slip)
-    press("next", parent=slip)
-    expect(dialog).to_contain_text("Track 59")
+    expect(dialog).to_contain_text("59")
     shot("all-clear")
-    dialog.locator(".incident-record summary").click()
+    summary = dialog.locator(".incident-record summary")
+    if summary.is_visible():
+        summary.click()
     receipt = dialog.locator(".night-record")
-    for entry in [*numbers, "59", "47", "next center", "Frank"]:
+    for entry in ["47", "Frank"]:
         expect(receipt).to_contain_text(entry)
-    if touch:
-        expect(receipt).to_contain_text("corrected the picture")
-        expect(receipt).to_contain_text("minutes early")
     shot("receipt")
     check_paper(receipt)
     print(

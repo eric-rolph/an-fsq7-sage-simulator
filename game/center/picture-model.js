@@ -4,8 +4,10 @@ import { initPlant, runPlant, rotate, effort } from './continuous-plant.js'
 import { focus, newDirector, runDetail, recordCase, startTime, overtime } from './director-model.js'
 import { duties, dispatches } from './sector-duties.js'
 import { prepareReport, postReport } from './watch-reports.js'
+import { airOrder, activeAir, traveling, tickAir } from './air-watch.js'
 import {
   beginWatch,
+  includeResponse,
   checkAccount,
   decide,
   dueCase,
@@ -606,6 +608,16 @@ function step(s) {
   )
   creditStop(s, count)
   rotatePicture(s)
+  if (traveling(s)) {
+    // The regular desks hold open calls while the director has the circuit.
+    for (const t of s.queue) {
+      t.due++
+      if (t.ready != null && t.ready >= s.time) t.ready++
+      if (t.deskAt != null) t.deskAt++
+    }
+    tickAir(s)
+    return true
+  }
   let stop = false
   if (s.edition === 2 && d.active && s.time >= startTime(s.watch) + 75 && !s.queue.length && daily(s)) {
     if (!a.auto || a.recall !== 'quiet') {
@@ -676,8 +688,13 @@ function step(s) {
 // Animation, single-step, delegated skips and journal playback all use
 // this clock. A modal stop can never be crossed by a large time step.
 export function advance(s, ticks) {
-  if (!Number.isInteger(ticks) || ticks < 1 || s.done || s.alerts.length) return 0
+  if (!Number.isInteger(ticks) || ticks < 1 || s.done) return 0
   const start = s.time
+  if (traveling(s)) {
+    while (!s.done && traveling(s) && s.time - start < ticks) step(s)
+    return s.time - start
+  }
+  if (s.alerts.length) return 0
   if (s.outcome) s.outcome = null
   while (!s.done && !s.alerts.length && s.time - start < ticks) {
     const stop = step(s)
@@ -771,6 +788,23 @@ export function delay(s, preview = false) {
 }
 function run(s, key, v) {
   if (s.done) return false
+  if (key === 'response' && !v) return includeResponse(s)
+  if (onCall(s) && activeAir(s)) {
+    if (key !== 'air' || !airOrder(s, v)) return false
+    if (v === 'finish' && s.serial === 2) {
+      // Jean takes the routine handoff and count while you have the pilots.
+      // Run the ordinary entries so the roster, tape and random stream agree.
+      const auto = s.tour.auto
+      s.tour.auto = true
+      for (let i = 0; i < 2; i++) {
+        arrive(s)
+        finish(s, current(s), true)
+      }
+      s.tour.auto = auto
+      s.watchNext = Math.max(432, s.watchNext)
+    }
+    return true
+  }
   if (onCall(s)) return key === 'decide' ? decide(s, v) : key === 'inquire' && checkAccount(s, v)
   const a = s.tour,
     p = a.director.active,
