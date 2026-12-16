@@ -11,6 +11,8 @@ export function incidentCue(s) {
 
 export function status(s) {
   const c = liveCase(s)
+  if (c?.flight)
+    return c.id + ' · ' + (c.flight.stage === 'ending' ? 'Report' : c.flight.alarm ? 'Alert' : 'Live')
   if (c?.air) return c.id + ' · ' + (c.air.stage === 'ending' ? 'Report' : c.air.alarm ? 'Warning' : 'Live')
   if (nightWatch(s)) return nightWatch(s) === 'double' ? 'Double watch' : 'Single watch · +8% risk'
   if (!c) return ''
@@ -213,7 +215,7 @@ export function disposition(s) {
   const first = s.crisis?.book.find((c) => c.day === 0)
   if (!first) return ''
   const close =
-    s.crisis.book.at(-1).air && s.crisis.book.at(-1).day === 11
+    (s.crisis.book.at(-1).air || s.crisis.book.at(-1).flight) && s.crisis.book.at(-1).day === 11
       ? s.crisis.book.at(-1).standDown + ' ' + s.crisis.book.at(-1).consequence
       : {
           inquiry:

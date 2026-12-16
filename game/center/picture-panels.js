@@ -319,12 +319,15 @@ export function results(s) {
       : ['Both jobs ran late', 'One job ran late', 'Both jobs on time'][tally(jobs)]
   if (
     jobs[0].day === 0 &&
-    (s.midnight?.personal || s.crisis?.staff || s.crisis?.book[0]?.air) &&
+    (s.midnight?.personal || s.crisis?.staff || s.crisis?.book[0]?.air || s.crisis?.book[0]?.flight) &&
     jobs.length === 2
   ) {
     const first = s.crisis?.book.find((c) => !c.day)
     if (first) {
-      const what = first.air ? first.standDown + ' ' + first.consequence : first.standDown || first.report
+      const what =
+        first.air || first.flight
+          ? first.standDown + ' ' + first.consequence
+          : first.standDown || first.report
       const next =
         s.crisis.handover ||
         (s.crisis.orlov && !s.crisis.orlov.trusted
@@ -335,7 +338,7 @@ export function results(s) {
           : 'The day shift got its rest.')
       return panel(
         'Track 59 · ' +
-          (first.air
+          (first.air || first.flight
             ? 'End of the alert'
             : first.truth === 'ours'
               ? 'False alarm'

@@ -63,65 +63,74 @@ def play(page, root, width, pictures):
         p = next(m for m in symbols() if m["id"] == number)
         tap(p["x"], p["y"])
 
-    def mark_new():
-        entries = [p for p in symbols() if "NEW" in p["lines"]]
-        assert len(entries) == 2
-        assert "59" in [p["id"] for p in entries]
-        for p in entries:
-            tap(p["x"], p["y"])
-        press("file", "send")
-
     def air_response(day):
-        # Tap the displayed marks themselves, including the call destinations.
-        # The keyboard test covers these same choices through the index.
-        room = page.locator("#scope-room.air-watch")
+        room = page.locator("#scope-room.air-watch.flight-watch")
         expect(room).to_be_visible()
         expect(page.locator("#calendar")).to_contain_text(day + " OCT")
-        tracks = [p["id"] for p in symbols() if p["id"].isdigit()]
+        initial = symbols()
+        tracks = [p["id"] for p in initial if p["id"].isdigit()]
         assert len(tracks) == 1, tracks
         if day == "16":
             assert tracks == ["59"]
+        actors = {tracks[0], "TOM", "JACK"}
+        assert {p["id"] for p in initial} == actors
+
+        def strip(name):
+            return room.locator(f'#network [data-act="air"][data-value="{name}"]')
+
+        for name in actors:
+            expect(strip(name)).to_be_enabled()
+            expect(strip(name)).to_be_in_viewport(ratio=0.99)
+        for name in ("TOM", "JACK"):
+            expect(strip(name).locator("strong")).to_be_visible()
+            assert ":" in strip(name).inner_text()
+
+        # Time passes before we touch the glass. Compare coordinates rather
+        # than captions, so a running clock with stationary marks fails here.
+        at = clock.inner_text()
         shot("incident-" + day)
+        page.clock.run_for(2500)
+        press("flightPause")
+        assert clock.inner_text() != at
+        paused = symbols()
+        for old in initial:
+            new = next(p for p in paused if p["id"] == old["id"])
+            assert (old["x"], old["y"]) != (new["x"], new["y"]), old["id"]
+        at = clock.inner_text()
+        page.clock.run_for(1800)
+        expect(clock).to_have_text(at)
+        assert symbols() == paused
+
+        # Select each pilot at the actual moving mark. Missing a tap would
+        # leave the previous selection in place and its recall unavailable.
         mark(tracks[0])
-        shot("warning-" + day)
-        press("air", "alert", scope="#copy")
-        page.clock.run_for(3500)
-        if day == "16" and "Soviet bomber confirmed" in copy.inner_text():
-            mark("59")
-            expect(page.locator("#headset")).to_contain_text("Orlov")
-            shot("captain")
-            mark("NORAD")
-            page.clock.run_for(3500)
-            mark("TOM")
-            mark("RESCUE")
-            page.clock.run_for(3500)
-            expect(copy.locator('[data-act="air"][data-value="trust"]')).to_be_enabled()
-            shot("general")
-            press("air", "trust", scope="#copy")
-        elif day == "16":
-            mark("TOM")
-            headset = page.locator("#headset")
-            expect(headset).to_be_visible()
-            pilot = "TOM"
-            if "sick" not in headset.inner_text().lower():
-                pilot = "JACK"
-                mark(pilot)
-            expect(headset).to_contain_text(re.compile("sick", re.I))
-            shot("pilot-" + day)
-            mark("RESCUE")
-            page.clock.run_for(3500)
-            shot("rescue-" + day)
+        expect(strip(tracks[0])).to_have_attribute("aria-pressed", "true")
+        shot("track-" + day)
+        for pilot in ["TOM", "JACK"]:
             mark(pilot)
-            mark("NORAD")
-        else:
-            mark("TOM")
-            mark("NORAD")
-            page.clock.run_for(3500)
-            shot("norad-" + day)
-            mark("JACK")
-            mark("RESCUE")
-        page.clock.run_for(3500)
-        expect(copy.locator('[data-act="air"][data-value="finish"]')).to_be_enabled()
+            expect(strip(pilot)).to_have_attribute("aria-pressed", "true")
+            expect(copy.locator('[data-act="air"][data-value="home"]')).to_be_enabled()
+            press("air", "home", scope="#copy")
+            assert "HOME" in next(p for p in symbols() if p["id"] == pilot)["lines"]
+        expect(clock).to_have_text(at)
+        press("flightRate")
+        expect(room.locator('[data-act="flightRate"]')).to_contain_text("64")
+        press("flightPause")
+        page.clock.run_for(1600)
+        assert clock.inner_text() != at
+        shot("return-" + day)
+        finish = copy.locator('[data-act="air"][data-value="finish"]')
+        # Exercise the browser's real animation loop, including dropped
+        # frames. No intervening clicks should be needed to finish the flight.
+        for _ in range(64):
+            if finish.is_visible():
+                break
+            page.clock.fast_forward(480)
+        expect(finish).to_be_enabled()
+        assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {"TOM", "JACK"}
+        at = clock.inner_text()
+        page.clock.run_for(1600)
+        expect(clock).to_have_text(at)
         result = copy.inner_text()
         reload()
         assert copy.inner_text() == result
@@ -219,19 +228,15 @@ def play(page, root, width, pictures):
     expect(copy.locator(".pencil")).to_contain_text("59")
     assert {p["id"] for p in symbols() if "AF261" in p["lines"]} == {"47", "59"}
     shot("link")
+    # Correcting the duplicate opens the live flight at this same instant.
+    at = clock.inner_text()
     mark("59")
+    expect(clock).to_have_text(at)
+    expect(copy.locator('[data-act="broadcast"], [data-act="next"]')).to_have_count(0)
     assert "UNK" in next(p for p in symbols() if p["id"] == "59")["lines"]
-    assert [p["id"] for p in symbols() if "AF261" in p["lines"]] == ["47"]
-    # Wait for the regular update so 59 must still be in the shared count.
-    expect(copy.locator('[data-act="broadcast"][data-value="59"]')).to_be_enabled()
-    shot("priority")
-    press("next")
-    expect(copy).to_contain_text("NORAD")
-    expect(copy).to_contain_text("47")
-    shot("summary")
-    mark_new()
     air_response("16")
     press("command", scope="#handover")
+    expect(dialog.locator(".pr-recap")).to_contain_text("3 priority lines")
     shot("command")
     press("mode", "shift")
     press("delegate")

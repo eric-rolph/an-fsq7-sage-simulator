@@ -218,7 +218,12 @@ export function openingSlip(s, { slip, pair, key, next }) {
 // The first two choices change the actual night crew standing order.
 export const nightPlan = (s) => {
   const p = s.tour.director.active
-  if (s.edition !== 2 || !(s.midnight?.personal || s.crisis?.book[0]?.air) || p?.day !== 0) return false
+  if (
+    s.edition !== 2 ||
+    !(s.midnight?.personal || s.crisis?.book[0]?.air || s.crisis?.book[0]?.flight) ||
+    p?.day !== 0
+  )
+    return false
   const filed = s.outcome?.title && s.outcome.id === '47' && s.reports[0]?.day === 0
   return (
     p.focus === 0 &&
@@ -314,7 +319,9 @@ export function firstReceipt(s) {
         : `Your priority call put ${early.id} on NORAD’s display ${Math.floor(((at - early.at) * 8) / 60)} minutes early.`,
     })
   const report = s.reports.find((r) => r.day === 0)
-  if (incident) for (const e of incident.entries.slice(1)) items.push({ at: e.at, line: '59 · ' + e.text })
+  if (incident)
+    for (const e of incident.entries.slice(incident.flight ? 0 : 1))
+      items.push({ at: e.at, line: '59 · ' + e.text })
   if (report)
     items.push({
       at: report.at,

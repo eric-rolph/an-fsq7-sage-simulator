@@ -6,7 +6,9 @@
 
 Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Two radar sites show the same unidentified aircraft. The shared screen shows it once, under the number 47.
 
-[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). When a second plane turns up with the same flight name, correct the picture on the glass. Decide whether to tell headquarters immediately or save a priority line.
+[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). When a second plane turns up with the same flight name, correct the picture on the glass. NORAD gets the correction as the clock starts. Two fighters are up. Can you bring them home before they have to divert?
+
+[Jump to Track 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59) for the fictional Soviet bomber encounter. In the preview, **Fly again** leaves your previous flight paths on the glass for comparison.
 
 In **Thirteen Days**, work a SAGE console and direct the sector watch through the Cuban Missile Crisis. Select symbols on the glass, correct disputed identities, keep track of who has accepted a handover and send Division a count of the unknowns. The 312-hour clock carries the picture, three crews and two computers across 39 shifts.
 

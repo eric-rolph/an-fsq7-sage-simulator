@@ -1,4 +1,5 @@
 import { drawCoast } from '../coast.js'
+import { flightChart } from './flight-glass.js'
 import { lettering } from './stencil.js'
 import {
   copyCues,
@@ -84,7 +85,7 @@ function lens(c) {
 }
 
 // Redrawn only for a change of scale, center or chart switch.
-function plate(size, { map, center, zoom, bright, grid }) {
+function plate(size, { map, center, zoom, bright, grid, chart: crop }) {
   const c = surface(size)
   lens(c)
   if (grid) graticule(c, bright)
@@ -96,8 +97,8 @@ function plate(size, { map, center, zoom, bright, grid }) {
   // The original harbor drawing is 1000 × 700. Fill the circular aperture
   // with its central portion, leaving the cut edges outside the glass.
   chart.translate(500, 500)
-  chart.scale(1.33, 1.435)
-  chart.translate(-475, -350)
+  chart.scale(crop?.scale ?? 1.33, crop?.scale ?? 1.435)
+  chart.translate(-(crop?.x ?? 475), -(crop?.y ?? 350))
   drawCoast(chart)
   c.save()
   circle(c, 500, 500, 481)
@@ -127,6 +128,8 @@ export function arrange(records, cell, picture = false, symbols = records) {
     const right = [p.x + gap, p.y - h / 2]
     const above = [p.x - w / 2, p.y - h - gap]
     const below = [p.x - w / 2, p.y + gap]
+    const belowLeft = [p.x - w, below[1]]
+    const belowRight = [p.x, below[1]]
     const options = [
       ...(p.dx > 0 ? [left, right] : [right, left]),
       ...(p.dy > 0 ? [above, below] : [below, above]),
@@ -136,8 +139,8 @@ export function arrange(records, cell, picture = false, symbols = records) {
       [right[0], p.y],
       [p.x - w, above[1]],
       [p.x, above[1]],
-      [p.x - w, below[1]],
-      [p.x, below[1]],
+      belowLeft,
+      belowRight,
     ]
     if (picture) {
       // Give a crowded mark four diagonal ways out before shrinking type.
@@ -148,7 +151,10 @@ export function arrange(records, cell, picture = false, symbols = records) {
     }
     // The new hour-long replay supplies a stable side for each flight.
     // Retain it while zoomed too, unless it would run outside the glass.
-    const preferred = { left, right, above, below }[p.side]
+    // A departure at the rim leaves its history on the inboard side.
+    // Offset its last label below that line instead of hiding the turn.
+    const inset = p.x < 500 ? belowRight : belowLeft
+    const preferred = { left, right, above, below, inset }[p.side]
     const boxes = options.map(([x, y], i) => {
       const box = { x, y, w, h, cell, cost: i + (preferred && options[i] !== preferred ? 30 : 0) }
       const far = Math.hypot(Math.abs(x + w / 2 - 500) + w / 2, Math.abs(y + h / 2 - 500) + h / 2)
@@ -369,6 +375,7 @@ function image(size, base, view, points, cell) {
   const purple = points.some((p) => p.violet || p.alert || p.glyph === 'square') ? surface(size) : null
   ink.save()
   if (view.links?.length || points.some((p) => p.copy)) ink.clip(openSpace(points, cell, true), 'evenodd')
+  if (view.limit != null) flightChart(ink, view, cell)
   history(ink, view, points, cell)
   if (view.links?.length) penLinks(ink, points, view.links, cell)
   ink.restore()
@@ -453,7 +460,15 @@ export function mountGlass(canvas, getView, onPick) {
     const changed = key !== sceneKey
     if (changed) {
       sceneKey = key
-      const chart = JSON.stringify([size, view.map, view.center, view.zoom, view.bright, view.grid])
+      const chart = JSON.stringify([
+        size,
+        view.map,
+        view.chart,
+        view.center,
+        view.zoom,
+        view.bright,
+        view.grid,
+      ])
       if (chart !== plateKey) {
         base = plate(size, view)
         plateKey = chart

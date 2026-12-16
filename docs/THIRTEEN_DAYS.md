@@ -2,7 +2,7 @@
 
 [Take the scope](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Resume the previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) · [Earlier campaign and save](ARCHIVED_WATCH.md) · [Game room](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, midnight on October 16, 1962. NORAD is watching for a possible Soviet air attack. You run the SAGE center responsible for New England. You told headquarters you had an unidentified plane. The colonel on the other end of the line just said “Soviet bomber.” Is it time to wake the base?
+Boston Air Defense Sector, midnight on October 16, 1962. NORAD is watching for a possible Soviet air attack. You run the SAGE center responsible for New England. The unknown on your screen has picked up somebody else’s name. Two fighters are already in the air. Can you bring both men home without setting off a wider alert?
 
 Your relief inherits the open tracks, the backlog, two computers and each crew’s standing orders. The campaign lasts thirteen days.
 
@@ -13,26 +13,23 @@ Your relief inherits the open tracks, the backlog, two computers and each crew�
 1. Look at **Pine** and **Bay**. Each has the same bright diamond. **All sites** shows every plane once, including that diamond. You can switch views while the clock is stopped.
 2. Touch **47** or choose it from **Index**. Al checks the flight plan. Put the flight name on the screen. Watch the diamond become a circle on both sites.
 3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
-4. **Send 59 now** spends one priority line. Jean takes 47 and the routine count while you take the air defense call. Calling early gives the base or Rescue time for a second call.
-5. **Wait** keeps the line. Touch the two diamonds marked NEW to include them in the next report. The clock has advanced nearly twenty minutes.
+4. Clearing the name updates NORAD immediately. The three priority lines are still yours. Jean takes the routine count while you take the scope.
 
 ### What happens to 59?
 
-[Start at the Soviet bomber call](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). This preview takes you straight to the scope without changing your campaign. In a regular campaign the plane can also be American or remain unidentified.
+[Start at the Soviet bomber encounter](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). This preview leaves your saved campaign untouched. In the full watch, 59 may also be American or remain unidentified.
 
-Tom and Jack are already airborne when NORAD calls back. Touch **59** to take the call. Calling in the command staff gives headquarters time to hear a second call. It also cancels leave, tires the crew and adds work at the phones.
+The clock is running. Touch **Tom** or **Jack** on the glass, in the row of clocks, or through **Index**. You can send either pilot home. The two clocks show how long each can stay. At zero the pilot has to divert to another field. **Pause** gives you time to think. Tap the speed to cycle between 16×, 64× and 8×.
 
-The glass switches to a fictional illustration of the people involved. Touch a name to hear that pilot or use **Index**. Listening costs no time. Touch a desk to put the selected voice through. The dotted line shows the connection. Each desk takes one call. **1 CALL** means the desk needs its answer next. A priority line buys time at the cost of crew fatigue.
+The diamond is 59. Its trail shows where it has been. If it crosses the dashed line marked **LIMIT**, NORAD puts the sector on alert. When a fighter heads home, the other crew may start to turn back. If both fighters leave before one pilot sees the turn, the bases stay on alert anyway.
 
-If 59 is Soviet, Captain Orlov wants to speak to NORAD. The base believes it has lost an American pilot. Whose voice should the general hear? When he asks if you trust Orlov, listen to the captain on 59 before vouching for him. Keeping the alert costs the next crew its rest. Releasing them early can lead to a recall and an inquiry.
+If the Soviet crew hesitates, touch **59** to consider safe passage. The captain may turn sooner, but the last fighter must leave within 3 minutes 12 seconds. Break your promise and the captain can turn inland again.
 
-In another version of the watch, one pilot is in trouble. His friend thinks he heard him say he’d been hit. The order in which you connect the men to Rescue and NORAD can change whether both get home and whether an attack warning goes out.
+At the end of a preview choose **Fly again** to try the same situation. Faint dashes trace your previous attempt. Bright dots show where the planes went this time. **History** toggles the trails.
 
-These scenes, names and voices are fictional. Each new watch draws its own story. Reloading preserves what happened, including the captain’s orders. The news wire follows the historical chronology.
+On October 22 and 24 the crew needs you after the news breaks. On October 27 you have the glass again. Your earlier decisions can buy the pilots time on that shorter watch. Even **Emergencies** delegation stops for you. **Duty log → Air defense** keeps the incidents separate even when a number is reused.
 
-The crisis returns after the announcements on October 22, 24 and 27. Even **Emergencies** delegation stops for these decisions. On the last Saturday you take the pilots’ calls again. Your earlier choices affect who’s on the line and how much time you have. **Duty log → Air defense** keeps each incident separate even after a track number is reused.
-
-Existing watches keep their position. An incident already decided under the earlier rules plays out under those rules. New incidents use the new console.
+Existing watches keep their position. A save at the old priority prompt opens on the moving aircraft. A call already in progress finishes under its original rules.
 
 ### Reading the game display
 
@@ -72,7 +69,7 @@ Open **Command desk** to choose how often to hear from the watch chief.
 
 ### Two jobs, one relief crew
 
-After Jean calls in the count, choose **Answer the computer room**. At 00:45 the relief crew is helping Jean get a signature. Frank has the spare computer to look after. Try **Help Jean** and **Help Frank** and compare the finish times. Your choice stays with the night crew until you change it. **Full duty board** lets you move the relief crew too.
+After the flights end, choose **Return to the sector** and **Assign the night crew**. At 00:45 the relief crew is helping Jean get a signature. Frank has the spare computer to look after. Try **Help Jean** and **Help Frank** and compare the finish times. Your choice stays with the night crew until you change it. **Full duty board** lets you move the relief crew too.
 
 If you check the handover yourself, compare the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Until needed** takes you to the next interruption. Open **First watch** in the duty log to see what headquarters knew and when the two jobs finished.
 
@@ -86,7 +83,7 @@ The **Duty log** shows disputed and late entries, jobs finished on time and the 
 
 ## History and fiction
 
-[IBM’s account of SAGE](https://www.ibm.com/history/sage) describes the project’s air defense mission and its shared view of the sky. The game takes its name from **Semi-Automatic Ground Environment**. Pine, Bay and Cape are fictional views of a single set of preplotted symbols. The little screens, priority calls, assignment deadlines and messages to NORAD are game conventions. The game models a crew sharing information. It does not simulate radar physics or military procedures.
+[IBM’s account of SAGE](https://www.ibm.com/history/sage) describes the project’s air defense mission and its shared view of the sky. The game takes its name from **Semi-Automatic Ground Environment**. Pine, Bay and Cape are fictional views of a shared picture. The reciprocal withdrawal, pilots, sector line and consequences in the flight sequences are invented for the game. The little screens, priority calls, assignment deadlines and messages to NORAD are game conventions. The game models a crew sharing information. It does not simulate radar physics or military procedures.
 
 The [Computer History Museum](https://www.computerhistory.org/revolution/real-time-computing/6/120) describes a SAGE operator querying displayed objects and assigning numbers with a light gun. A [history of the AN/FSQ-7 design](https://archive.computerhistory.org/resources/access/text/2018/09/102686388-05-01-acc.pdf#page=7) describes the shared picture, the map on the display and the combination of light-gun selection and keyed entries. [MIT Lincoln Laboratory](https://www.ll.mit.edu/about/history/sage-semi-automatic-ground-environment-air-defense-system) documents the direction center and the people at its consoles. The [Air Force](https://www.af.mil/About-Us/Biographies/Display/Article/107587/brigadier-general-denis-m-brown/) places the Boston sector at Stewart Air Force Base in New York during the crisis.
 
@@ -96,7 +93,7 @@ You play a composite of a console operator and a shift supervisor. The game star
 
 ## Controls and saves
 
-Click the SAGE badge or press **Esc** for the watch menu. **I** opens the index. **N** advances when the next key is available. **D** opens the command desk. **Space** pauses or runs after the opening. Switching tabs suspends play. Returning to a saved tour leaves the clock stopped.
+Click the SAGE badge or press **Esc** for the watch menu. **I** opens the index. **N** advances when the next key is available. **D** opens the command desk. **Space** pauses or runs after the opening. Switching tabs suspends play. A saved flight resumes at 16×. Elsewhere a restored watch starts paused.
 
 This campaign keeps its journal in `sage.picture.v2` in this browser. **New campaign** asks before replacing it. The SAGE menu opens [Previous air picture and save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) for `sage.picture.v1` and **Earlier campaign and save** for `sage.continuous.v1`. The [evening campaign](EVENINGS.md), [three nights](AIR_DEFENSE_WATCH.md) and [film archive](RADAR_WATCH.md) keep separate saves.
 
@@ -117,4 +114,4 @@ uv run python tests/night-shift/check_cpu.py
 
 The [watch model](../game/center/picture-model.js) runs at eight seconds per step. Clock playback, time compression, delegation and save recovery use the same transitions. The glass uses the [existing display renderer](../game/center/glass.js) and [animated illustration paths](../game/center/crisis-sky.js). The [shift simulation](../game/center/continuous-plant.js) carries fatigue and computer load across reliefs. [Forecasts](../game/center/director-model.js) use the same work calculation as committed orders. The [daily assignments and dispatches](../game/center/sector-duties.js) include references for the public news items.
 
-The Chrome checks compare the three site views with the shared picture, exercise both priority choices, check all thirteen daily updates against the visible labels, correct a deliberate error, call in overtime and reach all 39 shifts. They also check the preview and independent saves. Pass a deployed site root with a trailing slash to check GitHub Pages.
+The Chrome checks compare the three site views with the shared picture, check that correcting 59 starts the flights without spending a line, test both pilots’ clocks and movement, check all thirteen daily updates against the visible labels, correct a deliberate error, call in overtime and reach all 39 shifts. They also check the preview and independent saves. Pass a deployed site root with a trailing slash to check GitHub Pages.

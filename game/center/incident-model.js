@@ -1,6 +1,7 @@
 // Counterfactual episodes on the Boston watch. The result of each inquiry
 // is sealed when the watch starts. Nothing on the scope decides its truth.
 import { openAir } from './air-watch.js'
+import { openFlight } from './flight-model.js'
 const days = [0, 6, 8, 11]
 const limit = (n) => Math.min(100, Math.max(0, n))
 export const onCall = (s) => s.alerts[0] === 'incident'
@@ -11,11 +12,13 @@ export const liveCase = (s) => {
 }
 
 export function beginWatch(s, value) {
-  const response = value.startsWith('air/')
-  if (response) value = value.slice(4)
+  const flight = value.startsWith('flight/')
+  const response = flight || value.startsWith('air/')
+  if (response) value = value.slice(flight ? 7 : 4)
   if (s.crisis || s.edition !== 2 || String(Number(value) >>> 0) !== value) return false
   s.crisis = { seed: Number(value), book: [], recalls: [] }
   if (response) s.crisis.response = true
+  if (flight) s.crisis.flight = true
   if (s.time < 282 && (s.midnight?.ok || s.broadcasts?.some((e) => e.serial === 2)))
     reportUnknown(s, '59', !!s.broadcasts?.some((e) => e.serial === 2))
   return true
@@ -72,9 +75,19 @@ export function reportUnknown(s, id, early = false) {
   }
   s.crisis.book.push(c)
   contact.incident = true
-  journal(s, early ? 'You called NORAD on a priority line.' : 'NORAD received the regular update.')
+  journal(
+    s,
+    s.crisis.flight && !day && early
+      ? 'You cleared the duplicate name. NORAD now sees 59 as unidentified.'
+      : early
+        ? 'You called NORAD on a priority line.'
+        : 'NORAD received the regular update.',
+  )
   interrupt(s, 'call')
-  if (s.crisis.response && (!day || day === 11)) openAir(s, c, draw)
+  if (s.crisis.response && (!day || day === 11)) {
+    if (s.crisis.flight) openFlight(s, c, draw)
+    else openAir(s, c, draw)
+  }
 }
 
 export function checkAccount(s, id) {
@@ -287,14 +300,18 @@ export function tickIncidents(s) {
   if (due) {
     due.charged = true
     const effect = change(s, 0, 0, due.cost)
+    const incident =
+      s.crisis.book.find((entry) => entry.flight && entry.flight.relief === due.shift) || s.crisis.book[0]
     const text =
-      (s.crisis.orlov
-        ? 'The alert over 59 cost Ruth’s crew its rest. '
-        : 'Ruth’s crew came in early for 59. ') +
+      (incident.flight
+        ? 'Extra duty over ' + incident.id + ' fell to the new watch. '
+        : s.crisis.orlov
+          ? 'The alert over 59 cost Ruth’s crew its rest. '
+          : 'Ruth’s crew came in early for 59. ') +
       effect +
       '.'
-    s.crisis.handover = text
-    s.crisis.book[0].entries.push({ at: s.time, text })
+    if (!incident.day) s.crisis.handover = text
+    incident.entries.push({ at: s.time, text })
     s.tour.current.events.push({ at: s.time, text })
   }
   const c = liveCase(s)

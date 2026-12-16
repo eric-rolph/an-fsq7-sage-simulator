@@ -80,8 +80,9 @@ def watch(page, root, width, pictures):
         expect(button).to_be_enabled()
         if action in {
             "site",
-            "broadcast",
             "air",
+            "flightPause",
+            "flightRate",
             "file",
             "next",
             "cover",
@@ -131,58 +132,59 @@ def watch(page, root, width, pictures):
     def air_response():
         def select(name):
             open_index()
+            at = clock.inner_text()
+            page.clock.run_for(1200)
+            expect(clock).to_have_text(at)
             press("pen", name)
             expect(dialog).to_be_hidden()
+            expect(network.locator(f'[data-value="{name}"]')).to_have_attribute(
+                "aria-pressed", "true"
+            )
 
-        # Read the headset even when audio is off. Neither the pilot's name
-        # nor the outcome is taken from a hidden answer or the saved game.
-        headset = desk.locator("#headset")
+        expect(page.locator("#scope-room.air-watch.flight-watch")).to_be_visible()
         expect(handoff).to_have_count(0)
+        expect(network.locator('[data-act="air"]')).to_have_count(3)
+        rate = desk.locator('[data-act="flightRate"]')
+        expect(rate).to_contain_text("16")
         shot("incident")
         select("59")
-        for action in ("alert", "wait"):
-            expect(
-                slip.locator(f'[data-act="air"][data-value="{action}"]')
-            ).to_be_enabled()
         at = clock.inner_text()
-        question = slip.inner_text()
-        reload()
-        page.keyboard.press("Space")
+        page.clock.run_for(2000)
+        assert clock.inner_text() != at
+        press("flightPause")
+        at = clock.inner_text()
         page.keyboard.press("n")
         page.clock.run_for(1200)
         expect(clock).to_have_text(at)
-        assert slip.inner_text() == question
-        shot("warning")
-        press("air", "alert", slip)
+        select("JACK")
+        shot("jack")
+        press("air", "home", slip)
+        expect(clock).to_have_text(at)
+        press("flightPause")
         page.clock.run_for(3500)
-        if "Soviet bomber confirmed" in slip.inner_text():
-            select("59")
-            expect(headset).to_contain_text("Orlov")
-            shot("captain")
-            select("NORAD")
-            page.clock.run_for(3500)
-            select("TOM")
-            select("RESCUE")
-            page.clock.run_for(3500)
-            expect(slip.locator('[data-act="air"][data-value="trust"]')).to_be_enabled()
-            shot("general")
-            press("air", "trust", slip)
-        else:
-            pilot = "TOM"
-            select(pilot)
-            expect(headset).to_be_visible()
-            if "sick" not in headset.inner_text().lower():
-                pilot = "JACK"
-                select(pilot)
-            expect(headset).to_contain_text(re.compile("sick", re.I))
-            shot("pilot")
-            select("RESCUE")
-            page.clock.run_for(3500)
-            shot("rescue")
-            select(pilot)
-            select("NORAD")
-        page.clock.run_for(3500)
+        assert clock.inner_text() != at
+        select("TOM")
+        # A reload in mid-flight must retain the first recall and the
+        # current selection. Read only the visible strips and watch clock.
+        at = clock.inner_text()
+        summary = network.inner_text()
+        page.reload()
+        expect(clock).to_have_text(at)
+        assert network.inner_text() == summary
+        expect(network.locator('[data-value="TOM"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        shot("tom")
+        press("air", "home", slip)
+        press("flightRate")
+        expect(rate).to_contain_text("64")
+        page.clock.run_for(1300)
+        shot("return")
         finish = slip.locator('[data-act="air"][data-value="finish"]')
+        for _ in range(64):
+            if finish.is_visible():
+                break
+            page.clock.fast_forward(480)
         expect(finish).to_be_enabled()
         verdict = slip.inner_text()
         reload()
@@ -261,37 +263,11 @@ def watch(page, root, width, pictures):
     choose("47", "AF261")
     reload()
     expect(slip).to_contain_text("Touch 59")
-    choose("59", "AF261")
-    expect(slip).to_contain_text("59 is unidentified")
     shot("duplicate")
-    if touch:
-        # The priority call goes straight to the response on the scope.
-        press("broadcast", "59")
-    else:
-        # Waiting leaves 59 in the next regular update.
-        expect(handoff).to_have_count(0)
-        press("next")
-        expect(handoff).to_have_count(0)
-        shot("count")
-        numbers = [number for number, label in index().items() if label == "NEW"]
-        assert len(numbers) == 2 and "59" in numbers, numbers
-        press("pen", numbers[0])
-        # Deliberately omit an aircraft, then include one in error.
-        at = clock.inner_text()
-        press("file", "send")
-        expect(clock).to_have_text(at)
-        expect(slip.locator(".pencil")).to_contain_text(numbers[1])
-        expect(slip.locator('[data-act="file"]')).to_be_disabled()
-        expect(handoff).to_have_count(0)
-        shot("missing")
-        choose(numbers[-1], "NEW")
-        choose("47", "AF261")
-        expect(slip.locator(".pencil")).to_contain_text("47")
-        choose("47", "AF261")
-        expect(slip.locator(".pencil")).to_contain_text("agree")
-        expect(handoff).to_have_count(0)
-        press("file", "send")
-
+    at = clock.inner_text()
+    choose("59", "AF261")
+    expect(clock).to_have_text(at)
+    expect(slip.locator('[data-act="broadcast"], [data-act="next"]')).to_have_count(0)
     air_response()
     shot("readback")
     press("next", parent=slip)
