@@ -445,6 +445,12 @@ function finish(s, t, ok, late = false) {
     }
     if (!personal && ok) note(s, 'Chief · ' + title + ' · ' + t.after)
   }
+  // Save a copy of the first count before these numbers leave the board.
+  // This is derived during replay, including on existing edition 2 journals.
+  if (s.edition === 2 && t.serial === 4 && t.kind === 'summary') {
+    s.midnight = { at: s.time, ids: [...(ok ? t.ids : t.marks)], ok, personal }
+    if (ok) note(s, 'Jean called Division with the two unknowns, ' + t.ids.join(' and ') + '.')
+  }
   r.trust = w.trust
   if (!t.correction) recordCase(s, t, ok, say)
   const delta = w.trust - before
@@ -852,6 +858,19 @@ function run(s, key, v) {
       if (!t) return false
       t.marks = []
       s.selected = null
+      return true
+    case 'readback':
+      if (
+        s.edition !== 2 ||
+        a.auto ||
+        t?.serial !== 4 ||
+        t.kind !== 'summary' ||
+        !t.marks.length ||
+        selectedAll(t) ||
+        s.outcome
+      )
+        return false
+      t.checked = true
       return true
     case 'request':
       if (a.auto || !t || !selectedAll(t) || t.ready != null || (v === 'priority' && !s.lines)) return false

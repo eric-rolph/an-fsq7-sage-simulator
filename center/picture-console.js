@@ -11,9 +11,10 @@ import {
   delay,
 } from './picture-model.js'
 import { duties, dispatches } from './sector-duties.js'
+import { atDesk, openingSlip } from './midnight.js'
 
-export const key = (k, title, v = '', style = '') =>
-  `<button data-act="${k}" data-value="${v}" class="${style}">${title}</button>`
+export const key = (k, title, v = '', style = '', disabled = false) =>
+  `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
 const minutes = (t) => clock(Math.max(t, 0)).slice(3)
 export function frame(s, view) {
   const t = current(s)
@@ -151,8 +152,9 @@ function paperSlip(s, t) {
   const clerk = s.tour.teams[s.tour.team].names[1]
   const marks = t.marks.join('  ·  ')
   const audit = t.audit ? `<p class="check-note">${clerk} at last check · ${t.audit}</p>` : ''
-  const headline = p.day === 0 ? 'Boston’s first count' : p.title
-  const instruction = `<p>${p.prompt}</p><dl class="carbon">${rows}</dl>`
+  const handover = p.day === 0 && p.pool.includes('47') && s.midnight?.personal
+  const headline = handover ? 'Jean’s handover sheet' : p.day === 0 ? 'Boston’s first count' : p.title
+  const instruction = `<p>${handover ? 'Jean offered three flights to the next center. Mark the one they haven’t signed for.' : p.prompt}</p><dl class="carbon">${rows}</dl>`
   const status = `<div class="pen-count">${marks ? 'Marked  ' + marks : 'Touch the labeled symbols on the scope.'}</div>`
   const actions = !marks
     ? ''
@@ -170,6 +172,10 @@ function paperSlip(s, t) {
 }
 
 export function consoleSlip(s) {
+  if (atDesk(s)) {
+    const opening = openingSlip(s, { slip, pair, key, next })
+    if (opening) return opening
+  }
   const a = s.tour,
     t = current(s),
     r = s.outcome,

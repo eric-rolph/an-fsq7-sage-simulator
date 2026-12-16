@@ -2,6 +2,7 @@ import { duties } from './sector-duties.js'
 import { callLimit, forecast, effects, overtimeOffer, startTime } from './director-model.js'
 import { effectiveOrder } from './continuous-plant.js'
 import { clock as sectorTime, stamp, SHIFT, canCorrect } from './picture-model.js'
+import { firstReceipt } from './midnight.js'
 
 const clock = (t) => sectorTime(t).slice(0, 5)
 const text = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -313,6 +314,14 @@ export function results(s) {
     jobs.length === 1
       ? 'Duty update'
       : ['Both jobs ran late', 'One job ran late', 'Both jobs on time'][tally(jobs)]
+  if (jobs[0].day === 0 && s.midnight?.personal && jobs.length === 2) {
+    return panel(
+      title,
+      `<p>16 October · Midnight watch</p>${firstReceipt(s)}
+      <details><summary>Crew and computer log</summary>${jobs.map((j) => report(s, j)).join('')}</details>
+      <div class="pr-actions">${key('close', 'Continue watch', '', 'primary')}</div>`,
+    )
+  }
   return panel(
     title,
     `<p>${duties[jobs[0].day].title} · ${16 + jobs[0].day} Oct</p>
@@ -378,10 +387,12 @@ export function log(s) {
     ${s.tour.teams[r.index % 3].name} · ${r.good}/${r.calls} accepted · ${r.personal} by you · ${r.late} late</p>`,
     )
   const jobs = s.tour.director.history
+  const sheet = firstReceipt(s)
   const recent = s.log.slice().reverse()
   return panel(
     'Duty log',
     `${score(s)}${standards(s)}
+    ${sheet ? '<details><summary>16 Oct · Jean’s copy</summary>' + sheet + '</details>' : ''}
     <h3>Recent entries</h3>${recent.slice(0, 5).map(entry).join('') || '<p>The crew has just come on duty.</p>'}
     ${reportBook(s)}${overtimeBook(s)}
     ${recent.length > 5 ? '<details><summary>Earlier entries</summary>' + recent.slice(5).map(entry).join('') + '</details>' : ''}
@@ -449,7 +460,7 @@ export function final(s) {
       .slice(-2)
       .map((j) => report(s, j))
       .join('')}
-    <p>The agreement has been announced. The next crew takes the watch under alert.</p>
+    <p>At midnight Jean plugs her headset back in. Moscow has announced the agreement. Boston is still under alert.</p>
     <div class="pr-actions">${key('log', 'Read duty log', '', 'primary')}${key('reset', 'New campaign')}</div>`,
   )
 }
