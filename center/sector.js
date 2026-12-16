@@ -6,6 +6,8 @@ import * as detail from './director-desk.js'
 import { forecast } from './director-model.js'
 import { FloorChannel, floorKeys, deskKeys, spoken, conversation } from './floor-channel.js'
 import * as watch from './continuous-desk.js'
+import { firstCase } from './first-cases.js'
+import { outcomeSheet, firstCall, stepDesk, openingVoice, focusGlass, pauseForJobs } from './first-watch.js'
 import { continuous, recover, snapshot, elapse, instruct, SHIFT, END } from './continuous-model.js'
 import * as book from './crisis-desk.js'
 import { changeTime, choiceDetail } from './crisis-world.js'
@@ -92,6 +94,9 @@ function restore() {
           rate: data.rate,
           delegateRate: data.delegateRate,
           fraction: data.fraction,
+          selected: data.selected,
+          seen: data.seen,
+          covering: data.covering,
         }
     }
   } catch {
@@ -105,6 +110,10 @@ function restore() {
 }
 const restored = restore()
 let { run, begun } = restored
+let seen = restored.seen ?? run.s.tour?.director?.history.length ?? 0
+let covering = restored.covering ?? null
+let reportNote = ''
+let roomOpen = false
 let s = run.s,
   paused = begun,
   rate = round ? (watch.rates.includes(restored.rate) ? restored.rate : run.s.tour.auto ? 600 : 8) : 1,
@@ -186,7 +195,9 @@ let mute = storage('sage.live.muted') === 'true',
   modal = ''
 const view = {
   selected:
-    begun && s.tour?.progressive && !s.tour.auto ? open(s).find((t) => t.correction)?.id || null : null,
+    begun && s.tour?.progressive && !s.tour.auto
+      ? (get(s, restored.selected)?.id ?? (firstWatch() ? firstCall(s)?.id : null))
+      : null,
   filter: 'all',
   zoom: 1,
   bright: 1.12,
@@ -195,16 +206,21 @@ const view = {
   trails: true,
   labels: true,
 }
+function firstWatch() {
+  return !!(s.tour?.progressive && !s.tour.auto && s.world.serial <= 3 && !s.done)
+}
 function glass() {
   const first = s.tracks[0]
   const guide =
     first && !s.watch && !first.closed && !first.pending && !first.tag && !view.selected ? [first.id] : []
-  return sectorView(s, {
+  const frame = sectorView(s, {
     ...view,
     guide,
     reduced: reduce.matches || (round && !paused && rate > 60),
     phase: fraction,
   })
+  if (firstWatch()) focusGlass(frame, s)
+  return frame
 }
 const allRecords = () => sectorView(s, { archive: true }).records
 const active = () => get(s, view.selected)
@@ -215,7 +231,7 @@ const store = () =>
     slot,
     JSON.stringify({
       begun,
-      ...(round ? { rate, delegateRate, fraction } : {}),
+      ...(round ? { rate, delegateRate, fraction, selected: view.selected, seen, covering } : {}),
       run: round ? snapshot(run) : full ? serialize(run) : save(run),
     }),
   )
@@ -280,10 +296,11 @@ function activate() {
   }
   if (begun) return
   begun = true
-  paused = false
+  paused = firstWatch()
   last = performance.now()
   fraction = 0
-  speak((full ? 'day' : 'open') + s.watch)
+  if (firstWatch()) hear(['mail-ring'])
+  else speak((full ? 'day' : 'open') + s.watch)
   cue('start')
   store()
 }
@@ -295,10 +312,24 @@ function start() {
   else paint()
 }
 
+function pendingOutcome() {
+  const d = s.tour?.director
+  return !!(s.tour?.progressive && d && !d.active && d.history.length > seen && !s.done)
+}
 function handleEvents() {
   if (round) {
     if (view.selected && !allRecords().some((t) => t.id === view.selected)) view.selected = null
-    if (s.tour.alert) {
+    // Emergency-only shifts file the results in the book without calling the player.
+    if (!pauseForJobs(s) && s.tour.director) seen = s.tour.director.history.length
+    if (pendingOutcome() && !modal) {
+      paused = true
+      fraction = 0
+      covering = null
+      quietFloor()
+      show('outcomes')
+      const { voice } = outcomeSheet(s)
+      if (voice) hear([voice])
+    } else if (s.tour.alert) {
       paused = true
       fraction = 0
       const exchange = conversation(s)
@@ -325,13 +356,21 @@ function handleEvents() {
   }
   const replies = round && !s.tour.auto ? s.events.filter((e) => ['ames', 'amesID'].includes(e.intercom)) : []
   const lastVoiced = s.events.findLast((e) => e.voice)
-  if (replies.length)
+  if (firstWatch() && active()) {
+    const t = active()
+    const lines = openingVoice(t)
+    if (lines.length && !t.pending && (lines[0] !== lastKeys[0] || t.closed)) hear(lines)
+    if (!lines.length) {
+      quietFloor()
+      lastKeys = []
+    }
+  } else if (replies.length)
     hear(
       replies.flatMap((e) => floorKeys(s.tour.team, e)),
       true,
       true,
     )
-  else if (lastVoiced && !(round && s.tour.auto)) {
+  else if (lastVoiced && !(round && (s.tour.auto || modal === 'outcomes'))) {
     const away =
       !full && s.watch === 0 && s.penalty === 'liaison' && dialogue[lastVoiced.voice]?.speaker === 'Mae'
     if (!away) speak(lastVoiced.voice, true, false, lastVoiced)
@@ -346,6 +385,9 @@ function handleEvents() {
   paint()
 }
 function action(...args) {
+  const p = s.tour?.director?.active
+  const helping = p && covering === p.day && args[0] === 'file'
+  const job = helping ? detail.coverageTitle(s) : ''
   if (!send(s, ...args)) return
   const t = active()
   if (round && args[0] === 'file' && t?.correction && !t.closed) {
@@ -353,10 +395,24 @@ function action(...args) {
     fraction = 0
   }
   cue(args[0] === 'file' ? (active()?.correct ? 'route' : 'lost') : 'select')
+  if (helping && t?.closed) {
+    covering = null
+    fraction = 0
+    paused = true
+    reportNote = t.released
+      ? `${job} · Your report freed a clerk for ${t.released} minutes.`
+      : `${job} · Your report was disputed. The clerk stayed on duty.`
+  }
   handleEvents()
+  if (helping && t?.closed && !modal && s.tour.director.active === p) {
+    quietFloor()
+    show('board')
+  }
+  reportNote = ''
 }
 function pick(id) {
   if (s.done || modal) return
+  if (firstWatch() && id !== firstCall(s)?.id && id !== firstCall(s)?.relay?.[0]) return
   if (round && s.tour.auto) {
     if (s.tour.alert) return show('page')
     if (get(s, id) && !get(s, id).closed) takeControl(id)
@@ -365,13 +421,19 @@ function pick(id) {
   activate()
   if (!allRecords().some((r) => r.id === id)) return
   if (!glass().records.some((r) => r.id === id)) view.filter = 'all'
+  const changed = view.selected !== id
   view.selected = id
+  if (changed && firstWatch() && active()) {
+    const lines = openingVoice(active())
+    if (lines.length && lines[0] !== lastKeys[0]) hear(lines)
+  }
   if (active()?.unread) {
     send(s, 'read', id)
     store()
   }
   if (view.filter === 'calls' && !active()?.pending) view.filter = 'all'
   cue('select')
+  if (round) store()
   paint()
 }
 
@@ -384,7 +446,7 @@ function card(meta, by, title, copy, keys) {
 }
 const pair = (a, b) => '<div class="pair">' + a + b + '</div>'
 const header = (left, right) => `<div class="st-heading"><label>${left}</label><span>${right}</span></div>`
-function deskKey(t, d, note) {
+function deskKey(t, d) {
   const pending = booked(s, t, d)
   const time = eta(s, t, d)
   const called = answered(t, d)
@@ -395,9 +457,12 @@ function deskKey(t, d, note) {
       : 'Request · ' + countdown(time)
   return key(
     'ask',
-    desks[d] + '<small>' + sub + '</small>',
+    (s.tour?.progressive ? (d === 'idDesk' ? 'Check records' : 'Make a call') : desks[d]) +
+      '<small>' +
+      sub +
+      '</small>',
     d,
-    'receiver' + (called ? ' received' : pending ? ' busy' : note?.key === d ? ' suggested' : ''),
+    'receiver' + (called ? ' received' : pending ? ' busy' : ''),
     called || !!pending,
   )
 }
@@ -431,6 +496,22 @@ function consolePanel() {
       )
       .join(''),
   )
+  if (firstWatch() && !begun) {
+    card(
+      'Boston   /   16 Oct 1962',
+      'Midnight',
+      'The night watch',
+      '<p class="start-intro">You run Boston’s SAGE direction center. Your crew keeps the flight board up to date. You settle the calls they can’t.</p>' +
+        '<div class="incoming"><b>Jean · Switchboard</b><strong>Two numbers for one mail flight.</strong>The driver’s waiting. Which number should he use?</div>',
+      key('start', 'Take Jean’s call  ·  A17', '', 'primary'),
+    )
+    return
+  }
+  if (firstWatch() && t && t.serial <= 3) {
+    const slip = firstCase(s, t, mute)
+    card(slip.meta, slip.time, slip.title, slip.words, slip.controls)
+    return
+  }
   if (round && !begun) {
     card('16 Oct 62 / DC–02', 'Day 1 of 13', 'The midnight watch', watch.introduction(s), watch.openingKeys())
     return
@@ -464,7 +545,16 @@ function consolePanel() {
   const waiting = s.brief === 'waiting'
   const routine = allRecords().find((r) => r.id === view.selected && r.background)
   const further = items[0]
-  const forward = key('jump', s.tour?.auto ? 'Until needed »' : 'Next event »', '', 'console-key')
+  const forward = key(
+    'jump',
+    s.tour?.auto
+      ? 'Until needed »'
+      : s.tour?.progressive && further && !t
+        ? 'Open ' + further.id
+        : 'Next event »',
+    '',
+    'console-key',
+  )
   if (round && ((s.tour.auto && !routine) || (!t && !routine && !items.length && !waiting && !decision(s)))) {
     const a = s.tour
     const desc = a.alert ? 'Recall waiting' : a.auto ? 'Crew has control' : 'Standing watch'
@@ -477,7 +567,7 @@ function consolePanel() {
         a.alert
           ? key('page', 'Answer recall', '', 'primary')
           : a.director?.active
-            ? key('board', 'Direct the detail ›', '', 'console-key')
+            ? key('board', 'Plan the jobs ›', '', 'console-key')
             : key('journal', 'Duty book', '', 'console-key'),
         forward,
       ),
@@ -564,11 +654,7 @@ function consolePanel() {
             ? 'Find ' + cmd.code + ' on the glass.'
             : decision(s)
               ? 'The chief is waiting on the command line.'
-              : s.tour?.progressive && t.serial <= 3
-                ? t.serial < 3
-                  ? 'Choose Next event, then select the new diamond.'
-                  : 'Delegate the watch to the night crew, or keep taking calls yourself.'
-                : 'Quiet on the circuit. Check the computer room or skip ahead.') +
+              : 'Quiet on the circuit. Check the computer room or skip ahead.') +
         '</p>' +
         reliefNote(),
       pair(
@@ -577,7 +663,7 @@ function consolePanel() {
           : s.tour?.rejoin
             ? key('resumeTeam', 'Hand back ›', '', 'console-key custody')
             : key('log', 'Review log', '', 'console-key'),
-        forward,
+        s.tour?.progressive && further ? key('delegate', 'Delegate', '', 'console-key') : forward,
       ),
     )
     return
@@ -587,7 +673,16 @@ function consolePanel() {
     .filter((d) => answered(t, d))
     .sort((a, b) => t.replies[a] - t.replies[b])
     .map((d) => {
-      const via = d === 'idDesk' ? 'ID' : t.relayed ? t.relay[1] : 'Liaison'
+      const via =
+        d === 'idDesk'
+          ? s.tour?.progressive
+            ? 'Records'
+            : 'ID'
+          : t.relayed
+            ? t.relay[1]
+            : s.tour?.progressive
+              ? 'Phone'
+              : 'Liaison'
       const crew = round ? s.tour.teams[Math.floor(t.replies[d] / SHIFT) % s.tour.teams.length] : null
       const who = crew
         ? d === 'idDesk'
@@ -607,7 +702,7 @@ function consolePanel() {
     .join('')
   const relay =
     t.relay && !answered(t, 'liaison')
-      ? `<p class="reply"><b>Relay</b> Touch ${t.relay[1]} on the glass to collect the message, or ask Liaison.</p>`
+      ? `<p class="reply"><b>Relay</b> Touch ${t.relay[1]} on the glass to collect the message, or ${s.tour?.progressive ? 'make a call' : 'ask Liaison'}.</p>`
       : ''
   const have = canOrder(t)
   const calls = s.queue.filter((q) => q.id === t.id && !q.rush)
@@ -616,7 +711,6 @@ function consolePanel() {
       key('rush', 'Rush ' + (q.desk === 'idDesk' ? 'ID' : 'Liaison'), q.desk, 'mini', s.lines === 0),
     )
     .join('')
-  const note = round ? watch.deskNote(s, t) : null
   const actionable = t.correction
     ? 'Correct your report'
     : have
@@ -624,25 +718,29 @@ function consolePanel() {
       : t.pending
         ? 'Await a reply'
         : 'Ask a desk first'
-  const ordersRow = Object.entries(orders)
-    .map(([name, verb], i) =>
-      key(
-        'file',
-        '<small>' + (i + 1) + '</small>' + verb,
-        name,
-        note?.key === name ? 'issue suggested' : 'issue',
-        !have,
-      ),
-    )
+  const labels = s.tour?.progressive
+    ? { known: 'Post the name', unknown: 'Leave unnamed', help: 'Call rescue', handoff: 'Hand off' }
+    : orders
+  const ordersRow = Object.keys(orders)
+    .map((name, i) => key('file', '<small>' + (i + 1) + '</small>' + labels[name], name, 'issue', !have))
     .join('')
+  const ask = !s.tour?.progressive || !answered(t, 'idDesk') || !answered(t, 'liaison')
   const body =
-    header('Request report', s.lines + ' priority ' + (s.lines === 1 ? 'line' : 'lines')) +
-    pair(deskKey(t, 'idDesk', note), deskKey(t, 'liaison', note)) +
-    `<div class="operator"><div class="rush">${priority || (have ? 'Review the reply' : '')}</div>${key('jump', 'Next event »', '', note?.key === 'jump' ? 'mini suggested' : 'mini')}</div>` +
-    header(actionable, have && t.pending ? 'Another call pending' : '') +
-    '<div class="issue-row">' +
-    ordersRow +
-    '</div>'
+    (ask
+      ? header(
+          s.tour?.progressive ? 'Check the story' : 'Request report',
+          s.lines + ' priority ' + (s.lines === 1 ? 'line' : 'lines'),
+        ) + pair(deskKey(t, 'idDesk'), deskKey(t, 'liaison'))
+      : '') +
+    (t.pending || !s.tour?.progressive
+      ? `<div class="operator"><div class="rush">${priority || (have ? 'Review the reply' : '')}</div>${key('jump', s.tour?.progressive ? 'Hear reply »' : 'Next event »', '', 'mini')}</div>`
+      : '') +
+    (have || !s.tour?.progressive
+      ? header(actionable, have && t.pending ? 'Another call pending' : '') +
+        '<div class="issue-row">' +
+        ordersRow +
+        '</div>'
+      : '')
   card(
     'Track ' +
       t.id +
@@ -651,12 +749,7 @@ function consolePanel() {
         : ' / inquiry'),
     countdown(t.due - s.time) + ' left',
     t.name,
-    (note?.returned ? '' : '<p>' + t.lead + '</p>') +
-      relay +
-      details +
-      (note
-        ? `<p class="chief-note"><b>${note.returned ? 'Returned' : 'Chief · ' + t.serial + '/3'}</b> ${note.text}</p>`
-        : ''),
+    '<p>' + t.lead + '</p>' + relay + details,
     body,
   )
 }
@@ -757,7 +850,30 @@ function paint() {
   }
   if (round) {
     const r = s.tour.current
-    text('score', r.good + ' / ' + r.calls)
+    const guided = firstWatch()
+    document.body.classList.toggle('first-watch', guided)
+    document.body.classList.toggle('new-director', !!s.tour.progressive)
+    document.body.classList.toggle('at-desk', begun)
+    document.body.classList.toggle('room-open', roomOpen)
+    $('roomToggle').hidden = !s.tour.progressive || guided
+    $('roomToggle').setAttribute('aria-expanded', String(roomOpen))
+    if (s.tour.progressive) {
+      const hot = s.heat[s.duty] >= 80
+      const tired = Math.max(...s.world.fatigue) >= 70
+      $('roomToggle').classList.toggle('attention', hot || tired)
+      text(
+        'roomToggle',
+        roomOpen ? 'Hide controls' : hot ? 'Heat warning' : tired ? 'Crew tired' : 'Crew & display',
+      )
+    }
+    $('sceneState').hidden = !guided
+    const jobs = s.tour.director?.history
+    text('scoreLabel', s.tour.progressive ? 'Jobs on time' : 'Accepted')
+    text('score', s.tour.progressive ? jobs.filter((j) => j.ok).length + ' / 26' : r.good + ' / ' + r.calls)
+    const p = s.tour.director?.active
+    $('promise').hidden = !(p && covering === p.day && !s.tour.auto)
+    if (!$('promise').hidden)
+      text('promise', detail.coverageTitle(s) + ' · Your report can free a clerk for up to 30 min.  ›')
     $('watchstrip').hidden = !begun || s.done
     html('watchstrip', watch.strip(s, begun))
     phone.classList.toggle('on-watch', begun && !s.done && !s.tour.auto && lastKeys.length > 0)
@@ -807,8 +923,19 @@ function paint() {
 }
 
 function guide() {
+  if (s.tour?.progressive)
+    return `<p>The crew keeps Boston’s flight board. You settle the calls they pass to you and decide who can spare a hand.</p>
+  <h3>First three calls</h3>
+  <p>Tap the bright diamond or take Jean’s call. Ask for the missing information, then hear the reply. The clock waits while you decide. The chief will return a wrong answer once. You can play with sound off.</p>
+  <p>After the hospital call, choose <b>Delegate to crew</b> or <b>Keep watch</b>. To put the chief in charge earlier, choose <b>Delegate now</b> in the SAGE menu.</p>
+  <h3>At the console</h3>
+  <p><b>Check records</b> for the paperwork. <b>Make a call</b> to speak to someone. If the slip mentions a message, select the flight carrying it and copy the message. More than one person can have part of the story.</p>
+  <p><b>Post the name</b> when the claim checks out. <b>Leave unnamed</b> if nobody can vouch for it. <b>Call rescue</b> if someone needs help, even when you know their name. <b>Hand off</b> when another sector agrees to take the call.</p>
+  <p>Use <b>Crew &amp; display</b> for the relief operator, computers and scope controls. Calls can overlap from October 17. Use <b>Rush</b> to spend a priority line on a reply.</p>
+  ${watch.guide}
+  <p>After the first three calls, <b>Space</b> pauses, <b>N</b> steps ahead, <b>I</b> opens the index, <b>A / L</b> call the desks and <b>1–4</b> file a decision. <b>Esc</b> opens the SAGE menu.</p>
+  <p class="fine">A fictional Cold War drama with synthetic voices. The characters, calls, symbols, deadlines and computer workloads are invented for the game.</p>`
   const text = `<p>You run the Boston sector and work its situation display. The clock stops while this guide is open. The sector clock runs eight times faster than the countdowns, which show playing seconds.</p>
-  ${s.tour?.progressive ? '<p>On October 16 you get one inquiry at a time. The chief checks the first three reports, including any you delegate. You get one chance to correct each before the deadline. From the 17th, calls can overlap. Later in the week you’ll need extra hands for the relief detail.</p>' : ''}
   <h3>01 &nbsp; Put the light gun on a track</h3>
   <p>Touch a <b>◇ diamond</b> or its number. Ask <b>Identification</b> for records or <b>Liaison</b> for a voice call. You can work another track while you wait. WAIT means the desk is busy. CALL means a reply has come in. When a flight holds a message, select its circle and copy the relay to save a phone call.</p>
   <h3>02 &nbsp; Give Air Division your word</h3>
@@ -868,11 +995,11 @@ const menuLinks = () =>
 function show(which) {
   modal = which
   sync()
-  const firstDay = which === 'delegate' && s.tour?.progressive && !s.tour.alert && s.watch === 0
+  const simple = which === 'delegate' && s.tour?.progressive && !s.tour.alert
   panel.classList.toggle(
     'wide',
     full &&
-      !firstDay &&
+      !simple &&
       (['center', 'journal', 'result', 'delegate', 'roster', 'board'].includes(which) ||
         (which === 'page' && detail.isAssignment(s))),
   )
@@ -881,9 +1008,23 @@ function show(which) {
     body = '',
     back = true
   switch (which) {
+    case 'outcomes': {
+      const sheet = outcomeSheet(s)
+      title = sheet.title
+      body =
+        sheet.body +
+        key(
+          'continueWatch',
+          s.tour.alert ? 'Answer the chief' : s.tour.auto ? 'Until next decision' : 'Back to the watch',
+          '',
+          'primary continue-watch',
+        )
+      back = false
+      break
+    }
     case 'board':
       title = detail.jobTitle(s)
-      body = detail.board(s)
+      body = (reportNote ? '<p class="cover-receipt">' + reportNote + '</p>' : '') + detail.board(s)
       break
     case 'page':
       title = s.tour.alert.title
@@ -893,7 +1034,7 @@ function show(which) {
     case 'delegate':
     case 'roster':
       title = which === 'delegate' ? 'Delegate the watch' : 'Shift orders'
-      body = firstDay ? watch.delegation(s) : watch.orders(s, selectedCrew)
+      body = simple ? watch.delegation(s) : watch.orders(s, selectedCrew)
       break
     case 'compression':
       title = 'Time compression'
@@ -912,6 +1053,7 @@ function show(which) {
         title = 'Thirteen days'
         body = `<p>Boston Air Defense Sector · October 1962<br>${round && !s.tour.director ? 'Original watch in progress. Start a new campaign to play with the relief detail.<br>' : ''}${round ? 'Day ' + (s.watch + 1) + ' of 13 · Shift ' + (s.tour.shift + 1) + ' of 39' : 'Night ' + (s.watch + 1) + ' of 13 · ' + n.title}</p><div class="actions">${key('close', s.done ? 'Handover' : 'Return to console', '', 'primary')}
           ${pair(key('journal', 'Duty book', '', 'secondary'), key('help', 'Field guide', '', 'secondary'))}
+          ${firstWatch() ? key('delegate', 'Delegate now', '', 'secondary') : ''}
           ${key('campaignMode', round ? 'Evening campaign' : 'Continuous campaign', '', 'secondary')}${pair(key('short', 'Three nights', '', 'secondary'), key('mode', 'Daily watch', '', 'secondary'))}
           ${key('new', 'New campaign', '', 'secondary')}</div>${menuLinks()}`
         back = false
@@ -992,9 +1134,17 @@ function show(which) {
   if (round) updateReplay()
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
-  panel.querySelector('button:not([data-do="hear"])')?.focus({ preventScroll: true })
+  panel
+    .querySelector('button:not([data-do="hear"]):not([data-do="replayResult"])')
+    ?.focus({ preventScroll: true })
 }
 function dismiss() {
+  if (modal === 'outcomes') {
+    seen = s.tour.director.history.length
+    quietFloor()
+    lastKeys = []
+    store()
+  }
   if (s.done) return show('result')
   if (round && s.tour.alert) return show('page')
   panel.close()
@@ -1003,6 +1153,9 @@ function dismiss() {
   sync()
 }
 function changeWatch() {
+  roomOpen = false
+  seen = 0
+  covering = null
   turns.clear()
   lastKeys = []
   s = run.s
@@ -1029,8 +1182,13 @@ function takeControl(target) {
   paused = true
   rate = 8
   fraction = 0
-  Object.assign(view, { selected: target || p?.id || open(s)[0]?.id || null, zoom: 1, filter: 'all' })
-  if (p?.kind === 'flight') speak(open(s).length > 1 ? 'crowd' : 'new', false)
+  Object.assign(view, {
+    selected: target || p?.id || open(s)[0]?.id || (firstWatch() ? firstCall(s)?.id : null),
+    zoom: 1,
+    filter: 'all',
+  })
+  if (firstWatch() && p?.kind === 'flight') hear(openingVoice(active()), false)
+  else if (p?.kind === 'flight') speak(open(s).length > 1 ? 'crowd' : 'new', false)
   else speak('open', false)
   handleEvents()
   if (p?.kind === 'chief') show('chief')
@@ -1054,6 +1212,26 @@ function launch(speed) {
 }
 function shiftKey(k, v) {
   switch (k) {
+    case 'roomToggle':
+      roomOpen = !roomOpen
+      if (!roomOpen)
+        Object.assign(view, { filter: 'all', zoom: 1, grid: true, map: true, labels: true, trails: true })
+      paint()
+      break
+    case 'replayResult':
+      mute = false
+      storage('sage.live.muted', 'false')
+      hear([outcomeSheet(s).voice])
+      paint()
+      break
+    case 'continueWatch':
+      dismiss()
+      if (s.tour.alert) {
+        const exchange = conversation(s)
+        if (exchange.length) hear(exchange)
+      } else if (s.tour.auto) shiftKey('jump')
+      else paint()
+      break
     case 'board':
       if (s.tour.director?.active) show(detail.isAssignment(s) ? 'page' : 'board')
       break
@@ -1078,11 +1256,19 @@ function shiftKey(k, v) {
     case 'rule':
       if (instruct(s, 'rule', Number(v))) launch(delegateRate)
       break
+    case 'planCover':
     case 'cover': {
       const p = s.tour.director?.active
       if (!p || p.cover >= 2 || (s.tour.alert && !detail.isAssignment(s))) break
+      if (k === 'planCover') {
+        const [order, index] = v.split('-')
+        if (!instruct(s, 'assign', s.tour.team, order)) break
+        v = index
+      }
+      if (v && p.focus !== Number(v) && !instruct(s, 'focus', Number(v))) break
       if (s.tour.auto) takeControl()
       else dismiss()
+      if (s.tour.progressive) covering = p.day
       paused = true
       rate = 8
       fraction = 0
@@ -1154,6 +1340,7 @@ function shiftKey(k, v) {
         paint()
         show(modal)
         panel.scrollTop = scroll
+        panel.querySelector(`[data-do="${k}"][data-value="${v}"]`)?.focus({ preventScroll: true })
       }
       break
     }
@@ -1162,6 +1349,7 @@ function shiftKey(k, v) {
     // fall through
     case 'run':
       if (instruct(s, 'delegate', v)) {
+        covering = null
         view.selected = null
         view.filter = 'all'
         view.zoom = 1
@@ -1198,8 +1386,12 @@ function shiftKey(k, v) {
         break
       }
       fraction = 0
-      elapse(s, END, true)
-      if (!s.tour.auto && rate > 8) {
+      if (firstWatch() && active()?.closed) {
+        quietFloor()
+        lastKeys = []
+      }
+      view.selected = stepDesk(s, view.selected)
+      if (!s.tour.auto && (rate > 8 || s.tour.progressive)) {
         rate = 8
         paused = true
       }
@@ -1352,6 +1544,23 @@ panel.oncancel = (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || modal || e.target.matches('input')) return
   const k = e.key.toLowerCase()
+  if (firstWatch() && !['escape', '?', 'd'].includes(k)) {
+    if ([' ', 'n', 'a', 'l', '1', '2', '3', '4'].includes(k) && !(k === ' ' && e.target.closest('button'))) {
+      e.preventDefault()
+      const controls = $('controls')
+      const target = {
+        ' ': '[data-do=start]',
+        n: '[data-do=jump]',
+        a: '[data-value=idDesk]',
+        l: '[data-value=liaison]',
+      }[k]
+      const button = target
+        ? controls.querySelector(target)
+        : controls.querySelectorAll('[data-do=file]')[Number(k) - 1]
+      button?.click()
+    }
+    return
+  }
   const shortcuts = { ' ': 'pause', i: 'index', n: 'jump', escape: 'menu', '?': 'help', a: 'ask', l: 'ask' }
   if (round && k === 'd') return press(s.tour.auto ? 'take' : 'delegate')
   if (round && k === 't') return show('compression')
@@ -1382,7 +1591,7 @@ function loop(now) {
       const seconds = Math.floor(fraction)
       fraction -= seconds
       if (round) {
-        elapse(s, seconds, rate > 8)
+        elapse(s, seconds, rate > 8, pauseForJobs(s))
         if (!s.tour.auto && rate > 8 && s.events.length) {
           paused = true
           rate = 8
@@ -1396,12 +1605,15 @@ function loop(now) {
   last = now
   requestAnimationFrame(loop)
 }
-speak(round ? 'open' : (s.activity.findLast((e) => e.voice)?.voice ?? 'day0'), false)
+if (firstWatch()) {
+  if (begun) hear(openingVoice(active()), false)
+} else speak(round ? 'open' : (s.activity.findLast((e) => e.voice)?.voice ?? 'day0'), false)
 paint()
 mountGlass($('glass'), glass, pick)
 $('live').inert = false
 document.querySelector('.watch-name').disabled = false
-if (s.tour?.alert) show('page')
+if (pendingOutcome()) show('outcomes')
+else if (s.tour?.alert) show('page')
 else if (params.has('guide')) show('help')
 else if (s.done) show('result')
 requestAnimationFrame(loop)

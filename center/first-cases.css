@@ -1,0 +1,112 @@
+/* The first slips share the paper and keys with the full desk. */
+.round #order:has(.case-notes) #subject {
+  font-size: clamp(25px, 2.15vw, 39px);
+  line-height: 1.08;
+  margin: 0.32em 0 0.48em;
+  padding-right: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.round #words .case-notes p {
+  display: flow-root;
+  border-top: 1px solid #967b5880;
+  margin: 0.68em 0 0;
+  padding: 0.68em 0 0;
+  font-size: clamp(17px, 1.25vw, 23px);
+  line-height: 1.35;
+}
+.round #words .case-notes p:first-child {
+  margin-top: 0;
+}
+.round #words .case-notes b {
+  display: block;
+  margin: 0 0 0.32em;
+  color: #006057;
+  font:
+    500 0.8em/1.25 Mono,
+    monospace;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.round #words .case-notes .listen-slip {
+  min-height: 34px;
+  padding: 4px 9px;
+}
+.round #words .case-return p:last-child b {
+  color: #942e10;
+}
+.round #controls .case-actions button {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: clamp(49px, 6.5vh, 74px);
+  font:
+    700 clamp(18px, 1.46vw, 26px)/1.1 Barlow,
+    sans-serif;
+  letter-spacing: 0.04em;
+  padding: 0.5em 0.3em;
+  white-space: normal;
+  text-wrap: balance;
+}
+/* Both possible answers are ordinary keys, even after a correction. */
+.case-actions .case-choice {
+  background: linear-gradient(#fffae9, #e9dcba);
+  border: 1px solid #fffbde;
+  border-radius: 4px;
+  box-shadow: 0 3px #847359;
+  color: #122936;
+}
+.round #controls .case-actions .case-choice:is(:hover, :focus-visible) {
+  background: #ffe1a9;
+  color: #122936;
+}
+.case-choice:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px #847359;
+}
+@media (max-width: 940px), (max-height: 640px) {
+  .round #order:has(.case-notes) #subject {
+    margin: 0.2em 0 0.3em;
+    font-size: clamp(21px, 6.2vw, 25px);
+  }
+  .round #words .case-notes p {
+    margin-top: 6px;
+    padding-top: 6px;
+    font-size: clamp(15px, 4.1vw, 17px);
+    line-height: 1.27;
+  }
+  .round #words .case-notes b {
+    margin-bottom: 2px;
+  }
+  .round #controls .case-actions button {
+    min-height: 46px;
+    font-size: 17px;
+  }
+}
+@media (max-height: 740px) {
+  .round #words .case-return p {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .round #words .case-return b {
+    display: inline;
+    margin-right: 0.65em;
+  }
+}
+@media (max-height: 610px) and (max-width: 360px), (max-height: 440px) {
+  .round #order:has(.case-notes) {
+    padding: 10px 11px 8px;
+  }
+  .round #order:has(.case-notes) #subject {
+    font-size: 20px;
+  }
+  .round #words .case-notes p {
+    font-size: 14px;
+    line-height: 1.22;
+  }
+  .round #words .case-notes .listen-slip {
+    min-height: 30px;
+    padding: 3px 6px;
+  }
+}

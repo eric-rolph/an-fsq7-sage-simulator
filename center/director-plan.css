@@ -1,0 +1,323 @@
+/* One decision sheet. The actor stays at the top until a result comes in. */
+#boardPanel.wide:has(.daily-plan) {
+  width: min(860px, 96vw);
+  padding: clamp(15px, 2vw, 27px);
+}
+#boardPanel.wide:has(.daily-plan) h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin-bottom: 12px;
+}
+#boardPanel .daily-plan .wire {
+  padding: 8px 12px;
+  margin: 0 0 10px;
+}
+.daily-plan .plan-lead,
+.daily-plan .plan-result {
+  font:
+    500 clamp(16px, 1.4vw, 19px)/1.28 Plex,
+    sans-serif;
+  color: #fbedd4;
+  margin: 9px 0 13px;
+}
+.daily-plan .plan-result {
+  padding: 13px 16px;
+  background: #0d2429;
+  border-left: 4px solid #7fd5b9;
+}
+.plan-result b {
+  display: block;
+  color: #9ce1c9;
+  font:
+    700 16px Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.plan-result.late {
+  border-color: #faa672;
+}
+.plan-result.late b {
+  color: #ffb07c;
+}
+.plan-heading {
+  grid-column: 1 / -1;
+  color: #c2d6dc;
+  font:
+    700 16px/1.25 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.plan-list {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(325px, 100%), 1fr));
+}
+#boardPanel .plan-job {
+  display: grid;
+  text-align: left;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px;
+  border: 0;
+  border-left: 5px solid #a59a82;
+  border-radius: 2px;
+  text-transform: none;
+  letter-spacing: 0;
+  background: linear-gradient(120deg, #f9edd3, #e6d7bc);
+  box-shadow: 1px 2px 3px #0a131b66;
+  color: #142c34;
+}
+#boardPanel .plan-job[aria-pressed='true'] {
+  background: linear-gradient(120deg, #fff3db, #f4e6ca);
+  border-color: #66d6be;
+}
+#boardPanel .plan-job[aria-pressed='true'] .plan-name small {
+  color: #126556;
+}
+#boardPanel .plan-job:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#boardPanel .plan-job:enabled:hover {
+  filter: brightness(1.08);
+}
+.plan-job small,
+.plan-job strong {
+  display: block;
+}
+.plan-job small {
+  font:
+    700 15px/1.12 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  color: #465353;
+  letter-spacing: 0.015em;
+}
+.plan-job .plan-name strong {
+  font:
+    700 21px/1.03 Barlow,
+    sans-serif;
+  text-wrap: balance;
+}
+.plan-time {
+  text-align: right;
+  white-space: nowrap;
+}
+.plan-job .plan-time strong {
+  font:
+    600 clamp(13px, 1.18vw, 16px)/1.2 Mono,
+    monospace;
+  color: #086056;
+}
+.plan-job.late .plan-time strong {
+  color: #91330f;
+}
+.daily-plan .muster-rows {
+  margin: 12px 0 0;
+}
+.daily-plan .muster b {
+  width: auto;
+  margin-right: 9px;
+  font:
+    700 17px/1.18 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+.daily-plan .muster button {
+  min-height: 42px;
+  flex: 1;
+}
+#boardPanel .plan-tip {
+  margin: 9px 0 12px;
+  font:
+    500 16px/1.3 Plex,
+    sans-serif;
+  color: #e2eeef;
+}
+.plan-tip b {
+  color: #a5e7d4;
+  font-weight: bold;
+}
+#boardPanel .personal-help {
+  color: #bbeede;
+  text-transform: none;
+  text-align: left;
+  background: #173b3d;
+  border: 1px solid #75ada6;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 10px 14px;
+  width: 100%;
+  margin: 0 0 10px;
+  border-radius: 3px;
+}
+#boardPanel .personal-help:hover {
+  background: #235250;
+}
+.personal-help strong {
+  font:
+    700 19px/1.14 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+.personal-help span {
+  color: #e2eeef;
+  flex: 1;
+  font:
+    500 15px/1.2 Plex,
+    sans-serif;
+  letter-spacing: 0;
+}
+.daily-plan > .dispatch-actions {
+  margin: 0;
+  padding: 0;
+}
+.daily-plan .extra-help {
+  margin-top: 12px;
+}
+.daily-plan .extra-help summary {
+  border-bottom: 0;
+  color: #b9d3dc;
+  padding: 8px 0 0;
+}
+.daily-plan .extra-help:not([open]) summary {
+  margin: 0;
+}
+.daily-plan .extra-help .lift {
+  margin: 10px 0;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 690px) {
+  #boardPanel.wide:has(.daily-plan) {
+    padding: 14px;
+  }
+  .daily-plan .exchange {
+    margin: 7px 0;
+    gap: 5px;
+    padding: 8px;
+  }
+  #boardPanel .daily-plan .exchange button {
+    font-size: 14px;
+    padding: 6px 10px;
+    min-height: 34px;
+  }
+  .daily-plan .exchange [data-clip] {
+    line-height: 1.25;
+  }
+  .daily-plan .plan-lead {
+    margin: 7px 0 10px;
+  }
+  .plan-list {
+    gap: 5px;
+    grid-template-columns: 1fr;
+  }
+  #boardPanel .plan-job {
+    padding: 9px 10px;
+  }
+  .plan-job small {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .plan-job .plan-name strong {
+    font-size: 19px;
+  }
+  .daily-plan .muster-rows {
+    margin-top: 8px;
+  }
+  .daily-plan .muster {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .daily-plan .muster button {
+    padding: 7px 4px;
+    min-width: 50px;
+    font-size: 15px;
+  }
+  #boardPanel .plan-tip {
+    font-size: 15px;
+  }
+  #boardPanel .personal-help {
+    display: grid;
+    gap: 2px;
+    padding: 7px 11px;
+    margin-bottom: 6px;
+  }
+  .personal-help span {
+    font-size: 14px;
+  }
+  .daily-plan > .dispatch-actions {
+    position: sticky;
+    bottom: -14px;
+    padding: 4px 0 8px;
+    background: #11212c;
+    z-index: 1;
+  }
+  .daily-plan > .exchange button {
+    position: absolute;
+    top: 7px;
+    right: 14px;
+  }
+  #boardPanel.wide:has(.daily-plan) > label {
+    display: block;
+    padding-right: 74px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .daily-plan .muster b {
+    margin: 0;
+    width: auto;
+    font-size: 14px;
+  }
+  .daily-plan .muster:has(button:nth-of-type(4)) b {
+    width: 100%;
+  }
+  #boardPanel.wide:has(.daily-plan) h2 {
+    margin-bottom: 8px;
+  }
+  #boardPanel .daily-plan .wire {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .daily-plan .extra-help {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .daily-plan .muster b {
+    width: 100%;
+  }
+  .daily-plan .muster button[aria-pressed='true']::before {
+    content: none;
+  }
+}
+@media (min-width: 691px) and (max-height: 780px) {
+  #boardPanel.wide:has(.daily-plan) {
+    padding: 18px 22px;
+  }
+  .daily-plan .exchange {
+    padding: 8px 11px;
+  }
+  .daily-plan .plan-lead {
+    font-size: 17px;
+    margin-bottom: 9px;
+  }
+  .daily-plan .extra-help {
+    margin-top: 8px;
+  }
+  .daily-plan .muster-rows {
+    margin-top: 7px;
+  }
+}
+
+#boardPanel .chief-status summary {
+  cursor: pointer;
+  margin: 12px 0 6px;
+  font-size: 15px;
+  color: #bcd4dc;
+}

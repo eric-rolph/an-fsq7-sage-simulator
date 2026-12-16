@@ -1,6 +1,6 @@
 // Original performances for the fictional watch, rendered locally with
 // Qwen3-TTS VoiceDesign and Base. See audio/CREDITS.txt and docs/WATCH_VOICES.md.
-export const recording = './audio/watch-floor.mp3?v=3'
+export const recording = './audio/watch-floor.mp3?v=4'
 
 // Each entry is [start, end, speaker, caption] in audio/watch-floor.mp3.
 export const clips = {
@@ -189,6 +189,16 @@ export const clips = {
   '0-call-tired': [328.2778, 329.932, 'Jean', 'Go ahead, please. I’ve got ’em.'],
   '1-call-tired': [329.932, 331.696, 'Bill', 'Yeah, Bill here. Put ’em on.'],
   '2-call-tired': [331.696, 333.7334, 'Mae', 'You’re through now. Go ahead.'],
+  'mail-ring': [333.7334, 338.2633, 'Jean', 'The post office has forty. The driver says forty-two. Which one do I give him?'],
+  'mail-slip': [338.2633, 343.1234, 'Al', 'Cross out forty. The dispatcher signed the change to forty-two at eleven forty.'],
+  'mail-post': [343.1234, 345.6214, 'Jean', 'All right, he’s got forty-two. He’s on his way.'],
+  'charter-ring': [345.6214, 348.8914, 'Jean', 'The captain thinks that’s his charter. Al’s got it down in pencil.'],
+  'charter-reply': [348.8914, 352.5835, 'Jean', 'His clerk says they went by train. He canceled the plane Monday.'],
+  'mercy-sent': [352.5835, 355.8345, 'Jean', 'I got through to the field. They’ll have a doctor waiting for the boy.'],
+  'glove-found': [355.8345, 359.1395, 'Jean', 'We found it! The driver’s taking the glove up to the ward.'],
+  'mae-home': [359.1395, 363.0029, 'Mae', 'I got him. You know what he asked me? If he had school tomorrow.'],
+  'mae-missed': [363.0029, 365.5143, 'Mae', 'No answer. I guess he went to bed.'],
+  'mercy-confirm': [365.5143, 368.7895, 'Al', 'Yes, that’s Ames. What did he want us to have waiting?'],
 }
 
 // Signed seconds from the preceding cut’s end, including the room tone on
