@@ -227,7 +227,7 @@
         <h2>Thirteen Days</h2>
         <p class="period">Cuban Missile Crisis · <span id="date">16 October 1962</span></p>
         <p id="invitation">
-          NORAD is watching for a Soviet air attack. You run Boston’s SAGE center. Can your crew account for every aircraft over New England?
+          NORAD is watching for a Soviet air attack. A plane over New England has the wrong name. How much of the base will you wake over it?
         </p>
         <button class="primary" id="liveWatch">
           <i data-icon="play"></i><span>Take the midnight watch</span>
@@ -275,7 +275,7 @@
           if (!raw) return
           const { restore, clock } = await import('./center/picture-model.js')
           const s = restore(raw)
-          if (s.edition !== 2 || (!s.time && !s.tape.length)) return
+            if (s.edition !== 2 || (!s.time && !s.tape.some(([,key])=>key!=='scenario'))) return
           const { name, names } = s.tour.teams[s.tour.team]
           const crew = names.slice(0, 2).join(', ') + ' and ' + names[2]
           $('date').textContent = (s.done ? 29 : 16 + s.watch) + ' October 1962'

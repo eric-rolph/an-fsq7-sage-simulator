@@ -1,4 +1,52 @@
 /* Read the active watch directly on the instrument. */
+.picture-metal button.power-tag {
+  pointer-events: auto;
+  z-index: 1;
+}
+.picture-metal button.power-tag:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.picture-metal .power-tag.warning {
+  color: #ffca91;
+  background: #291b13;
+  border: 1px solid #895332;
+}
+.power-tag.warning i {
+  background: #ffac5a;
+  box-shadow: 0 0 9px #fc6827;
+}
+#scope-room .incident-ticket {
+  border-left: 4px solid #f99357;
+}
+.incident .plot-line span:first-child {
+  color: #ffd2a0;
+}
+#scope-room .picture-desk .plot-keys button.query:not(#headset) {
+  min-height: 36px;
+  padding: 6px;
+  font-size: 17px;
+  background: #172c37;
+  color: #cce2e6;
+  border: 1px solid #526974;
+  box-shadow: 0 2px 0 #08151c;
+}
+#scope-room .picture-desk .plot-keys button[data-act='decide']:not(#headset) {
+  line-height: 1.1;
+  padding: 10px 6px;
+}
+@media (orientation: portrait), (max-width: 920px), (max-height: 690px) {
+  #scope-room.incident #network {
+    display: none;
+  }
+  #scope-room .picture-metal .power-tag.warning {
+    display: flex;
+    top: 6px;
+    right: 6px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
 .shared .plot-ticket:not(.link-update) {
   background: linear-gradient(100deg, #0b202c, #091c27);
   color: #e3eef0;

@@ -176,6 +176,8 @@ def play(page, root, width, pictures):
     mark_new()
     expect(copy).to_contain_text("NORAD")
     expect(copy).to_contain_text("59")
+    shot("incident")
+    press("decide", "alert" if touch else "watch", scope="#copy")
     press("command", scope="#handover")
     shot("command")
     press("mode", "shift")
@@ -183,6 +185,12 @@ def play(page, root, width, pictures):
     press("speed")
     press("rate", "14400")
     page.clock.run_for(500)
+    expect(clock).to_have_text("00:37:36")
+    reload()
+    expect(clock).to_have_text("00:37:36")
+    shot("relief")
+    press("decide", "bring" if touch else "release", scope="#copy")
+    press("next", scope="#copy")
     expect(dialog).to_contain_text("Who gets the night crew?")
     shot("orders")
     press("order", "0-service")
@@ -194,6 +202,11 @@ def play(page, root, width, pictures):
     shot("credit")
     press("commit")
     press("next")
+    expect(copy).to_contain_text("59")
+    shot("verdict")
+    reinforce = copy.locator('[data-act="decide"][data-value="reinforce"]').count()
+    press("decide", "reinforce" if touch and reinforce else "resume", scope="#copy")
+    press("next", scope="#copy")
     expect(dialog).to_contain_text("Both jobs on time")
     shot("result")
     press("close")
@@ -247,6 +260,9 @@ def play(page, root, width, pictures):
                 press("swap")
             else:
                 press("close")
+        elif copy.locator('[data-act="decide"]:visible').count():
+            decision = copy.locator('[data-act="decide"]:enabled').first
+            press("decide", decision.get_attribute("data-value"), scope="#copy")
         elif page.locator('#handover [data-act="delegate"]').count():
             press("delegate")
         else:
@@ -262,6 +278,7 @@ def play(page, root, width, pictures):
     press("log")
     expect(dialog).to_contain_text("Shifts · 39 of 39")
     expect(dialog).to_contain_text("Duty assignments · 26")
+    expect(dialog).to_contain_text("Track 59")
     shot("book")
     press("close")
     expect(dialog).to_contain_text("Sector handover")

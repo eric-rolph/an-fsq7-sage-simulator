@@ -2,7 +2,7 @@
 
 [Take the scope](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Resume the previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) · [Earlier campaign and save](ARCHIVED_WATCH.md) · [Game room](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, midnight on October 16, 1962. NORAD is watching for a possible Soviet air attack. You run the SAGE center responsible for New England. Your crew must keep the shared picture accurate. A plane with no name could be an ordinary flight. Giving it somebody else’s name would tell headquarters we knew who it was.
+Boston Air Defense Sector, midnight on October 16, 1962. NORAD is watching for a possible Soviet air attack. You run the SAGE center responsible for New England. You told headquarters you had an unidentified plane. The colonel on the other end of the line just said “Soviet bomber.” Is it time to wake the base?
 
 Your relief inherits the open tracks, the backlog, two computers and each crew’s standing orders. The campaign lasts thirteen days.
 
@@ -15,6 +15,18 @@ Your relief inherits the open tracks, the backlog, two computers and each crew�
 3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
 4. A priority call updates NORAD immediately and uses one of your lines. Waiting saves the line for a later rush. What you send now changes what you must select in the next update.
 5. Jean keeps watch on 47. Touch the diamonds marked **NEW**. If you already called about one of them, the dot inside its diamond means headquarters knows about it. Leave it out.
+
+### What happens to 59?
+
+The first time NORAD hears about 59, the clock stops. Touch the lit track or the amber lamp to read what the two rooms said. **Question the warning** spends a priority line to hear from an aide at headquarters. He can be mistaken. Alerting the base cancels leave and adds work to Jean’s desk. If the warning stays on the watch floor, the commander may be hard to reach.
+
+Ruth’s day shift arrives at the gate. Bringing them in gives Jean 42 minutes of help. They still owe the full day shift at eight. If NORAD has more questions after the initial finding, a double watch costs the day crew another 16 fatigue. The alternative raises the night crew’s chance of a mistake by eight percentage points through 08:00.
+
+These are **fictional incidents**. A new campaign draws its own outcomes. Reloading keeps the same aircraft and the same account from headquarters. What you decide changes the response, the workload and how people judge the center. The news wire follows the historical chronology.
+
+The center faces further scares after the announcements on October 22, 24 and 27. Even **Emergencies** delegation stops for them. Read **Duty log → Air defense** to see what was known at each decision. The entries stay with the original incident when the scope reuses a track number.
+
+An older save resumes at its existing time. If the first watch is already past the call, use **Replay opening** in the game room to try 59 without changing the campaign.
 
 The clock waits while you decide. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
 

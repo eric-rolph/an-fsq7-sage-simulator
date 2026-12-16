@@ -12,6 +12,7 @@ import {
   track,
 } from './picture-model.js'
 import { forecast } from './director-model.js'
+import { latest } from './incident-model.js'
 
 export const atDesk = (s) =>
   s.edition === 2 && !s.done && !s.tour.auto && (s.outcome?.serial ?? current(s)?.serial) <= 4
@@ -22,6 +23,7 @@ export function nightCue(s, modal) {
     t = current(s)
   if (modal) {
     if (modal === 'plan' && nightPlan(s) && !s.reports.length) return 'room'
+    if (modal === 'results' && s.crisis?.book[0]?.day === 0 && d.history.length === 2) return null
     if (modal === 'results' && s.midnight && d.history.length === 2)
       return d.history.find((r) => r.index === 0).ok ? 'signed' : 'missed'
     if (modal === 'relief' && s.tour.shift === 1) return 'relief'
@@ -32,7 +34,7 @@ export function nightCue(s, modal) {
   if (r) {
     if (!r.ok) return
     if (r.serial === 1) return 'posted'
-    if (r.serial === 4 && r.marks.length === 2) return 'sent'
+    if (r.serial === 4 && r.marks.length === 2 && !latest(s)) return 'sent'
     return null
   }
   if (t.serial === 1) return answered(s, t) ? 'identified' : 'first'
@@ -113,7 +115,7 @@ export function openingSlip(s, { slip, pair, key, next }) {
         return ticket(
           '59 is unidentified',
           s.lines
-            ? 'NORAD still sees a routine flight. Call now to correct it, or wait for the next update and save a priority line for later.'
+            ? 'NORAD still sees a routine flight. If this is a Soviet bomber, waiting costs headquarters nearly twenty minutes.'
             : 'You’re out of priority lines. Include 59 in the next update to NORAD.',
           broadcastKeys(s, key, key('next', 'Wait<small>Next update · Free</small>')) || next('Next update'),
         )
@@ -124,6 +126,15 @@ export function openingSlip(s, { slip, pair, key, next }) {
           next('Update NORAD'),
         )
       case 4:
+        if (latest(s))
+          return ticket(
+            'NORAD has ' + r.marks.join(' and '),
+            '59 is still unidentified. ' +
+              (latest(s).order === 'alert'
+                ? 'The commander has canceled leave.'
+                : 'The duty officer is handling the warning alone.'),
+            next('Stay with 59'),
+          )
         return ticket(
           'NORAD has both aircraft',
           early
@@ -139,7 +150,7 @@ export function openingSlip(s, { slip, pair, key, next }) {
     if (!t.marks.length)
       return ticket(
         'One unidentified aircraft',
-        'Pine and Bay both show 47. SAGE combines their reports into one picture. NORAD needs to know if this is a flight we expect.',
+        'You run Boston’s air defense center. Pine and Bay both show 47. NORAD needs to know if the plane belongs here.',
         '',
         wrong
           ? `${seen.id} is already identified. Touch the diamond marked 47.`
@@ -253,11 +264,19 @@ export function nightOrders(s, key) {
     : filed
       ? 'Boston is watching 47'
       : 'Who gets the night crew?'
+  const incident = latest(s)
+  const burden =
+    incident?.order === 'alert'
+      ? 'The alert added 28 minutes of calls for Jean.'
+      : 'Jean is taking every call about 59 herself.'
+  const backup = incident?.relief === 'bring' ? ' Ruth can cover 42 minutes.' : ''
   const update = filed?.corrected
     ? '47 is back on our screen. The correction took the time Jean would have saved on the phones.'
     : filed
       ? `By taking the scope you freed an operator for ${s.outcome.released} minutes to help Jean.`
-      : 'Jean needs the next center to take over 47. Frank needs a hand with the second computer. If the first one quits, that spare keeps every screen in the room alive.'
+      : incident
+        ? burden + backup + ' Frank needs help keeping the spare computer ready while we wait for word on 59.'
+        : 'Jean needs the next center to take over 47. Frank needs a hand with the second computer. If the first one quits, that spare keeps every screen in the room alive.'
   const actions = filed
     ? key('commit', 'Give crew the scope', '', 'primary') + key('close', 'Stay at the scope')
     : key('cover', 'Check the handover', '', 'primary') + key('commit', 'Let the crew check')
@@ -267,9 +286,9 @@ export function nightOrders(s, key) {
     <div class="pr-keys" aria-label="Assign the night crew" role="group">
     ${choice('phones', 'Help Jean', 'Phones') + choice('service', 'Help Frank', 'Computer room')}</div>
     <div class="night-forecast" aria-live="polite">
-    ${line(0, 'Jean · Transfer 47') + line(1, 'Frank · Spare ready')}
+    ${line(0, incident ? 'Jean · Clear calls' : 'Jean · Transfer 47') + line(1, 'Frank · Spare ready')}
     <p>${effect}</p></div>
-    <p>${filed ? 'The crew will keep these orders each night until you change them. They’ll call when they need you.' : 'Check which flights the other center has taken. Doing it yourself frees another operator for Jean.'}</p>
+    <p>${filed ? (incident ? 'The clock will stop when NORAD calls back about 59. These orders stay in effect each night.' : 'The crew will keep these orders each night until you change them. They’ll call when they need you.') : 'Check the handover yourself to free an operator for Jean, or leave it to the crew.'}</p>
     <div class="pr-actions">${actions}</div>
     </section>`
 }
@@ -285,6 +304,7 @@ export function firstReceipt(s) {
     ? 'NORAD received ' + ids.join(' and ') + ' as unidentified.'
     : 'Headquarters asked for another count.'
   const items = [{ at, line: count }]
+  const incident = s.crisis?.book.find((c) => c.day === 0)
   const early = s.broadcasts?.find((call) => call.serial === 2)
   if (early)
     items.push({
@@ -292,6 +312,7 @@ export function firstReceipt(s) {
       line: `Your priority call put ${early.id} on NORAD’s display ${Math.floor(((at - early.at) * 8) / 60)} minutes early.`,
     })
   const report = s.reports.find((r) => r.day === 0)
+  if (incident) for (const e of incident.entries.slice(1)) items.push({ at: e.at, line: '59 · ' + e.text })
   if (report)
     items.push({
       at: report.at,

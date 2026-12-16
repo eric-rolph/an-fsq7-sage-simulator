@@ -4,6 +4,16 @@ import { initPlant, runPlant, rotate, effort } from './continuous-plant.js'
 import { focus, newDirector, runDetail, recordCase, startTime, overtime } from './director-model.js'
 import { duties, dispatches } from './sector-duties.js'
 import { prepareReport, postReport } from './watch-reports.js'
+import {
+  beginWatch,
+  checkAccount,
+  decide,
+  dueCase,
+  onCall,
+  reportUnknown,
+  tickIncidents,
+  extraRisk,
+} from './incident-model.js'
 
 export const HOUR = 450,
   SHIFT = 8 * HOUR,
@@ -124,6 +134,7 @@ function rotatePicture(s) {
   for (const m of [...s.contacts]) {
     if (
       m.until > s.time ||
+      m.incident ||
       taken(s, m.id) ||
       (m.id === '47' && (s.serial <= 3 || (m.held && s.tour.director.history.length < 2)))
     )
@@ -180,6 +191,7 @@ function arrive(s, assignment) {
       .filter(
         (m) =>
           m.slot < 9 &&
+          !m.incident &&
           !taken(s, m.id) &&
           (s.edition === 2
             ? !(m.id === '47' && m.held && !s.tour.director.history.length)
@@ -216,6 +228,7 @@ function arrive(s, assignment) {
     if (t.kind === s.lastKind) t.kind = kinds[(kinds.indexOf(t.kind) + 1) % kinds.length]
   }
   if (assignment) t.kind = assignment
+  if (s.watch && dueCase(s) && !assignment && !s.queue.some((q) => q.kind === 'summary')) t.kind = 'summary'
   if (missed && serial > 4 && !assignment) {
     t.review = missed.id
     t.kind = 'identity'
@@ -457,6 +470,8 @@ function finish(s, t, ok, late = false) {
     s.midnight = { at: s.time, ids: [...(ok ? t.ids : t.marks)], ok, personal }
     if (ok) note(s, 'Jean updated headquarters on ' + t.ids.join(' and ') + '.')
   }
+  if (t.kind === 'summary' && ok && s.crisis)
+    reportUnknown(s, t.serial === 4 && t.ids.includes('59') ? '59' : t.id)
   r.trust = w.trust
   if (!t.correction) recordCase(s, t, ok, say)
   const delta = w.trust - before
@@ -532,7 +547,7 @@ export function crewEstimate(s, t) {
       (s.heat[s.duty] > 70 ? 4 : 0) +
       Math.floor(w.worry / 27),
   )
-  return { at: Math.max(s.time + 1, at), risk: t.serial <= 3 ? 0 : risk + (t.paper ? 12 : 0) }
+  return { at: Math.max(s.time + 1, at), risk: t.serial <= 3 ? 0 : risk + (t.paper ? 12 : 0) + extraRisk(s) }
 }
 function crew(s, t) {
   const estimate = crewEstimate(s, t)
@@ -567,6 +582,7 @@ function step(s) {
   }
   if (s.time % SHIFT === 0) shift(s)
   if (s.done) return true
+  tickIncidents(s)
   const msg = dispatches[s.watch]
   if (s.watch > s.wire && s.time % DAY >= msg.hour * HOUR) {
     s.wire = s.watch
@@ -755,10 +771,13 @@ export function delay(s, preview = false) {
 }
 function run(s, key, v) {
   if (s.done) return false
+  if (onCall(s)) return key === 'decide' ? decide(s, v) : key === 'inquire' && checkAccount(s, v)
   const a = s.tour,
     p = a.director.active,
     t = current(s)
   switch (key) {
+    case 'scenario':
+      return beginWatch(s, v)
     case 'ack':
       if (!s.alerts.length) return false
       s.alerts.shift()
@@ -809,9 +828,12 @@ function run(s, key, v) {
         'summary',
         'pass',
       ]
+      // A routine arrival can share this tick with the duty board. Give
+      // "Check the picture" the desk it promises. Keep the other job queued.
+      const report = s.crisis && (s.queue.find((q) => q.paper) || daily(s))
       if (!s.queue.length && !daily(s) && !arrive(s, briefs[p.day])) return false
       take(s)
-      s.active = s.queue[0].serial
+      s.active = (report || s.queue[0]).serial
       s.cover = true
       return true
     }
@@ -887,6 +909,7 @@ function run(s, key, v) {
       s.broadcasts ??= []
       s.broadcasts.push({ at: s.time, id: v, serial: r.serial })
       note(s, 'NORAD received ' + v + ' as unidentified on a priority line.')
+      if (r.serial === 2 || s.watch) reportUnknown(s, v, true)
       return true
     }
     case 'readback':

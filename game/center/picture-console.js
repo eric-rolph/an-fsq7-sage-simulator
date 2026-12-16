@@ -13,13 +13,16 @@ import {
 import { duties, dispatches } from './sector-duties.js'
 import { atDesk, openingSlip, broadcastKeys } from './midnight.js'
 import { siteRecords, siteName } from './shared-display.js'
+import { incidentSlip } from './incident-desk.js'
+import { onCall, liveCase } from './incident-model.js'
 
 export const key = (k, title, v = '', style = '', disabled = false) =>
   `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
 const minutes = (t) => clock(Math.max(t, 0)).slice(3)
 export function frame(s, view) {
   const t = current(s)
-  const marks = s.outcome?.marks ?? t?.marks ?? []
+  const call = onCall(s) && liveCase(s)
+  const marks = call ? [call.id] : (s.outcome?.marks ?? t?.marks ?? [])
   const sky = crisisSky(s, view)
   const start = !s.outcome && !s.tour.auto && t?.serial === 1
   const conflict = s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 2
@@ -27,7 +30,7 @@ export function frame(s, view) {
   const records = s.contacts.map((m) => {
     const { code, id } = m
     const live = s.queue.find((q) => subject(q, id))
-    const outside = !s.outcome && !s.tour.auto && t?.paper && !subject(t, id)
+    const outside = !call && !s.outcome && !s.tour.auto && t?.paper && !subject(t, id)
     const active = marks.includes(id)
     const glyph =
       code === 'OUT'
@@ -41,16 +44,20 @@ export function frame(s, view) {
               : 'circle'
     const intro = start || conflict || (s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 4)
     const lines =
-      outside || (!local && intro && !live && id !== s.selected && code !== 'RPT') ? [] : [id, code]
+      outside ||
+      (call && !m.incident && code !== 'RPT') ||
+      (!local && intro && !live && id !== s.selected && code !== 'RPT')
+        ? []
+        : [id, code]
     return {
       ...sky.plot(m.slot, m),
       id,
       slot: m.slot,
-      highlight: active || (intro && !!live) || s.selected === id,
+      highlight: call ? !!m.incident : active || (intro && !!live) || s.selected === id,
       sector: true,
       lines,
       glyph,
-      dim: !!outside || (!local && intro && !live) || code === 'OUT',
+      dim: call ? !m.incident : !!outside || (!local && intro && !live && !m.incident) || code === 'OUT',
       fresh: s.time - m.stamp < 2,
       queued: active || !!(live && live.ready > s.time),
       urgent: live && live.due - s.time < 14,
@@ -60,8 +67,9 @@ export function frame(s, view) {
     frame: s.time,
     picture: true,
     records: local ? siteRecords(records, view.site) : records,
-    guide: start && !marks.length ? ['47'] : conflict ? t.ids : [],
-    selected: t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected) ? null : s.selected,
+    guide: call ? [call.id] : start && !marks.length ? ['47'] : conflict ? t.ids : [],
+    selected:
+      call || (t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected)) ? null : s.selected,
     marked: marks,
     links: local
       ? []
@@ -195,6 +203,8 @@ function paperSlip(s, t) {
 }
 
 export function consoleSlip(s, site = 'all') {
+  const warning = incidentSlip(s, { slip, key, next })
+  if (warning) return warning
   if (s.edition === 2 && site !== 'all') {
     const local = siteRecords(s.contacts, site)
     const label = siteName(site)

@@ -2,6 +2,7 @@
 // the detail. Divide the floor to work in parallel, or crowd the same desk.
 import { stories } from './director-stories.js'
 import { duties } from './sector-duties.js'
+import { dutyLoad } from './incident-model.js'
 
 // Keep the original journal's assignments when replaying an archived watch.
 const duty = (s, day) => (s.tour.picture ? duties : stories)[day]
@@ -99,7 +100,7 @@ function start(s, page, say) {
       records: Math.min(30, 5 * w.backlog.length + Math.floor(w.worry / 3)),
     }[desk]
     const base = a.progressive ? workload[day][i] : row[3 + i]
-    const total = (base + strain) * 15
+    const total = (base + strain + dutyLoad(s, day, desk)) * 15
     return { desk, due: s.time + Math.round(row[1 + i] * 7.5), total, strain, left: total, result: null }
   })
   a.director.active = { day, jobs, cover: 0, focus: jobs[0].due < jobs[1].due ? 0 : 1, helped: false }

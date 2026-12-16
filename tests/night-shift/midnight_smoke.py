@@ -81,6 +81,8 @@ def watch(page, root, width, pictures):
         if action in {
             "site",
             "broadcast",
+            "decide",
+            "inquire",
             "file",
             "next",
             "cover",
@@ -123,6 +125,38 @@ def watch(page, root, width, pictures):
     def choose(number, label):
         assert index()[number] == label
         press("pen", number)
+
+    def first_call():
+        expect(slip).to_contain_text("NORAD")
+        expect(slip).to_contain_text("59")
+        expect(handoff).to_have_count(0)
+        expect(slip.locator('[data-act="decide"]')).to_have_count(2)
+        at = clock.inner_text()
+        question = slip.inner_text()
+        reload()
+        page.keyboard.press("Space")
+        page.keyboard.press("n")
+        page.clock.run_for(1200)
+        expect(clock).to_have_text(at)
+        assert slip.inner_text() == question
+        assert index()["59"] == "RPT"
+        press("close")
+        shot("incident")
+        if touch:
+            press("incidentLog")
+        else:
+            choose("59", "RPT")
+        expect(dialog).to_contain_text("Five nine. Unidentified.")
+        press("close", parent=dialog.locator(".picture-report"))
+        assert slip.inner_text() == question
+        if touch:
+            press("inquire", "59", slip)
+            expect(slip).to_contain_text("The aide at headquarters")
+            reload()
+            expect(slip.locator('[data-act="inquire"]')).to_have_count(0)
+            shot("aide")
+        press("decide", "alert" if touch else "watch", slip)
+        expect(slip.locator('[data-act="decide"]')).to_have_count(0)
 
     settle()
     expect(clock).to_have_text("00:00:00")
@@ -200,10 +234,8 @@ def watch(page, root, width, pictures):
     shot("duplicate")
     if touch:
         press("broadcast", "59")
-        reload()
         expect(slip).to_contain_text("NORAD has 59")
-        assert index()["59"] == "RPT"
-        press("close")
+        first_call()
     expect(handoff).to_have_count(0)
     press("next")
 
@@ -237,7 +269,18 @@ def watch(page, root, width, pictures):
     press("file", "send")
     for number in numbers:
         expect(slip).to_contain_text(number)
+    if not touch:
+        first_call()
+    expect(slip.locator('[data-act="decide"]')).to_have_count(0)
     shot("readback")
+    press("next", parent=slip)
+
+    expect(clock).to_have_text("00:37:36")
+    assert index()["59"] == "RPT"
+    press("close")
+    shot("relief")
+    press("decide", "bring" if touch else "release", slip)
+    reload()
     press("next", parent=slip)
 
     expect(dialog).to_be_visible()
@@ -256,7 +299,8 @@ def watch(page, root, width, pictures):
         press("details")
     expect(dialog.locator(".pr-call")).to_be_hidden()
     press("order", "0-phones")
-    expect(dialog.locator(".night-forecast")).to_contain_text("min short")
+    if not touch:
+        expect(dialog.locator(".night-forecast")).to_contain_text("min short")
     press("order", "0-service")
     expect(dialog.locator(".night-forecast")).to_contain_text(
         "Both jobs are on schedule"
@@ -284,6 +328,16 @@ def watch(page, root, width, pictures):
     expect(dialog.locator(".first-orders")).to_contain_text(feedback)
     press("commit")
     press("next", parent=slip)
+    expect(slip).to_contain_text("59")
+    verdict = slip.inner_text()
+    reload()
+    assert slip.inner_text() == verdict
+    shot("verdict")
+    press("decide", "resume", slip)
+    press("next", parent=slip)
+    expect(dialog).to_contain_text("Track 59")
+    shot("all-clear")
+    dialog.locator(".incident-record summary").click()
     receipt = dialog.locator(".night-record")
     for entry in [*numbers, "59", "47", "next center", "Frank"]:
         expect(receipt).to_contain_text(entry)
