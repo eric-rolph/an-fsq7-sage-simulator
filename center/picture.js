@@ -3,6 +3,7 @@ import { Sound } from '../sound.js'
 import { mountGlass } from './glass.js'
 import { FloorChannel } from './floor-channel.js'
 import * as cast from './picture-voice.js'
+import { clips as deskClips } from './watch-floor.js'
 import {
   current,
   create,
@@ -11,10 +12,13 @@ import {
   issue,
   advance,
   slot,
+  earlierSlot,
+  crewEstimate,
   nextStop,
   clock,
   stamp,
   answered,
+  subject,
 } from './picture-model.js'
 import { frame, key, consoleSlip, taskStrip } from './picture-console.js'
 import * as panels from './picture-panels.js'
@@ -38,7 +42,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <section class="picture-metal metal" aria-label="Situation display">
 <div class="visor"><div class="barrel"><div class="lip"><canvas width="1000" height="1000" id="glass" aria-label="Sector tracks. Select a symbol or use the Track index."></canvas></div></div></div>
 <span class="sd-tag">SD • 02</span><span class="power-tag"><i></i> ON LINE</span>
-<div class="scope-keys">${key('map', 'Map')}${key('trails', 'History')}${key('grid', 'Grid')}${key('index', 'Index')}</div></section>
+<div class="scope-keys">${key('map', 'Map')}${key('trails', 'History')}${key('grid', 'Grid')}${key('index', 'Index')}${key('display', 'Display')}</div></section>
 <section class="picture-desk" aria-label="Air surveillance">
 <div id="crew-bar"></div>
 <div id="queue"></div>
@@ -52,6 +56,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <dialog id="brief" aria-labelledby="brief-title"></dialog>`
 const dialog = $('brief'),
   voice = new FloorChannel(cast),
+  floor = new FloorChannel(),
   sound = new Sound()
 let unavailable = false,
   broken = false
@@ -63,16 +68,18 @@ function store(k, v) {
     unavailable = true
   }
 }
+const prior = new URLSearchParams(location.search).get('picture') === '1'
+const journal = prior ? earlierSlot : slot
 function read() {
-  const raw = store(slot)
+  const raw = store(journal)
   if (raw)
     try {
       return restore(raw)
     } catch {
-      store(slot + '.recovery', raw)
+      store(journal + '.recovery', raw)
       broken = true
     }
-  return create()
+  return create(0, prior ? 1 : 2)
 }
 let s = read(),
   muted = store('sage.live.muted') === 'true',
@@ -93,6 +100,8 @@ function crewCue(k) {
 function line() {
   if (modal === 'news') return { 6: 'address', 11: 'saturday', 12: 'sunday' }[s.wire]
   if (modal === 'relief') return crewCue('watch')
+  const desk = cast.deskCue(s, modal)
+  if (desk) return desk
   if (modal || s.tour.auto || s.done) return null
   const t = current(s)
   if (s.outcome) return s.outcome.ok && s.outcome.serial === 1 ? 'posted' : null
@@ -100,25 +109,32 @@ function line() {
   if (t.serial === 1) return answered(s, t) ? 'identified' : 'first'
   if (t.serial === 2) return 'second'
   if (t.serial === 3) return answered(s, t) ? 'third' : null
+  if (t.paper || t.marks.length || t.ready > s.time || (s.queue.length === 1 && t.serial % 3 === 0))
+    return null
   return crewCue(s.queue.length > 1 ? 'rush' : 'new')
 }
 let previous = ''
+let heard = ''
+const recording = (k) => cast.clips[k] ?? deskClips[k]
 function play(force = false) {
   const k = line(),
     id = k ? k + '-' + s.serial : ''
   if (!force && id === previous) return
   previous = id
   voice.stop()
+  floor.stop()
   sound.setSpeech(false)
   $('headset').classList.remove('talking')
-  if (!k || muted) return
-  voice.play([k], (current) => {
+  if (!k || muted || (!force && heard === id)) return
+  heard = id
+  const channel = cast.clips[k] ? voice : floor
+  channel.play([k], (current) => {
     sound.setSpeech(!!current)
     $('headset').classList.toggle('talking', !!current)
   })
 }
 function saveNow() {
-  if (!broken) store(slot, save(s))
+  if (!broken) store(journal, save(s))
 }
 function stop() {
   running = false
@@ -163,20 +179,35 @@ function render() {
   set('queue', taskStrip(s))
   $('headset').hidden = !clip || !!modal
   if (clip) {
-    const [, , name, words] = cast.clips[clip]
+    const [, , name, words] = recording(clip)
     set('headset', `<b>${icon('headset')}${name} · Intercom</b><span>“${words}”</span>`)
   }
   set('copy', consoleSlip(s))
+  const task = current(s)
+  const forecast = task && crewEstimate(s, task)
+  const handBack = !task
+    ? ''
+    : forecast.at >= task.due
+      ? 'Delegate · Late'
+      : 'Delegate · ' + forecast.risk + '% risk'
   set(
     'handover',
     hand
       ? key('command', 'Command desk') +
           (d.active ? key('plan', 'Duties', '', 'lit') : '') +
-          (a.auto
+          (a.auto || s.outcome || !current(s)
             ? key('log', 'Duty log')
-            : key(s.rejoin ? 'delegate' : 'command', s.rejoin ? 'Hand back' : 'Delegate', '', 'custody'))
+            : key('delegate', handBack, '', 'custody'))
       : '',
   )
+  const crewKey = $('handover').querySelector('[data-act="delegate"]')
+  if (crewKey) {
+    crewKey.title =
+      'Hand all open entries to the crew. Allow ' +
+      clock(forecast.at - s.time).slice(3) +
+      ' for this one. Risk estimates a disputed entry at this workload.'
+    crewKey.setAttribute('aria-label', 'Give crew scope. ' + handBack)
+  }
   const alert = s.wire >= 8 ? 'NORAD · DEFCON 3' : s.wire >= 6 ? 'CONAD · DEFCON 3' : ''
   const custody = broken
     ? 'Unreadable save · Copy kept'
@@ -186,9 +217,11 @@ function render() {
         ? 'Watch complete'
         : a.auto
           ? 'Crew has control'
-          : s.rejoin
-            ? 'Chief requests help'
-            : 'You have the scope'
+          : s.cover
+            ? 'You have the scope'
+            : s.recalled
+              ? 'Chief requests help'
+              : 'You have the scope'
   $('custody').textContent = alert ? alert + '   /   ' + custody : custody
   sound.sync({ enabled: !muted, playing: running && !modal, danger: s.queue.length > 1 ? 1 : 0 })
 }
@@ -203,9 +236,11 @@ const guide = () =>
 <p>Touch a symbol or its lettering on the scope. Brackets show the selected track. Use <b>Index</b> for a list. Mark both symbols when a name appears twice. Select a marked symbol again to undo.</p>
 <p>◇ UNK · Unknown &nbsp; ○ · Identified &nbsp; › OUT · Signed over</p>
 <p>◇ NEW · Requested for a summary &nbsp; + EX · Exercise</p>
-<p>On the first three entries, the clock waits while you read. After that, ask for a reply and use <b>Get reply</b> to advance. A priority line buys time when two entries are due together. Switch between them with the numbered keys above the slip.</p>
+<p>The clock stops for each new request. Calling a desk advances to the reply or the next interruption. Use the numbered keys above the slip to switch entries. Priority takes 16 seconds and tires the operator sooner.</p>
+${s.edition === 2 ? '<h3>Division reports</h3><p>Once a day the chief needs your signature. Compare the slip against the labeled symbols. Mark the ones that belong in the report. Check spends a priority line for a second opinion on your current marks.</p><p>You earn four points of confidence for a signed report. The crew earns two. A disputed or late report costs eight. Before the clock moves, a priority line buys one correction. The original loss stands.</p><p>Delegate gives the crew all open entries. The percentage estimates their risk of an error on the current entry.</p>' : '<p class="watch-claim">Earlier air picture saved here. <a href="./live.html">Open the new watch</a> for Division reports and overtime.</p>'}
 <h3>Running the sector</h3>
 <p>Give the crew the scope from <b>Command desk</b>. The clock stops when they need you. Split work between your shift and the relief crew. Taking a track yourself can free an operator for up to 30 minutes. Check the duty log for what carried over.</p>
+${s.edition === 2 ? '<p>Overtime brings the next crew in early. You get three calls for all thirteen days. Each one costs that crew 24 fatigue at the next change of watch.</p>' : ''}
 <p><b>Space</b> clock · <b>N</b> next stop · <b>I</b> index · <b>D</b> command desk · <b>Esc</b> menu</p>
 <p class="fine">A fictional composite of several jobs. Tracks, codes, console keys, deadlines and synthetic voices are dramatized. Historical events follow the public chronology. <a href="https://github.com/eric-rolph/an-fsq7-sage-simulator/blob/main/docs/THIRTEEN_DAYS.md" target="_blank" rel="noopener">History and sources</a></p>`,
   )
@@ -217,7 +252,21 @@ function content(which) {
     case 'menu':
       return panel(
         'Thirteen days',
-        `<p>Boston Air Defense Sector · October 1962</p><div class="menu-keys">${key('close', 'Return to watch', '', 'primary')}${key('guide', 'Field guide')}${key('command', 'Command desk')}${key('log', 'Duty log')}${key('reset', 'New campaign')}<a href="./live.html?archive">Earlier campaign and save</a><a href="./live.html?evenings">Evening campaign</a><a href="./film.html">Film archive</a><a href="../">Game room</a></div>`,
+        `<p>Boston Air Defense Sector · October 1962</p><div class="menu-keys">${key('close', 'Return to watch', '', 'primary')}${key('guide', 'Field guide')}${key('display', 'Scope display')}${key('command', 'Command desk')}${key('log', 'Duty log')}${key('reset', 'New campaign')}${prior ? '<a href="./live.html">New watch with Division reports</a>' : '<a href="./live.html?picture=1">Previous air picture and save</a>'}<a href="./live.html?archive">Earlier campaign and save</a><a href="./live.html?evenings">Evening campaign</a><a href="./film.html">Film archive</a><a href="../">Game room</a></div>`,
+      )
+    case 'display':
+      return panel(
+        'Scope display',
+        `<div class="menu-keys">${['map', 'trails', 'grid']
+          .map((id, i) =>
+            key(
+              id,
+              ['Map', 'Track history', 'Grid'][i] + (view[id] ? ' · On' : ' · Off'),
+              '',
+              view[id] ? 'lit' : '',
+            ),
+          )
+          .join('')}${key('close', 'Back to scope', '', 'primary')}</div>`,
       )
     case 'guide':
       return guide()
@@ -225,6 +274,7 @@ function content(which) {
       return panel(
         'Track index',
         `<p>Choose a number to mark it on the scope.</p><div class="track-index">${s.contacts
+          .filter((m) => s.outcome || a.auto || !current(s)?.paper || subject(current(s), m.id))
           .slice()
           .sort((a, b) => a.id.localeCompare(b.id))
           .map((m) => key('pen', m.id + ' · ' + m.code, m.id, current(s)?.marks.includes(m.id) ? 'lit' : ''))
@@ -261,7 +311,7 @@ function content(which) {
     case 'machine':
       return panel(
         'Computer room',
-        `<p>The crew wants to change computers. The longer they wait, the longer it takes to answer your requests. A forced changeover costs two points of confidence.</p><p>A · ${s.heat[0]}% heat &nbsp; B · ${s.heat[1]}% heat</p>${key('swap', 'Put ' + 'AB'[1 - s.duty] + ' on duty', '', 'primary')}${key('close', 'Leave it with the crew')}`,
+        `<p class="pr-note">${recording(line())[2]} · “${recording(line())[3]}”</p><p>Computer ${'AB'[s.duty]} is slowing the desks. At 100% the crew will have to switch, costing two points of confidence.</p>${s.heat.map((heat, i) => `<p>${'AB'[i]} · ${i === s.duty ? 'On duty' : 'Standby'} · ${heat}% heat · ${s.world.wear[i]}% wear</p>`).join('')}${key('swap', 'Put ' + 'AB'[1 - s.duty] + ' on duty', '', 'primary')}${key('close', 'Keep ' + 'AB'[s.duty] + ' on duty')}`,
       )
   }
 }
@@ -306,12 +356,15 @@ function press(k, v = '') {
     sound.unlock()
     voice.unlock()
   }
-  if (['plan', 'command', 'menu', 'guide', 'index', 'log', 'reset', 'speed'].includes(k)) {
+  if (['plan', 'command', 'menu', 'guide', 'index', 'log', 'reset', 'speed', 'display'].includes(k)) {
     show(k)
   } else if (k === 'audio') {
     muted = !muted
     store('sage.live.muted', String(muted))
-    if (muted) voice.stop()
+    if (muted) {
+      voice.stop()
+      floor.stop()
+    }
     play(true)
   } else if (k === 'replay') {
     muted = false
@@ -323,13 +376,15 @@ function press(k, v = '') {
   } else if (k === 'fresh') {
     hide(false)
     stop()
-    s = create(crypto.getRandomValues(new Uint32Array(1))[0])
+    s = create(crypto.getRandomValues(new Uint32Array(1))[0], prior ? 1 : 2)
     rate = 8
     broken = false
     Object.assign(view, { map: true, trails: true, grid: true })
     previous = ''
+    heard = ''
   } else if (['map', 'grid', 'trails'].includes(k)) {
     view[k] = !view[k]
+    if (modal === 'display') show('display', { key: k, v })
   } else if (k === 'pause') {
     if (running) stop()
     else launch()
@@ -341,13 +396,22 @@ function press(k, v = '') {
     if (s.outcome && s.queue.length) issue(s, 'manual')
     else nextStop(s)
     if (!s.tour.auto) rate = 8
-  } else if (['focus', 'mode', 'order'].includes(k)) {
-    if (issue(s, k, v)) show(modal, { key: k, v })
+  } else if (['focus', 'mode', 'order', 'overtime'].includes(k)) {
+    if (issue(s, k, v)) {
+      if (k === 'overtime' && !s.tour.director.active) hide()
+      else show(modal, { key: k, v })
+    }
   } else if (k === 'swap') {
     issue(s, k)
     if (modal === 'command') show(modal)
     else hide()
-  } else if (['delegate', 'commit', 'cover', 'manual'].includes(k)) {
+  } else if (k === 'cover' || k === 'correct') {
+    if (issue(s, k)) {
+      if (modal) hide()
+      stop()
+      rate = 8
+    }
+  } else if (['delegate', 'commit', 'manual'].includes(k)) {
     if (modal) hide()
     stop()
     issue(s, k === 'commit' ? 'delegate' : k)
@@ -386,6 +450,7 @@ document.addEventListener('keydown', (e) => {
 function suspend() {
   stop()
   voice.stop()
+  floor.stop()
   sound.setSpeech(false)
   saveNow()
   render()

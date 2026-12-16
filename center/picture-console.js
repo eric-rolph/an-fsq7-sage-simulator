@@ -1,5 +1,15 @@
 import { crisisSky } from './crisis-sky.js'
-import { track, current, selectedAll, answered, briefing, isSet, clock } from './picture-model.js'
+import {
+  track,
+  current,
+  selectedAll,
+  answered,
+  briefing,
+  isSet,
+  clock,
+  subject,
+  delay,
+} from './picture-model.js'
 import { duties, dispatches } from './sector-duties.js'
 
 export const key = (k, title, v = '', style = '') =>
@@ -12,7 +22,8 @@ export function frame(s, view) {
   const start = !s.outcome && !s.tour.auto && t?.serial === 1
   const records = s.contacts.map((m) => {
     const { code, id } = m
-    const live = s.queue.find((q) => q.ids.includes(id))
+    const live = s.queue.find((q) => subject(q, id))
+    const outside = !s.outcome && !s.tour.auto && t?.paper && !subject(t, id)
     const active = marks.includes(id)
     const glyph =
       code === 'OUT'
@@ -24,14 +35,14 @@ export function frame(s, view) {
             : code.startsWith('EX') || code === 'SIM'
               ? 'cross'
               : 'circle'
-    const lines = start && id !== '47' && id !== s.selected ? [] : [id, code]
+    const lines = outside || (start && id !== '47' && id !== s.selected) ? [] : [id, code]
     return {
       ...sky.plot(m.slot, m),
       id,
       sector: true,
       lines,
       glyph,
-      dim: (start && !live) || code === 'OUT',
+      dim: !!outside || (start && !live) || code === 'OUT',
       fresh: s.time - m.stamp < 2,
       queued: active || !!(live && live.ready > s.time),
       urgent: live && live.due - s.time < 14,
@@ -39,9 +50,10 @@ export function frame(s, view) {
   })
   return {
     frame: s.time,
+    picture: true,
     records,
     guide: start && !marks.length ? ['47'] : [],
-    selected: s.selected,
+    selected: t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected) ? null : s.selected,
     marked: marks,
     links: marks.length === 2 && t?.kind === 'pair' && !s.outcome ? [[...marks]] : [],
     center: { x: 500, y: 500 },
@@ -56,6 +68,7 @@ export function frame(s, view) {
 }
 
 export function taskTitle(t) {
+  if (t.paper) return t.paper.title
   const titles = {
     identity: t.review ? 'Returned by Division' : 'Unidentified track ' + t.id,
     pair: 'Two tracks, one identity',
@@ -124,6 +137,38 @@ function slip(label, heading, body, actions, time = '') {
 const pair = (a, b) => `<div class="key-row">${a}${b}</div>`
 const next = (label = 'Next track') => key('next', label, '', 'primary')
 const note = (text) => `<p class="pencil">${text}</p>`
+function paperSlip(s, t) {
+  const p = t.paper
+  const rows = p.rows
+    .map(
+      ({ label, value }) =>
+        `<div><dt>${label}</dt><dd>${value
+          .split(/\s+·\s+|\s{2,}/)
+          .map((item) => `<span>${item}</span>`)
+          .join(' ')}</dd></div>`,
+    )
+    .join('')
+  const clerk = s.tour.teams[s.tour.team].names[1]
+  const marks = t.marks.join('  ·  ')
+  const audit = t.audit ? `<p class="check-note">${clerk} at last check · ${t.audit}</p>` : ''
+  const headline = p.day === 0 ? 'Boston’s first count' : p.title
+  const instruction = `<p>${p.prompt}</p><dl class="carbon">${rows}</dl>`
+  const status = `<div class="pen-count">${marks ? 'Marked  ' + marks : 'Touch the labeled symbols on the scope.'}</div>`
+  const actions = !marks
+    ? ''
+    : pair(
+        !t.audit && s.lines ? key('audit', 'Check · 1 line') : key('clear', 'Clear marks'),
+        key('file', p.verb + ' ' + t.marks.length, 'send', 'primary'),
+      )
+  return slip(
+    t.correction ? 'Correction' : 'Division report',
+    headline,
+    instruction + status + audit,
+    actions,
+    minutes(t.due - s.time) + ' left',
+  )
+}
+
 export function consoleSlip(s) {
   const a = s.tour,
     t = current(s),
@@ -146,7 +191,9 @@ export function consoleSlip(s) {
             ? 'Conflict cleared'
             : r.serial === 3
               ? 'Boston keeps the watch'
-              : 'Picture updated'
+              : r.title
+                ? 'Report signed'
+                : 'Picture updated'
     const handoff = s.rejoin || r.serial === 3
     const msg =
       r.serial === 3
@@ -155,7 +202,7 @@ export function consoleSlip(s) {
           ? `Your entry freed an operator for ${r.released} minutes.`
           : ''
     return slip(
-      `Track ${r.id}  /  ${r.ok ? 'Accepted' : 'Review'}`,
+      `${r.title ? 'Division' : 'Track ' + r.id}  /  ${r.ok ? 'Accepted' : 'Review'}${r.delta && r.serial > 3 ? '  ·  Confidence ' + (r.delta > 0 ? '+' : '−') + Math.abs(r.delta) : ''}`,
       heading,
       `<p>${r.text}</p>${msg ? note(msg) : ''}`,
       handoff
@@ -174,6 +221,7 @@ export function consoleSlip(s) {
       crew.name + ' shift',
       a.auto ? 'Crew has the scope' : 'Sector watch',
       `<p>${crew.names.join(', ')}. ${a.current.good} of ${a.current.calls} entries accepted this shift.</p>` +
+        (a.auto && s.queue.length ? note('Open · ' + s.queue.map(taskTitle).join(' / ')) : '') +
         (raw || note(w.title + ' · ' + w.text)),
       pair(
         next(a.auto ? 'Until needed' : 'Next entry'),
@@ -182,6 +230,7 @@ export function consoleSlip(s) {
       s.queue.length + ' open',
     )
   }
+  if (t.paper) return paperSlip(s, t)
   const team = a.teams[a.team],
     label =
       t.kind === 'pair'
@@ -198,8 +247,10 @@ export function consoleSlip(s) {
   if (!correct || isSet(t)) {
     const wrong = m && !t.ids.includes(m.id) && !isSet(t)
     body =
-      `<p>${ask(t)}</p>` +
-      note(hint(t)) +
+      (t.serial <= 4
+        ? `<p>${ask(t)}</p>` + note(hint(t))
+        : `<p>${t.kind === 'exercise' ? 'Set aside the EX crosses. Leave the duty picture intact.' : ask(t)}</p>` +
+          (t.kind === 'identity' && t.review ? note('Review track ' + t.id + '.') : '')) +
       (wrong ? `<small>${m.id} carries ${m.code}. Try another symbol.</small>` : '')
     if (isSet(t)) {
       const count = t.marks.length
@@ -209,30 +260,42 @@ export function consoleSlip(s) {
       )
       if (count) {
         body += key('index', 'Marked · ' + t.marks.join('  /  ') + '  ›', '', 'marks-list')
-      } else actions = key('index', 'Track index', '', 'auxiliary')
+      } else actions = ''
     } else
-      actions =
-        t.serial === 1
-          ? key('pen', 'Select track 47', '47', 'primary')
-          : key(
-              'index',
-              t.marks.length ? 'One marked · ' + t.marks[0] + '   /   Track index' : 'Track index',
-              '',
-              'auxiliary',
-            )
+      actions = t.marks.length
+        ? key('index', 'One marked · ' + t.marks[0] + '   /   Track index', '', 'auxiliary')
+        : ''
   } else if (t.ready == null) {
     heading =
       t.kind === 'pair' ? `${t.code}  ·  ${t.ids.join(' and ')}` : `${t.id}  ·  ${track(s, t.id).code}`
     body = `<p>${t.serial === 1 ? 'The brackets show which track you’ve selected. Ask Identification for the flight plan.' : ask(t)}</p>`
     actions = key('request', requestName(t), '', 'primary')
-    if (s.serial > 3 && s.lines > 0)
-      actions += key('request', 'Use priority line · ' + s.lines + ' left', 'priority')
+    if (t.serial > 3) {
+      const wait = delay(s, true)
+      const endangered = s.queue.filter((q) => q.due <= s.time + wait)
+      body = `<p>${t.kind === 'pair' ? 'Which track has the signed entry?' : requestName(t) + ' for track ' + t.id + '.'}</p>`
+      if (endangered.length)
+        body += note(
+          'Ordinary call would miss the deadline for ' + endangered.map((q) => q.id).join(' and ') + '.',
+        )
+      actions = pair(
+        key('request', 'Ordinary · ' + minutes(wait), '', endangered.length ? '' : 'primary'),
+        s.lines
+          ? key(
+              'request',
+              'Priority · 00:16 (' + s.lines + ' left)',
+              'priority',
+              endangered.length ? 'primary' : '',
+            )
+          : '',
+      )
+    }
   } else if (!answered(s, t)) {
     heading = 'Waiting for ' + (t.kind === 'pass' ? 'the other sector' : 'Identification')
     body = `<p>Reply due in ${minutes(t.ready - s.time)}. ${s.queue.length > 1 ? 'You can work the other entry in the meantime.' : 'Advance to the reply when you’re ready.'}</p>`
     actions = next('Get reply')
   } else {
-    const message = briefing(s, t)
+    const message = t.serial < 5 || s.edition === 1 ? briefing(s, t) : deskReply(t)
     heading = {
       identity: 'What goes on ' + t.id + '?',
       pair: 'Which ID comes off?',
@@ -253,16 +316,33 @@ export function consoleSlip(s) {
   }
   return slip(label, heading, body, actions, t.serial <= 3 ? '16 OCT 62' : minutes(t.due - s.time) + ' left')
 }
+function deskReply(t) {
+  switch (t.kind) {
+    case 'pair':
+      return `${t.code} · Signed copy, track ${t.ids.find((id) => id !== t.answer)}. No second flight on file.`
+    case 'identity':
+      return t.answer === 'post'
+        ? `${t.code} · Signed for track ${t.id}.`
+        : `${t.code} · Claim withdrawn. Nothing else on file for ${t.id}.`
+    case 'change':
+      return `Original · ${t.old}. Amendment · ${t.code}. ${t.answer === 'change' ? 'Signed by the watch chief.' : 'Withdrawn before signature.'}`
+    case 'pass':
+      return `Track ${t.id} · Offered to next sector. ${t.answer === 'hold' ? 'Receipt still blank.' : 'Receipt signed by the receiving chief.'}`
+  }
+}
 export function taskStrip(s) {
   const t = current(s),
     d = s.tour.director
-  const promise =
-    s.cover && d.active
+  const promise = t?.correction
+    ? key('plan', 'Correction · No time credit', '', 'covering')
+    : s.cover && d.active
       ? key('plan', `Covering  ·  ${duties[d.active.day].jobs[d.active.focus].title}`, '', 'covering')
       : ''
   const pending =
     s.queue.length > 1
       ? `<div class="key-row tasks">${s.queue.map((q) => key('queue', q.id + ' · ' + (q.ready != null && !isSet(q) && q.ready <= s.time ? 'Reply' : minutes(q.due - s.time)), q.serial, q === t && !s.outcome ? 'lit' : '')).join('')}</div>`
       : ''
-  return promise + pending
+  const reason =
+    !promise && !s.outcome && s.recalled && s.rejoin && t ? `<p class="why-called">${s.recalled}</p>` : ''
+  return reason + promise + pending
 }

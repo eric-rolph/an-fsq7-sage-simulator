@@ -1,0 +1,94 @@
+/* A single blue carbon copy on the watch slip. Keep a track number
+   together with its callsign even when the sheet wraps on a phone. */
+.carbon {
+  color: #173457;
+  margin: 0.8em 0 0.55em;
+  padding: 0.5em 0;
+  border-block: 1px dashed #8f7758;
+  font: 500 clamp(15px, 1.18vw, 19px)/1.48 Mono, monospace;
+}
+.carbon div {
+  display: grid;
+  grid-template-columns: 5.7em 1fr;
+  align-items: baseline;
+}
+.carbon dt {
+  font: 700 1em Barlow, sans-serif;
+  letter-spacing: 0.02em;
+  color: #70452b;
+  text-transform: uppercase;
+}
+.carbon dd {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.8ch;
+  margin: 0;
+  white-space: pre-wrap;
+}
+.carbon dd span {
+  white-space: nowrap;
+  word-spacing: -0.13em;
+}
+.pen-count,
+.why-called {
+  color: #14554f;
+  font: 600 16px/1.3 Plex, sans-serif;
+}
+.why-called {
+  color: #ffca8a;
+  margin-bottom: 7px;
+}
+.plot-ticket .check-note {
+  margin-top: 0.5em;
+  color: #74381e;
+  font-size: 0.95em;
+}
+.plot-keys:empty {
+  display: none;
+}
+.watch-claim {
+  color: #ffd29b;
+}
+@media (max-width: 530px), (max-height: 650px) {
+  .carbon {
+    font-size: 14px;
+    margin: 6px 0;
+    padding: 4px 0;
+    line-height: 1.35;
+  }
+  .carbon div {
+    grid-template-columns: 5.2em 1fr;
+  }
+  .carbon dd {
+    column-gap: 1.75ch;
+    letter-spacing: -0.02em;
+  }
+  .pen-count,
+  .why-called,
+  .plot-ticket .check-note {
+    font-size: 14px;
+  }
+  .plot-ticket:has(.carbon) {
+    padding: 10px 11px;
+  }
+  .plot-ticket:has(.carbon) h1 {
+    font-size: 23px;
+    margin-block: 0.2em;
+  }
+  .plot-ticket:has(.carbon) p {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .picture-desk:has(.carbon) {
+    gap: 8px;
+  }
+  #scope-room #queue .covering:not(#headset) {
+    padding: 7px;
+    min-height: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .plot-ticket:has(.carbon) h1 {
+    font-size: 21px;
+  }
+}

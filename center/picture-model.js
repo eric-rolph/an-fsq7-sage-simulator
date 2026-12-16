@@ -1,14 +1,16 @@
 // Fictional shared track register. All tracks are already plotted. Display
 // positions are illustration only and never enter a decision or a score.
 import { initPlant, runPlant, rotate, effort } from './continuous-plant.js'
-import { focus, newDirector, runDetail, recordCase } from './director-model.js'
+import { focus, newDirector, runDetail, recordCase, startTime, overtime } from './director-model.js'
 import { duties, dispatches } from './sector-duties.js'
+import { prepareReport, postReport } from './watch-reports.js'
 
 export const HOUR = 450,
   SHIFT = 8 * HOUR,
   DAY = 3 * SHIFT,
   END = 13 * DAY
-export const slot = 'sage.picture.v1'
+export const slot = 'sage.picture.v2'
+export const earlierSlot = 'sage.picture.v1'
 export const clock = (t) => new Date(8000 * t).toISOString().slice(11, 19)
 export const stamp = (t) => 16 + Math.floor(t / DAY) + ' Oct · ' + clock(t).slice(0, 5)
 const limit = (n) => Math.min(100, Math.max(0, n))
@@ -26,8 +28,10 @@ function note(s, text) {
 function say(s, voice, text) {
   note(s, text.replaceAll('worry', 'strain').replaceAll('trust', 'confidence'))
 }
-export function create(seed = 0) {
+export function create(seed = 0, edition = 2) {
   const s = {
+    edition,
+    reports: [],
     time: 0,
     watch: 0,
     seed,
@@ -95,7 +99,8 @@ export function create(seed = 0) {
 }
 export const current = (s) => s.queue.find((t) => t.serial === s.active) || s.queue[0]
 export const track = (s, id) => s.contacts.find((m) => m.id === id)
-const taken = (s, id) => s.queue.some((t) => t.ids.includes(id))
+export const subject = (t, id) => (t.paper?.pool ?? t.ids).includes(id)
+const taken = (s, id) => s.queue.some((t) => subject(t, id))
 function freshCode(s) {
   const prefix = ['AF', 'NV', 'CF', 'AF', 'ANG'][roll(s, 5)]
   let n = 100 + roll(s, 900)
@@ -125,11 +130,46 @@ function rotatePicture(s) {
       continue
     s.contacts.splice(s.contacts.indexOf(m), 1)
     if (s.selected === m.id) s.selected = null
+    if (s.edition === 2) for (const t of s.queue) t.marks = t.marks.filter((id) => id !== m.id)
     if (m.slot >= 9) add(s, freshCode(s), null, m.slot)
     s.retired++
   }
 }
 const kinds = ['identity', 'pair', 'pass', 'summary', 'change', 'exercise']
+// The duty board and the desk share a single report. Taking it early
+// cancels the chief's later call. Standby positions are pinned until filing.
+function daily(s) {
+  const p = s.tour.director.active
+  if (s.edition !== 2 || !p || s.reports.length > p.day || s.queue.some((t) => t.paper)) return
+  const paper = prepareReport(
+    s,
+    p.day,
+    (n) => roll(s, n),
+    () => freshCode(s),
+  )
+  const id = paper.ids[0]
+  const t = {
+    kind: 'report',
+    paper,
+    serial: ++s.serial,
+    id,
+    ids: paper.ids,
+    marks: [],
+    name: paper.title,
+    code: track(s, id).code,
+    at: s.time,
+    ready: s.time,
+    due: s.time + 72 - s.world.pressure * 6,
+    risk: roll(s, 100),
+    answer: 'send',
+  }
+  s.queue.push(t)
+  s.active = t.serial
+  s.selected = null
+  s.watchNext = Math.max(s.watchNext, t.due + 1)
+  return t
+}
+
 function arrive(s, assignment) {
   if (s.queue.length >= (s.watch < 2 ? 1 : s.watch < 6 ? 2 : 3)) return false
   // Make space only by retiring finished entries. A pending task always
@@ -137,10 +177,23 @@ function arrive(s, assignment) {
   const space = 14 - s.contacts.length
   if (space < 3) {
     const old = s.contacts
-      .filter((m) => m.slot < 9 && !taken(s, m.id) && s.time - m.at > 20 && !m.held)
+      .filter(
+        (m) =>
+          m.slot < 9 &&
+          !taken(s, m.id) &&
+          (s.edition === 2
+            ? !(m.id === '47' && m.held && !s.tour.director.history.length)
+            : s.time - m.at > 20 && !m.held),
+      )
       .sort((a, b) => a.at - b.at)
     if (old.length + space < 3) return false
-    for (const m of old.slice(0, 3 - space)) s.contacts.splice(s.contacts.indexOf(m), 1)
+    for (const m of old.slice(0, 3 - space)) {
+      s.contacts.splice(s.contacts.indexOf(m), 1)
+      if (s.edition === 2) {
+        if (s.selected === m.id) s.selected = null
+        for (const q of s.queue) q.marks = q.marks.filter((id) => id !== m.id)
+      }
+    }
   }
   const serial = ++s.serial,
     p = s.world.pressure
@@ -156,14 +209,28 @@ function arrive(s, assignment) {
     answer: null,
   }
   const missed = s.world.backlog.find((e) => e.ready <= s.time && !track(s, e.id))
+  if (s.edition === 2 && serial > 4) {
+    // Give the crew time for routine entries, compress the margin for
+    // competing requests in the last week. Two ordinary replies can collide.
+    t.due = s.time + (s.queue.length ? 26 : 34) + roll(s, 9) + (5 - p) * 6
+    if (t.kind === s.lastKind) t.kind = kinds[(kinds.indexOf(t.kind) + 1) % kinds.length]
+  }
   if (assignment) t.kind = assignment
   if (missed && serial > 4 && !assignment) {
     t.review = missed.id
     t.kind = 'identity'
-    t.code = missed.code
+    if (
+      s.edition === 1 ||
+      (/^(AF|NV|CF|ANG)\d{3}$/.test(missed.code) && !s.contacts.some((m) => m.code === missed.code))
+    )
+      t.code = missed.code
     s.world.backlog.splice(s.world.backlog.indexOf(missed), 1)
   }
   if (isSet(t) && s.queue.some((q) => q.kind === t.kind)) t.kind = 'change'
+  // A reserve cross still belongs to a later exercise. Don't immediately
+  // issue a general clearance that contradicts the signed list.
+  if (s.edition === 2 && t.kind === 'exercise' && s.contacts.some((m) => m.code.startsWith('EX')))
+    t.kind = 'identity'
   const yes = roll(s, 100) >= 31
   if (t.kind === 'identity') {
     t.ids = [add(s, 'UNK', serial === 1 ? '47' : t.review, serial === 1 ? 0 : null)]
@@ -182,7 +249,15 @@ function arrive(s, assignment) {
   } else {
     const drill = t.kind === 'exercise'
     const count = 2 + (s.watch > 4 ? roll(s, 2) : 0)
-    for (let i = 0; i < count; i++) t.ids.push(add(s, drill ? 'EX' + (20 + roll(s, 70)) : 'NEW'))
+    if (s.edition === 2 && !drill) {
+      for (const m of s.contacts) {
+        if (!taken(s, m.id) && (m.code === 'NEW' || m.code === 'UNK')) {
+          m.code = 'NEW'
+          t.ids.push(m.id)
+        }
+      }
+    }
+    while (t.ids.length < count) t.ids.push(add(s, drill ? 'EX' + (20 + roll(s, 70)) : 'NEW'))
     t.answer = 'send'
     t.ready = s.time
   }
@@ -198,14 +273,20 @@ function arrive(s, assignment) {
     s.time +
     (serial <= 2 ? 24 : serial === 3 ? 124 : serial === 4 ? 260 : Math.max(78, 405 - p * 44 + roll(s, 170)))
   if (!rush && s.watch > 0 && roll(s, 100) < 10 + p * 7) s.watchNext = s.time + 5 + roll(s, 9)
+  if (s.edition === 2) {
+    s.lastKind = t.kind
+    // A quiet watch has fewer, more distinct entries. Keep short bursts.
+    if (serial > 4 && s.watchNext - s.time > 20) s.watchNext += 450 - p * 50
+  }
   t.risk = roll(s, 100)
   return true
 }
-export const isSet = (t) => t.kind === 'summary' || t.kind === 'exercise'
+export const isSet = (t) => t.kind === 'summary' || t.kind === 'exercise' || !!t.paper
 export const selectedAll = (t) => t.ids.length === t.marks.length && t.ids.every((id) => t.marks.includes(id))
 export const answered = (s, t) => t.ready != null && s.time >= t.ready
 export const briefing = (s, t) => {
   if (!answered(s, t)) return ''
+  if (t.paper) return t.paper.reason
   switch (t.kind) {
     case 'identity':
       return t.answer === 'post'
@@ -226,6 +307,7 @@ export const briefing = (s, t) => {
   }
 }
 function correctMark(s, t) {
+  if (t.paper) return postReport(s, t)
   const contact = track(s, t.id)
   const fix = (m, code) => {
     m.code = code
@@ -289,22 +371,39 @@ function finish(s, t, ok, late = false) {
     w = s.world,
     d = a.director,
     r = a.current
-  const personal = !a.auto,
+  const before = w.trust,
+    personal = !a.auto,
     prior = d.history.length
+  const original = t.paper && !ok && !t.correction ? t.ids.map((id) => track(s, id).code) : null
   r.calls++
   if (personal && !late) r.personal++
   if (late) r.late++
   if (ok) {
     r.good++
     t.after = correctMark(s, t)
-    if (personal || r.good % 12 === 0) w.trust = limit(w.trust + (personal ? 2 : 1))
+    if (s.edition === 2) {
+      // A signed report or recovered file counts more than any single entry.
+      const earned = t.correction
+        ? 0
+        : t.paper
+          ? personal
+            ? 4
+            : 2
+          : t.review
+            ? 3
+            : personal
+              ? Number(r.personal % 2 === 0)
+              : Number(r.good % 7 === 0)
+      w.trust = limit(w.trust + earned)
+    } else if (personal || r.good % 12 === 0) w.trust = limit(w.trust + (personal ? 2 : 1))
     if (t.review) w.cleared++
   } else {
-    w.trust = limit(w.trust - (late ? 4 : 6))
+    w.trust = limit(w.trust - (t.correction ? 0 : t.paper ? 8 : late ? 4 : 6))
     w.worry = limit(w.worry + 4)
-    w.backlog.push({ id: t.id, kind: 'review', ready: s.time + 300 + roll(s, 240), code: t.code })
+    if (!t.correction)
+      w.backlog.push({ id: t.id, kind: 'review', ready: s.time + 300 + roll(s, 240), code: t.code })
     let correction = briefing(s, t)
-    if (personal && isSet(t)) {
+    if (personal && isSet(t) && !t.paper) {
       const missed = t.ids.filter((id) => !t.marks.includes(id))
       const extra = t.marks.filter((id) => !t.ids.includes(id))
       correction =
@@ -319,15 +418,54 @@ function finish(s, t, ok, late = false) {
       ? `Division received no entry for ${t.id}. The next watch must check it again.`
       : `Division returned the entry for ${t.id}. ${correction || 'The watch report disagreed with the picture.'} It goes back to Records.`
     for (const id of t.ids) track(s, id).code = 'REV'
+    if (t.paper)
+      t.after =
+        (late ? 'The report was late. ' : 'Division returned the report. ') +
+        t.paper.reason +
+        ' Records will check it.'
+  }
+  if (t.paper) {
+    const { title, day } = t.paper
+    if (t.correction) {
+      const report = s.reports.at(-1)
+      report.ok = ok
+      report.corrected = { at: s.time, personal, ok }
+      if (ok) {
+        const index = w.backlog.findIndex((f) => f.id === t.id && f.ready > report.at)
+        if (index >= 0) {
+          w.backlog.splice(index, 1)
+          w.cleared++
+        }
+        t.after = 'Division accepted the correction. ' + t.after
+      }
+    } else {
+      const report = { day, title, at: s.time, ids: t.ids, personal, ok, late, after: t.after }
+      if (original) report.returned = { paper: t.paper, codes: original }
+      s.reports.push(report)
+    }
+    if (!personal && ok) note(s, 'Chief · ' + title + ' · ' + t.after)
   }
   r.trust = w.trust
-  recordCase(s, t, ok, say)
-  if (personal || !ok) note(s, (personal ? 'Your desk' : 'Chief') + ' · ' + t.after)
+  if (!t.correction) recordCase(s, t, ok, say)
+  const delta = w.trust - before
+  if (personal || !ok)
+    note(
+      s,
+      (personal ? 'Your desk' : 'Chief') +
+        ' · ' +
+        t.after +
+        (delta ? ' Confidence ' + before + ' → ' + w.trust + '.' : ''),
+    )
   s.queue.splice(s.queue.indexOf(t), 1)
   if (s.active === t.serial) s.active = s.queue[0]?.serial ?? null
-  if (personal) {
+  if (personal || (t.paper && !ok)) {
+    if (s.edition === 2) s.recalled = ''
     s.selected = t.id
     s.outcome = {
+      delta,
+      title: t.paper?.title,
+      kind: t.kind,
+      ruling: ok ? t.answer : null,
       id: t.id,
       serial: t.serial,
       ok,
@@ -336,7 +474,7 @@ function finish(s, t, ok, late = false) {
       released: t.released || 0,
       marks: t.ids,
     }
-    if (s.cover) {
+    if (s.cover || (t.paper && !ok)) {
       s.cover = false
       if (d.active) notify(s, 'plan')
     }
@@ -367,13 +505,13 @@ function shift(s) {
   note(s, a.teams[a.team].name + ' crew on watch. Open entries · ' + s.queue.length + '.')
   if (a.recall === 'shift' && a.auto) notify(s, 'relief')
 }
-function crew(s, t) {
-  const a = s.tour,
-    w = s.world
-  if (!t.deskAt)
-    t.deskAt =
-      s.time + 5 + w.pressure * 2 + Math.floor(Math.max(...w.fatigue) / 16) + Math.floor(s.heat[s.duty] / 30)
-  if (s.time < t.deskAt) return
+// A director can see how much time the chief needs and the effect of
+// the current workload. The random draw stays private to the simulation.
+export function crewEstimate(s, t) {
+  const w = s.world
+  const at =
+    t.deskAt ??
+    s.time + 5 + w.pressure * 2 + Math.floor(Math.max(...w.fatigue) / 16) + Math.floor(s.heat[s.duty] / 30)
   const risk = Math.max(
     0,
     Math.floor((Math.max(...w.fatigue) - 30) / 8) +
@@ -382,7 +520,13 @@ function crew(s, t) {
       (s.heat[s.duty] > 70 ? 4 : 0) +
       Math.floor(w.worry / 27),
   )
-  finish(s, t, t.serial <= 3 || t.risk >= risk)
+  return { at: Math.max(s.time + 1, at), risk: t.serial <= 3 ? 0 : risk + (t.paper ? 12 : 0) }
+}
+function crew(s, t) {
+  const estimate = crewEstimate(s, t)
+  t.deskAt ??= estimate.at
+  if (s.time < t.deskAt) return
+  finish(s, t, t.risk >= estimate.risk)
 }
 function step(s) {
   const a = s.tour,
@@ -416,7 +560,11 @@ function step(s) {
     s.wire = s.watch
     w.pressure = msg.pressure
     note(s, msg.title + ' · ' + msg.text)
-    if (s.watch >= 6 && (!a.auto || a.recall !== 'quiet')) notify(s, 'news')
+    if (
+      s.watch >= 6 &&
+      (!a.auto || a.recall !== 'quiet' || (s.edition === 2 && [6, 8, 11, 12].includes(s.watch)))
+    )
+      notify(s, 'news')
   }
   const count = d.history.length
   runDetail(
@@ -431,12 +579,25 @@ function step(s) {
   creditStop(s, count)
   rotatePicture(s)
   let stop = false
+  if (s.edition === 2 && d.active && s.time >= startTime(s.watch) + 75 && !s.queue.length && daily(s)) {
+    if (!a.auto || a.recall !== 'quiet') {
+      if (a.auto) {
+        take(s)
+        s.recalled = 'Division needs your signature.'
+      }
+      s.cover = true
+      stop = true
+    }
+  }
   if (s.time >= s.watchNext && s.time < END - 90 && arrive(s)) {
     const t = s.queue.at(-1)
     if (!a.auto) stop = true
     else if (
       (t.serial <= 3 && a.recall !== 'quiet') ||
-      (s.queue.length > 1 && a.recall !== 'quiet' && !a.current.burst) ||
+      (s.queue.length > 1 &&
+        a.recall !== 'quiet' &&
+        !a.current.burst &&
+        (s.edition === 1 || a.recall === 'shift' || (s.watch >= 4 && s.lastBurst !== s.watch))) ||
       (a.recall === 'shift' && (t.kind === 'pair' || t.kind === 'summary' || t.review)) ||
       (a.recall === 'command' && t.review && !a.current.review) ||
       (a.recall === 'quiet' &&
@@ -446,6 +607,14 @@ function step(s) {
       // A recall is a real change of custody. None of the crew's work is
       // discarded when the director returns to the console.
       if (t.review) a.current.review = true
+      if (s.edition === 2) {
+        if (s.queue.length > 1) s.lastBurst = s.watch
+        s.recalled = t.review
+          ? 'Division returned a track.'
+          : s.queue.length > 1
+            ? 'Two entries due together.'
+            : 'The chief needs you.'
+      }
       if (a.recall === 'quiet') s.emergencyDay = s.watch
       if (s.queue.length > 1) a.current.burst = true
       s.rejoin = true
@@ -505,9 +674,72 @@ function take(s) {
 function handBack(s) {
   s.tour.auto = true
   s.rejoin = false
+  s.recalled = ''
   s.selected = null
   s.cover = false
   s.outcome = null
+}
+// A returned sheet can be replaced once, only before the picture moves.
+// The original error remains in the shift totals and still costs confidence.
+export function canCorrect(s) {
+  const last = s.reports?.at(-1)
+  return !!(
+    last?.returned &&
+    !last.corrected &&
+    s.time === last.at &&
+    !s.queue.length &&
+    s.tour.director.active &&
+    !s.done &&
+    s.lines
+  )
+}
+function correctReport(s) {
+  if (!canCorrect(s)) return false
+  const r = s.reports.at(-1)
+  const { paper, codes } = r.returned
+  const id = paper.ids[0]
+  s.lines--
+  effort(s, 'liaison', true)
+  paper.ids.forEach((number, i) => {
+    track(s, number).code = codes[i]
+  })
+  take(s)
+  s.cover = true
+  s.selected = null
+  s.active = ++s.serial
+  s.queue.push({
+    kind: 'report',
+    correction: true,
+    serial: s.serial,
+    paper,
+    id,
+    ids: paper.ids,
+    marks: [],
+    name: r.title,
+    code: codes[0],
+    at: s.time,
+    ready: s.time,
+    due: s.time + 30,
+    risk: roll(s, 100),
+    answer: 'send',
+  })
+  s.watchNext = Math.max(s.watchNext, s.time + 31)
+  note(s, 'Reopened “' + r.title + '” on a priority line.')
+  return true
+}
+// Include the effort the request itself will cost in the preview.
+export function delay(s, preview = false) {
+  const w = s.world
+  const at = current(s)?.kind === 'pass' ? 1 : 0
+  const fatigue = w.fatigue.map((n, i) => limit(n + (preview && i === at ? 2 : 0)))
+  return (
+    5 +
+    Math.floor(Math.max(...fatigue) / 13) +
+    Math.floor(s.heat[s.duty] / 22) +
+    w.pressure +
+    s.queue.filter((q) => q.ready > s.time).length * 4 +
+    (s.edition === 2 ? Math.max(0, w.pressure - 2) * 3 + (s.queue.length > 1 ? 4 : 0) : 0)
+  )
 }
 function run(s, key, v) {
   if (s.done) return false
@@ -539,6 +771,14 @@ function run(s, key, v) {
       return true
     case 'focus':
       return focus(s, Number(v))
+    case 'correct':
+      return correctReport(s)
+    case 'overtime': {
+      const prior = a.director.history.length
+      if (s.edition !== 2 || !overtime(s, say)) return false
+      creditStop(s, prior)
+      return true
+    }
     case 'cover': {
       if (!p || p.cover >= 2) return false
       // Working the scope in person ties the task to this shift's order.
@@ -557,7 +797,7 @@ function run(s, key, v) {
         'summary',
         'pass',
       ]
-      if (!s.queue.length && !arrive(s, briefs[p.day])) return false
+      if (!s.queue.length && !daily(s) && !arrive(s, briefs[p.day])) return false
       take(s)
       s.active = s.queue[0].serial
       s.cover = true
@@ -577,14 +817,35 @@ function run(s, key, v) {
       return true
     case 'pen': {
       if (!track(s, v)) return false
-      if (a.auto && taken(s, v)) take(s)
-      s.selected = v
-      if (!t || s.outcome) return true
-      if (t.ids.includes(v) || isSet(t)) {
-        const i = t.marks.indexOf(v)
-        if (i === -1) t.marks.push(v)
-        else if (isSet(t) || (t.kind === 'pair' && t.ready == null)) t.marks.splice(i, 1)
+      if (a.auto && taken(s, v)) {
+        take(s)
+        if (s.edition === 2) s.active = s.queue.find((q) => subject(q, v)).serial
       }
+      const entry = current(s)
+      if (entry?.paper && !s.outcome && !a.auto && !subject(entry, v)) return false
+      s.selected = v
+      if (!entry || s.outcome) return true
+      if (entry.ids.includes(v) || isSet(entry)) {
+        const i = entry.marks.indexOf(v)
+        if (i === -1) entry.marks.push(v)
+        else if (isSet(entry) || (entry.kind === 'pair' && entry.ready == null)) {
+          entry.marks.splice(i, 1)
+          if (s.edition === 2) s.selected = null
+        }
+      }
+      return true
+    }
+    case 'audit': {
+      if (a.auto || !t?.paper || t.audit || !s.lines || !t.marks.length || s.outcome) return false
+      s.lines--
+      effort(s, 'liaison', true)
+      const extra = t.marks.find((id) => !t.ids.includes(id))
+      const missed = t.ids.find((id) => !t.marks.includes(id))
+      t.audit = extra
+        ? 'Strike ' + extra + ' from your marks.'
+        : missed
+          ? 'Add ' + missed + ' to your marks.'
+          : 'Your count agrees with mine.'
       return true
     }
     case 'clear':
@@ -596,15 +857,7 @@ function run(s, key, v) {
       if (a.auto || !t || !selectedAll(t) || t.ready != null || (v === 'priority' && !s.lines)) return false
       if (v === 'priority') s.lines--
       effort(s, t.kind === 'pass' ? 'liaison' : 'idDesk', v === 'priority')
-      t.ready =
-        s.time +
-        (v === 'priority'
-          ? 2
-          : 5 +
-            Math.floor(Math.max(...s.world.fatigue) / 13) +
-            Math.floor(s.heat[s.duty] / 22) +
-            s.world.pressure +
-            s.queue.filter((q) => q.ready > s.time).length * 4)
+      t.ready = s.time + (v === 'priority' ? 2 : delay(s))
       return true
     case 'file': {
       if (a.auto || !t || !answered(s, t) || !t.marks.length || s.outcome) return false
@@ -627,12 +880,12 @@ export function issue(s, key, v = '') {
   return true
 }
 export function save(s) {
-  return JSON.stringify({ version: 1, seed: s.seed, time: s.time, tape: s.tape })
+  return JSON.stringify({ version: s.edition, seed: s.seed, time: s.time, tape: s.tape })
 }
 export function restore(raw) {
   const log = JSON.parse(raw)
   if (
-    log?.version !== 1 ||
+    ![1, 2].includes(log?.version) ||
     log.seed !== log.seed >>> 0 ||
     !Number.isInteger(log.time) ||
     log.time < 0 ||
@@ -641,7 +894,7 @@ export function restore(raw) {
     log.tape.length > 100000
   )
     throw Error('Invalid watch record')
-  const s = create(log.seed)
+  const s = create(log.seed, log.version)
   function reach(time) {
     if (!Number.isInteger(time) || time < s.time || time > log.time) throw Error('Invalid watch time')
     while (s.time < time) if (!advance(s, time - s.time)) throw Error('Unanswered interruption')

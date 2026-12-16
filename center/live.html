@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="first-watch.css" />
     <link rel="stylesheet" href="first-cases.css" />
     <link rel="stylesheet" href="picture.css" />
+    <link rel="stylesheet" href="picture-papers.css" />
     <link rel="stylesheet" href="picture-panels.css" />
     <style>
       #live[inert] {
@@ -35,7 +36,7 @@
       } else {
         for (const sheet of document.querySelectorAll('link[rel=stylesheet]')) {
           if (
-            !['../style.css', 'radar.css', 'picture.css', 'picture-panels.css'].includes(
+            !['../style.css', 'radar.css', 'picture.css', 'picture-papers.css', 'picture-panels.css'].includes(
               sheet.getAttribute('href'),
             )
           )
