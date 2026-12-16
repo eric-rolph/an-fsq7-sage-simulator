@@ -52,3 +52,9 @@ for Jean, Al, Frank and Ruth use the same synthetic voice references
 and local Qwen3-TTS process described above. The line noise, switch
 contacts and rustle of paper are synthesized. Cue times and captions
 are in midnight-voice.js.
+
+Thirteen Days · Track 59
+
+incident.mp3 holds three fictional calls from Jean and Frank, 48 kHz
+mono. The same synthetic cast and local Qwen3-TTS process were used
+for these lines. Cue times and captions are in incident-voice.js.

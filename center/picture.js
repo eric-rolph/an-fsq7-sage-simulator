@@ -4,6 +4,9 @@ import { mountGlass } from './glass.js'
 import { FloorChannel } from './floor-channel.js'
 import * as cast from './picture-voice.js'
 import * as midnightCast from './midnight-voice.js'
+import * as incidentCast from './incident-voice.js'
+import { incidentCue, status, readback } from './incident-desk.js'
+import { onCall, latest } from './incident-model.js'
 import { atDesk, nightCue, nightPlan, nightOrders, touchOpening, crewTransfer } from './midnight.js'
 import { siteName, siteRecords, networkHTML } from './shared-display.js'
 import { clips as deskClips } from './watch-floor.js'
@@ -45,7 +48,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <div class="picture-stage">
 <section class="picture-metal metal" aria-label="Situation display">
 <div class="visor"><div class="barrel"><div class="lip"><canvas width="1000" height="1000" id="glass" aria-label="Sector tracks. Select a symbol or use the Track index."></canvas></div></div></div>
-<span class="sd-tag" id="screen-label">SD • 02</span><span class="power-tag"><i></i> ON LINE</span>
+<span class="sd-tag" id="screen-label">SD • 02</span><button class="power-tag" data-act="incidentLog" disabled><i></i> ON LINE</button>
 <div class="scope-keys">${key('map', 'Map')}${key('trails', 'History')}${key('grid', 'Grid')}${key('index', 'Index')}${key('display', 'Display')}</div></section>
 <section class="picture-desk" aria-label="Air surveillance">
 <div id="crew-bar"></div>
@@ -62,6 +65,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 const dialog = $('brief'),
   voice = new FloorChannel(cast),
   night = new FloorChannel(midnightCast),
+  intercom = new FloorChannel(incidentCast),
   floor = new FloorChannel(),
   sound = new Sound()
 let unavailable = false,
@@ -83,17 +87,25 @@ if (preview) {
   log.dataset.act = 'home'
 }
 const journal = prior ? earlierSlot : slot
+const toss = () => crypto.getRandomValues(new Uint32Array(1))[0]
+function withIncidents(watch) {
+  if (!watch.crisis && !watch.done && watch.edition === 2) {
+    issue(watch, 'scenario', String(toss()))
+    if (!preview && !broken) store(journal, save(watch))
+  }
+  return watch
+}
 function read() {
-  if (preview) return create()
+  if (preview) return withIncidents(create())
   const raw = store(journal)
   if (raw)
     try {
-      return restore(raw)
+      return withIncidents(restore(raw))
     } catch {
       store(journal + '.recovery', raw)
       broken = true
     }
-  return create(0, prior ? 1 : 2)
+  return withIncidents(create(0, prior ? 1 : 2))
 }
 let s = read(),
   detailed = false,
@@ -114,6 +126,7 @@ function crewCue(k) {
   return s.tour.team + '-' + k + (variant % 2 ? '' : '2')
 }
 function line() {
+  if (onCall(s)) return modal ? null : incidentCue(s)
   const early = nightCue(s, modal)
   if (early !== undefined) return early
   if (modal === 'news') return { 6: 'address', 11: 'saturday', 12: 'sunday' }[s.wire]
@@ -133,12 +146,13 @@ function line() {
 }
 let previous = ''
 let heard = ''
-const recording = (k) => midnightCast.clips[k] ?? cast.clips[k] ?? deskClips[k]
+const recording = (k) => incidentCast.clips[k] ?? midnightCast.clips[k] ?? cast.clips[k] ?? deskClips[k]
 function play(force = false) {
   const k = line(),
     id = k ? k + '-' + s.serial : ''
   if (!force && id === previous) return
   previous = id
+  intercom.stop()
   voice.stop()
   night.stop()
   floor.stop()
@@ -146,7 +160,13 @@ function play(force = false) {
   $('headset').classList.remove('talking')
   if (!k || muted || (!force && heard === id)) return
   heard = id
-  const channel = midnightCast.clips[k] ? night : cast.clips[k] ? voice : floor
+  const channel = incidentCast.clips[k]
+    ? intercom
+    : midnightCast.clips[k]
+      ? night
+      : cast.clips[k]
+        ? voice
+        : floor
   $('headset').classList.remove('unheard')
   channel.play([k], (current) => {
     sound.setSpeech(!!current)
@@ -170,7 +190,17 @@ function launch(n = rate) {
 function render() {
   const a = s.tour,
     d = a.director
-  const hand = !opening()
+  const hand = !opening() && !onCall(s)
+  const warning = status(s)
+  const lamp = document.querySelector('.power-tag')
+  lamp.classList.toggle('warning', !!warning)
+  if (lamp.dataset.call !== warning) {
+    lamp.dataset.call = warning
+    lamp.disabled = !warning
+    lamp.title = warning ? 'Read the messages about track ' + latest(s).id : ''
+    lamp.innerHTML = '<i></i> ' + (warning ? warning + ' ›' : 'ON LINE')
+  }
+  $('scope-room').classList.toggle('incident', onCall(s))
   const clip = line()
   $('scope-room').classList.toggle('learning', !hand)
   $('scope-room').classList.toggle('midnight', atDesk(s))
@@ -209,11 +239,19 @@ function render() {
         )
       : '',
   )
-  set('queue', taskStrip(s))
+  set('queue', onCall(s) ? '' : taskStrip(s))
   $('headset').hidden = !clip || !!modal
   if (clip) {
     const [, , name, words] = recording(clip)
-    const role = atDesk(s) ? (name === 'Al' ? 'Flight plans' : 'Next console') : 'Intercom'
+    const role = onCall(s)
+      ? name === 'Frank'
+        ? 'Computer room'
+        : 'Next console'
+      : atDesk(s)
+        ? name === 'Al'
+          ? 'Flight plans'
+          : 'Next console'
+        : 'Intercom'
     const waiting = !heard && clip === 'first'
     $('headset').classList.toggle('unheard', waiting)
     $('headset').setAttribute('aria-label', (waiting ? 'Listen to ' : 'Replay ') + name + '. ' + words)
@@ -270,6 +308,7 @@ const guide = () =>
     'The air picture',
     `<p>SAGE stands for Semi-Automatic Ground Environment. NORAD relied on the network for warning of a possible Soviet air attack. You’re in charge of Boston’s share of the picture.</p>
 ${s.edition === 2 ? '<h3>Read the room</h3><p>Choose Pine, Bay or Cape to see one site. All sites returns to the combined display. An aircraft can appear on two screens and still be one plane. The number identifies the symbol. The name below it identifies the flight.</p><p>When a plane loses its name, a priority call updates headquarters at once. It costs one of the same lines you use for urgent checks. Waiting leaves the unknown for the next update.</p>' : ''}
+${s.crisis ? '<h3>When NORAD calls back</h3><p>The base commander relies on you to decide who stays on duty during a scare. People recalled now still have to work their regular shift. You can spend a priority line to question a warning. The person on the phone can be wrong.</p><p>The aircraft and alerts are fictional. Each new watch has its own outcomes. Orders change what happens to the people on duty. Reloading keeps the same events. Even on emergency calls only, the clock stops for you.</p>' : ''}
 <h3>Light gun</h3>
 <p>Touch a symbol or its lettering on the scope. Use <b>Index</b> for a list. ${s.edition === 2 ? 'For the first duplicate, touch the aircraft with the wrong name. Later, select both planes so the crew can check them.' : 'Mark both symbols when a name appears twice.'} Touch a marked symbol again to undo a selection.</p>
 <p>◇ UNK · Unknown &nbsp; ○ · Identified &nbsp; › OUT · Signed over</p>
@@ -291,10 +330,17 @@ function content(which) {
   const a = s.tour,
     w = dispatches[s.wire]
   switch (which) {
+    case 'incidentLog':
+      return panel('Track ' + latest(s).id, readback(s) + key('close', 'Back to the scope', '', 'primary'))
+    case 'standDown':
+      return panel(
+        'The warning is over',
+        `<p>Track 59 · Fictional incident</p><p>${s.crisis.book[0].standDown}</p><p class="pr-note">${status(s)} through 08:00.</p>${key('close', 'Continue watch', '', 'primary')}`,
+      )
     case 'menu':
       return panel(
         'Thirteen days',
-        `<p>Boston Air Defense Sector · October 1962</p><div class="menu-keys">${key('close', 'Return to watch', '', 'primary')}${key('guide', 'Field guide')}${key('display', 'Scope display')}${key('command', 'Command desk')}${key('log', 'Duty log')}${key('reset', 'New campaign')}${prior ? '<a href="./live.html">New watch with Division reports</a>' : '<a href="./live.html?picture=1">Previous air picture and save</a>'}<a href="./live.html?archive">Earlier campaign and save</a><a href="./live.html?evenings">Evening campaign</a><a href="./film.html">Film archive</a><a href="../">Game room</a></div>`,
+        `<p>Boston Air Defense Sector · October 1962</p><div class="menu-keys">${key('close', 'Return to watch', '', 'primary')}${key('guide', 'Field guide')}${key('display', 'Scope display')}${onCall(s) ? '' : key('command', 'Command desk')}${key('log', 'Duty log')}${key('reset', 'New campaign')}${prior ? '<a href="./live.html">New watch with Division reports</a>' : '<a href="./live.html?picture=1">Previous air picture and save</a>'}<a href="./live.html?archive">Earlier campaign and save</a><a href="./live.html?evenings">Evening campaign</a><a href="./film.html">Film archive</a><a href="../">Game room</a></div>`,
       )
     case 'display':
       return panel(
@@ -350,7 +396,7 @@ function content(which) {
       const r = a.history.at(-1)
       return panel(
         'Change of watch',
-        `<p>${a.teams[a.team].names.join(', ')} have signed in. Division accepted ${r.good} of ${r.calls} entries. ${s.queue.length} open.</p>${key('delegate', 'Delegate next shift', '', 'primary')}${key('manual', 'Take over')}${key('command', 'Shift orders')}`,
+        `<p>${a.teams[a.team].names.join(', ')} have signed in. Division accepted ${r.good} of ${r.calls} entries. ${s.queue.length} open.</p>${a.shift === 1 && s.crisis?.handover ? '<p class="pr-note">' + s.crisis.handover + '</p>' : ''}${key('delegate', 'Delegate next shift', '', 'primary')}${key('manual', 'Take over')}${key('command', 'Shift orders')}`,
       )
     }
     case 'machine':
@@ -402,22 +448,26 @@ function hide(ack = true) {
   dialog.close()
 }
 function settle() {
-  if (s.alerts.length && !modal) show(s.alerts[0])
+  if (s.alerts.length && !modal && !onCall(s)) show(s.alerts[0])
   render()
   saveNow()
   play()
 }
 function press(k, v = '') {
+  if (onCall(s) && ['command', 'next', 'pause', 'plan', 'speed'].includes(k)) return
   if (k === 'home') {
     location.href = '../'
     return
   }
   if (!muted) {
     sound.unlock()
-    if (atDesk(s)) night.unlock()
+    if (onCall(s)) intercom.unlock()
+    else if (atDesk(s)) night.unlock()
     else voice.unlock()
   }
-  if (k === 'site') {
+  if (k === 'incidentLog' || (k === 'pen' && onCall(s) && v === latest(s).id)) {
+    show('incidentLog')
+  } else if (k === 'site') {
     stop()
     view.site = v
     cue('click')
@@ -427,6 +477,7 @@ function press(k, v = '') {
     muted = !muted
     store('sage.live.muted', String(muted))
     if (muted) {
+      intercom.stop()
       voice.stop()
       night.stop()
       floor.stop()
@@ -446,7 +497,7 @@ function press(k, v = '') {
   } else if (k === 'fresh') {
     hide(false)
     stop()
-    s = create(crypto.getRandomValues(new Uint32Array(1))[0], prior ? 1 : 2)
+    s = withIncidents(create(toss(), prior ? 1 : 2))
     rate = 8
     broken = false
     Object.assign(view, { map: true, trails: true, grid: true, site: 'all' })
@@ -463,6 +514,10 @@ function press(k, v = '') {
     launch(+v)
   } else if (k === 'crew-transfer') {
     crewTransfer(s)
+  } else if (k === 'decide' || k === 'inquire') {
+    stop()
+    view.site = 'all'
+    if (issue(s, k, v)) cue('route')
   } else if (k === 'next') {
     stop()
     const transfer = atDesk(s) && s.outcome?.serial === 2 && s.outcome.ok
@@ -507,7 +562,8 @@ function press(k, v = '') {
     }
     if (!issue(s, k, v)) return settle()
     if (k === 'request') nextStop(s)
-    if (k === 'file' || k === 'broadcast') cue(s.outcome?.ok ? 'route' : 'lost')
+    if (onCall(s)) cue('warning')
+    else if (k === 'file' || k === 'broadcast') cue(s.outcome?.ok ? 'route' : 'lost')
     else cue('click')
   }
   settle()
@@ -534,6 +590,7 @@ document.addEventListener('keydown', (e) => {
 })
 function suspend() {
   stop()
+  intercom.stop()
   voice.stop()
   night.stop()
   floor.stop()
@@ -578,7 +635,7 @@ function loop(now) {
   last = now
   requestAnimationFrame(loop)
 }
-if (s.alerts.length) show(s.alerts[0])
+if (s.alerts.length && !onCall(s)) show(s.alerts[0])
 else if (new URLSearchParams(location.search).has('guide')) show('guide')
 render()
 mountGlass(

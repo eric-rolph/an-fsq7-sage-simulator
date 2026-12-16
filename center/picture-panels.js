@@ -3,6 +3,7 @@ import { callLimit, forecast, effects, overtimeOffer, startTime } from './direct
 import { effectiveOrder } from './continuous-plant.js'
 import { clock as sectorTime, stamp, SHIFT, canCorrect } from './picture-model.js'
 import { firstReceipt } from './midnight.js'
+import { incidentBook, incidentBrief, disposition } from './incident-desk.js'
 
 const clock = (t) => sectorTime(t).slice(0, 5)
 const text = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -190,7 +191,9 @@ export function plan(s) {
   const desk = posts[p.jobs[p.focus].desk]
   const credit = Math.min(30, Math.ceil(p.jobs[p.focus].left / 15))
   const pending =
-    s.edition === 2 && !s.reports?.some((r) => r.day === p.day) && (!s.queue.length || s.queue[0].paper)
+    s.edition === 2 &&
+    !s.reports?.some((r) => r.day === p.day) &&
+    (s.crisis || !s.queue.length || s.queue[0].paper)
   const deadline = startTime(p.day) + 75
   const prompt =
     pending && p.day === 0 && s.time < deadline
@@ -208,7 +211,7 @@ export function plan(s) {
   return panel(
     story.title,
     `
-    ${receipt(s) || (started || p.cover ? '' : '<p>' + story.lead + '</p>')}
+    ${incidentBrief(s)}${receipt(s) || (started || p.cover ? '' : '<p>' + story.lead + '</p>')}
     ${
       canCorrect(s)
         ? '<p class="pr-small">One correction before the clock moves. The confidence loss stands.</p>' +
@@ -292,7 +295,7 @@ export function command(s) {
   const go = a.recall === 'shift' ? 'Delegate until ' + relief : 'Delegate across shifts'
   return panel(
     'Command desk',
-    `${recap(s)}<h3>When should the chief call you?</h3>
+    `${recap(s)}${incidentBrief(s)}<h3>When should the chief call you?</h3>
     ${group('Delegation', modeKeys)}
     <p class="pr-note" aria-live="polite">${recall}</p>
     <div class="pr-actions">${key('delegate', go, '', 'primary')}${a.auto ? key('manual', 'Take over') : key('close', 'Return to scope')}</div>
@@ -314,7 +317,28 @@ export function results(s) {
     jobs.length === 1
       ? 'Duty update'
       : ['Both jobs ran late', 'One job ran late', 'Both jobs on time'][tally(jobs)]
-  if (jobs[0].day === 0 && s.midnight?.personal && jobs.length === 2) {
+  if (jobs[0].day === 0 && (s.midnight?.personal || s.crisis?.staff) && jobs.length === 2) {
+    const first = s.crisis?.book.find((c) => !c.day)
+    if (first) {
+      const what = first.standDown || first.report
+      const next =
+        s.crisis.handover ||
+        (s.crisis.recalls.length
+          ? 'Ruth’s crew will start their shift with ' + s.crisis.recalls[0].cost + ' extra fatigue each.'
+          : 'The day shift got its rest.')
+      return panel(
+        'Track 59 · ' +
+          (first.truth === 'ours'
+            ? 'False alarm'
+            : first.standDown
+              ? 'Warning lifted'
+              : 'Warning still in effect'),
+        `<p>${what}</p><p class="pr-note">${title}. ${next}</p>
+         <details class="incident-record"><summary>Midnight watch · 16 October</summary>${firstReceipt(s)}</details>
+         <details><summary>Crew and computer log</summary>${jobs.map((j) => report(s, j)).join('')}</details>
+         <div class="pr-actions">${key('close', 'Continue watch', '', 'primary')}</div>`,
+      )
+    }
     return panel(
       title,
       `<p>16 October · Midnight watch</p>${firstReceipt(s)}
@@ -391,7 +415,7 @@ export function log(s) {
   const recent = s.log.slice().reverse()
   return panel(
     'Duty log',
-    `${score(s)}${standards(s)}
+    `${score(s)}${standards(s)}${incidentBook(s)}
     ${sheet ? '<details><summary>16 Oct · First watch</summary>' + sheet + '</details>' : ''}
     ${s.broadcasts?.length ? `<details><summary>Priority updates to NORAD · ${s.broadcasts.length}</summary>${s.broadcasts.map(({ id, at }) => entry({ at, text: 'Aircraft ' + id + ' reported as unidentified.' })).join('')}</details>` : ''}
     <h3>Recent entries</h3>${recent.slice(0, 5).map(entry).join('') || '<p>The crew has just come on duty.</p>'}
@@ -458,6 +482,7 @@ export function final(s) {
     `<p>29 October 1962 · 312 hours · 39 shifts</p>${score(s)}
     <p class="pr-note">${verdict(s)} ${files ? 'Files waiting at Records · ' + files + '.' : 'Records has no backlog.'}</p>
     ${watchReview(s)}
+    ${disposition(s)}${incidentBook(s)}
     <h3>Final assignments</h3>${d.history
       .slice(-2)
       .map((j) => report(s, j))
