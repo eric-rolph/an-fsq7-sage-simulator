@@ -227,7 +227,7 @@
         <h2>Thirteen Days</h2>
         <p class="period">Cuban Missile Crisis · <span id="date">16 October 1962</span></p>
         <p id="invitation">
-          NORAD is watching for a Soviet air attack. A plane over New England has the wrong name. How much of the base will you wake over it?
+          NORAD is watching for a Soviet air attack. Two Air Force pilots will have Boston on the line. Your call could bring them both home.
         </p>
         <button class="primary" id="liveWatch">
           <i data-icon="play"></i><span>Take the midnight watch</span>
@@ -246,6 +246,7 @@
       <h2 id="games-title">Other games</h2>
       <nav aria-label="Other games">
         <button id="opening"><i data-icon="play"></i>Replay opening · No save</button>
+        <button id="incident59"><i data-icon="headset"></i>Track 59 · No save</button>
         <button id="shortWatch"><i data-icon="calendar"></i><span>Air Defense · 3 nights</span></button>
         <button id="play"><i data-icon="headset"></i><span>North Star · Turn-based</span></button>
         <button id="manage"><i data-icon="layers"></i>North Star · Manage</button>
@@ -275,7 +276,7 @@
           if (!raw) return
           const { restore, clock } = await import('./center/picture-model.js')
           const s = restore(raw)
-            if (s.edition !== 2 || (!s.time && !s.tape.some(([,key])=>key!=='scenario'))) return
+          if (s.edition !== 2 || (!s.time && !s.tape.some(([, key]) => !['scenario', 'response'].includes(key)))) return
           const { name, names } = s.tour.teams[s.tour.team]
           const crew = names.slice(0, 2).join(', ') + ' and ' + names[2]
           $('date').textContent = (s.done ? 29 : 16 + s.watch) + ' October 1962'
@@ -301,6 +302,7 @@
       }
       $('liveWatch').onclick = () => (location.href = './center/live.html')
       $('opening').onclick = () => (location.href = './center/live.html?opening')
+      $('incident59').onclick = () => (location.href = './center/live.html?opening&59')
       $('shortWatch').onclick = () => (location.href = './center/live.html?short')
       $('play').onclick = () => (location.href = './center/?desk=radar')
       $('manage').onclick = () => (location.href = './center/')

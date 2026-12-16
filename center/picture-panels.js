@@ -317,22 +317,31 @@ export function results(s) {
     jobs.length === 1
       ? 'Duty update'
       : ['Both jobs ran late', 'One job ran late', 'Both jobs on time'][tally(jobs)]
-  if (jobs[0].day === 0 && (s.midnight?.personal || s.crisis?.staff) && jobs.length === 2) {
+  if (
+    jobs[0].day === 0 &&
+    (s.midnight?.personal || s.crisis?.staff || s.crisis?.book[0]?.air) &&
+    jobs.length === 2
+  ) {
     const first = s.crisis?.book.find((c) => !c.day)
     if (first) {
-      const what = first.standDown || first.report
+      const what = first.air ? first.standDown + ' ' + first.consequence : first.standDown || first.report
       const next =
         s.crisis.handover ||
+        (s.crisis.orlov && !s.crisis.orlov.trusted
+          ? 'Holding the alert cost the day crew 18 fatigue each.'
+          : '') ||
         (s.crisis.recalls.length
           ? 'Ruth’s crew will start their shift with ' + s.crisis.recalls[0].cost + ' extra fatigue each.'
           : 'The day shift got its rest.')
       return panel(
         'Track 59 · ' +
-          (first.truth === 'ours'
-            ? 'False alarm'
-            : first.standDown
-              ? 'Warning lifted'
-              : 'Warning still in effect'),
+          (first.air
+            ? 'End of the alert'
+            : first.truth === 'ours'
+              ? 'False alarm'
+              : first.standDown
+                ? 'Warning lifted'
+                : 'Warning still in effect'),
         `<p>${what}</p><p class="pr-note">${title}. ${next}</p>
          <details class="incident-record"><summary>Midnight watch · 16 October</summary>${firstReceipt(s)}</details>
          <details><summary>Crew and computer log</summary>${jobs.map((j) => report(s, j)).join('')}</details>

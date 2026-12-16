@@ -11,6 +11,7 @@ export function incidentCue(s) {
 
 export function status(s) {
   const c = liveCase(s)
+  if (c?.air) return c.id + ' · ' + (c.air.stage === 'ending' ? 'Report' : c.air.alarm ? 'Warning' : 'Live')
   if (nightWatch(s)) return nightWatch(s) === 'double' ? 'Double watch' : 'Single watch · +8% risk'
   if (!c) return ''
   if (c.phase === 'verdict') return 'NORAD · ' + c.id
@@ -211,14 +212,17 @@ export function incidentBook(s) {
 export function disposition(s) {
   const first = s.crisis?.book.find((c) => c.day === 0)
   if (!first) return ''
-  const close = {
-    inquiry:
-      'The commander wants to know why nobody was in his office for Saturday’s warning. You’re due upstairs at eight.',
-    recall:
-      'The men whose leave you canceled on Saturday are still here. You sign their passes before you go.',
-    relief:
-      'The commander releases the extra staff. For the first time in days, the whole shift can leave together.',
-  }[s.crisis.last]
+  const close =
+    s.crisis.book.at(-1).air && s.crisis.book.at(-1).day === 11
+      ? s.crisis.book.at(-1).standDown + ' ' + s.crisis.book.at(-1).consequence
+      : {
+          inquiry:
+            'The commander wants to know why nobody was in his office for Saturday’s warning. You’re due upstairs at eight.',
+          recall:
+            'The men whose leave you canceled on Saturday are still here. You sign their passes before you go.',
+          relief:
+            'The commander releases the extra staff. For the first time in days, the whole shift can leave together.',
+        }[s.crisis.last]
   return (
     '<div class="pr-recap"><b>Track 59 · ' +
     first.headline +

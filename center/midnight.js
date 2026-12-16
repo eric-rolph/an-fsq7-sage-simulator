@@ -115,7 +115,7 @@ export function openingSlip(s, { slip, pair, key, next }) {
         return ticket(
           '59 is unidentified',
           s.lines
-            ? 'NORAD still sees a routine flight. If this is a Soviet bomber, waiting costs headquarters nearly twenty minutes.'
+            ? 'NORAD still sees a routine flight. Reporting 59 now gives you time for an extra call to the base if it’s a Soviet bomber.'
             : 'You’re out of priority lines. Include 59 in the next update to NORAD.',
           broadcastKeys(s, key, key('next', 'Wait<small>Next update · Free</small>')) || next('Next update'),
         )
@@ -218,7 +218,7 @@ export function openingSlip(s, { slip, pair, key, next }) {
 // The first two choices change the actual night crew standing order.
 export const nightPlan = (s) => {
   const p = s.tour.director.active
-  if (s.edition !== 2 || !s.midnight?.personal || p?.day !== 0) return false
+  if (s.edition !== 2 || !(s.midnight?.personal || s.crisis?.book[0]?.air) || p?.day !== 0) return false
   const filed = s.outcome?.title && s.outcome.id === '47' && s.reports[0]?.day === 0
   return (
     p.focus === 0 &&
@@ -275,7 +275,7 @@ export function nightOrders(s, key) {
     : filed
       ? `By taking the scope you freed an operator for ${s.outcome.released} minutes to help Jean.`
       : incident
-        ? burden + backup + ' Frank needs help keeping the spare computer ready while we wait for word on 59.'
+        ? burden + backup + ' Frank needs help keeping the spare computer ready.'
         : 'Jean needs the next center to take over 47. Frank needs a hand with the second computer. If the first one quits, that spare keeps every screen in the room alive.'
   const actions = filed
     ? key('commit', 'Give crew the scope', '', 'primary') + key('close', 'Stay at the scope')
@@ -288,7 +288,7 @@ export function nightOrders(s, key) {
     <div class="night-forecast" aria-live="polite">
     ${line(0, incident ? 'Jean · Clear calls' : 'Jean · Transfer 47') + line(1, 'Frank · Spare ready')}
     <p>${effect}</p></div>
-    <p>${filed ? (incident ? 'The clock will stop when NORAD calls back about 59. These orders stay in effect each night.' : 'The crew will keep these orders each night until you change them. They’ll call when they need you.') : 'Check the handover yourself to free an operator for Jean, or leave it to the crew.'}</p>
+    <p>${filed ? 'The crew will keep these orders each night until you change them. They’ll call when they need you.' : 'Check the handover yourself to free an operator for Jean, or leave it to the crew.'}</p>
     <div class="pr-actions">${actions}</div>
     </section>`
 }
@@ -309,7 +309,9 @@ export function firstReceipt(s) {
   if (early)
     items.push({
       at: early.at,
-      line: `Your priority call put ${early.id} on NORAD’s display ${Math.floor(((at - early.at) * 8) / 60)} minutes early.`,
+      line: incident?.air
+        ? 'Your priority call gave the base time for a second voice.'
+        : `Your priority call put ${early.id} on NORAD’s display ${Math.floor(((at - early.at) * 8) / 60)} minutes early.`,
     })
   const report = s.reports.find((r) => r.day === 0)
   if (incident) for (const e of incident.entries.slice(1)) items.push({ at: e.at, line: '59 · ' + e.text })

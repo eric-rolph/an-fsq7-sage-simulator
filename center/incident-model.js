@@ -1,5 +1,6 @@
 // Counterfactual episodes on the Boston watch. The result of each inquiry
 // is sealed when the watch starts. Nothing on the scope decides its truth.
+import { openAir } from './air-watch.js'
 const days = [0, 6, 8, 11]
 const limit = (n) => Math.min(100, Math.max(0, n))
 export const onCall = (s) => s.alerts[0] === 'incident'
@@ -10,8 +11,11 @@ export const liveCase = (s) => {
 }
 
 export function beginWatch(s, value) {
+  const response = value.startsWith('air/')
+  if (response) value = value.slice(4)
   if (s.crisis || s.edition !== 2 || String(Number(value) >>> 0) !== value) return false
   s.crisis = { seed: Number(value), book: [], recalls: [] }
+  if (response) s.crisis.response = true
   if (s.time < 282 && (s.midnight?.ok || s.broadcasts?.some((e) => e.serial === 2)))
     reportUnknown(s, '59', !!s.broadcasts?.some((e) => e.serial === 2))
   return true
@@ -21,6 +25,17 @@ export function dueCase(s) {
   return (
     !!s.crisis && days.includes(s.wire) && s.watch === s.wire && !liveCase(s) && latest(s)?.day !== s.wire
   )
+}
+
+// Upgrade only at the end of the old tape. Do not change any previous
+// choices or insert a missed callback when loading an older watch.
+export function includeResponse(s) {
+  if (!s.crisis || s.crisis.response) return false
+  s.crisis.response = true
+  const c = liveCase(s)
+  if (c?.phase === 'call' && [0, 11].includes(c.day) && !c.checked)
+    openAir(s, c, (s.crisis.seed >>> (days.indexOf(c.day) * 8)) & 255)
+  return true
 }
 
 function journal(s, text) {
@@ -40,7 +55,7 @@ export function reportUnknown(s, id, early = false) {
   if (!contact || contact.code !== 'RPT') return
   const offset = days.indexOf(day) * 8
   const draw = (s.crisis.seed >>> offset) & 255
-  const truth = ['bomber', 'ours', 'open', 'ours'][draw % 4]
+  const truth = ['bomber', 'ours', 'open', s.crisis.response && !day ? 'bomber' : 'ours'][draw % 4]
   // The aide sometimes has first-hand news and sometimes only a rumor.
   // Both accounts occur with each outcome. Hearing him is optional.
   const concerned = (draw >> 2) % 4 < { bomber: 3, ours: 1, open: 2 }[truth]
@@ -59,6 +74,7 @@ export function reportUnknown(s, id, early = false) {
   contact.incident = true
   journal(s, early ? 'You called NORAD on a priority line.' : 'NORAD received the regular update.')
   interrupt(s, 'call')
+  if (s.crisis.response && (!day || day === 11)) openAir(s, c, draw)
 }
 
 export function checkAccount(s, id) {
@@ -114,6 +130,7 @@ export function dutyLoad(s, day, desk) {
 export function decide(s, value) {
   if (!onCall(s)) return false
   const c = latest(s)
+  if (c.phase === 'air') return false
   if (c.phase === 'verdict') {
     const unsettled = !c.day && c.truth !== 'ours'
     if (value !== 'resume' && !(unsettled && value === 'reinforce')) return false
@@ -270,7 +287,12 @@ export function tickIncidents(s) {
   if (due) {
     due.charged = true
     const effect = change(s, 0, 0, due.cost)
-    const text = 'Ruth’s crew came in early for 59. ' + effect + '.'
+    const text =
+      (s.crisis.orlov
+        ? 'The alert over 59 cost Ruth’s crew its rest. '
+        : 'Ruth’s crew came in early for 59. ') +
+      effect +
+      '.'
     s.crisis.handover = text
     s.crisis.book[0].entries.push({ at: s.time, text })
     s.tour.current.events.push({ at: s.time, text })

@@ -1,4 +1,126 @@
 /* Read the active watch directly on the instrument. */
+#scope-room.air-watch #network {
+  display: block;
+}
+.air-watch [data-act='map'] {
+  display: none;
+}
+.air-lines,
+.flight-state {
+  display: flex;
+  padding: 10px;
+  gap: 10px;
+  align-items: stretch;
+  border: 1px solid #48606b;
+  border-radius: 4px;
+  background: linear-gradient(#263c49, #162a36);
+  box-shadow:
+    inset 0 1px #69808d73,
+    0 2px 4px #020c143d;
+  font:
+    700 17px/1.1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+#scope-room #network .air-lines button.line-state {
+  display: block;
+  text-align: left;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
+  flex: 1;
+  background: #101a1b;
+  border: 1px solid #324a54;
+  box-shadow: inset 0 2px 6px #000a;
+  padding: 10px 12px;
+  color: #d9e7e9;
+}
+#scope-room #network .air-lines button.line-state:enabled {
+  border-color: #9eddd7;
+  cursor: pointer;
+}
+#scope-room #network .air-lines button.line-state:disabled {
+  cursor: default;
+}
+.line-state span {
+  width: 100%;
+  column-gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.line-state span b {
+  color: #a8e5da;
+}
+.line-state strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  color: #ffc689;
+  text-shadow: 0 0 9px #fc993d5e;
+  font:
+    500 21px/1.1 Mono,
+    monospace;
+}
+.line-state.urgent strong {
+  color: #ff9b70;
+}
+.line-state.connected:not(.urgent) strong {
+  color: #a2fbe2;
+}
+.line-state strong::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+.flight-state {
+  align-items: center;
+  color: #bbd7e0;
+  justify-content: space-between;
+  padding: 17px;
+}
+.flight-state strong {
+  color: #ffd297;
+}
+.flight-state span {
+  color: #a4e9d8;
+}
+@media (orientation: portrait), (max-width: 920px), (max-height: 770px) {
+  .air-lines,
+  .flight-state {
+    font-size: 14px;
+    gap: 6px;
+    padding: 6px;
+  }
+  .flight-state {
+    padding: 10px 12px;
+  }
+  .line-state {
+    padding: 7px 10px;
+  }
+  .line-state strong {
+    font-size: 16px;
+    padding-top: 3px;
+  }
+}
+@media (max-width: 470px) {
+  .flight-state small {
+    display: none;
+  }
+}
+@media (max-height: 740px) {
+  .line-state {
+    padding: 5px;
+  }
+  .line-state strong {
+    font-size: 15px;
+  }
+}
 .picture-metal button.power-tag {
   pointer-events: auto;
   z-index: 1;
