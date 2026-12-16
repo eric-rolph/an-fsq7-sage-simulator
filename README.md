@@ -4,13 +4,13 @@
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Boston Air Defense Sector, October 16, 1962. Five minutes into the midnight shift, a hospital flight needs a doctor. Identification has already requested the crew list. Another pilot has a message. The night chief wants you at the console.
+Boston Air Defense Sector, October 16, 1962. The post office has one flight number. The driver has another. Take Jean’s call and find out which number belongs on the board. By the third call, a pilot flying a sick boy to Boston needs your help.
 
 In **Thirteen Days**, run a SAGE direction center continuously for all 312 hours of the Cuban Missile Crisis. Set standing orders for three rotating crews. Every call, deadline, computer and open file carries across handovers. Give the chief the room until relief or delegate across shifts. Decide when the crew should call you back.
 
-Try **Delegate → Director’s desk → Delegate across shifts**. At 00:45 the night crew needs one detail in two places. Which job gets the extra hands? Split the work, concentrate on one deadline or take live traffic yourself to free a clerk. Your decisions follow each crew into the next shift. The [campaign guide](docs/THIRTEEN_DAYS.md#direct-the-relief-detail) explains the forecast and the cost of calling in help.
+After the first three calls, try **Delegate to crew → Director’s desk → Delegate across shifts**. At 00:45 the night crew needs one detail in two places. Which job gets the extra hands? Split the work, concentrate on one deadline or take live traffic yourself to free a clerk. Your decisions follow each crew into the next shift. The [campaign guide](docs/THIRTEEN_DAYS.md#direct-the-relief-detail) explains the forecast and the cost of calling in help.
 
-Use the speed key to run from real time to 14,400×. **Until needed** advances straight to the next recall. Take over with the clock stopped and the crew’s evidence on the board. Check **Center** for fatigue and wear and the **Duty book** for the shift history. The game saves in this browser. Earlier continuous saves keep their original rules. Choose **New campaign** to start with the daily assignments.
+Use the speed key to run from real time to 14,400×. **Until needed** advances to the next decision or the results of your orders. Take over with the clock stopped and the crew’s evidence on the board. Check **Center** for fatigue and wear and the **Duty book** for the shift history. The game saves in this browser. Earlier continuous saves keep their original rules. Choose **New campaign** to start with the daily assignments.
 
 The [evening campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) and [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) keep their separate saves.
 

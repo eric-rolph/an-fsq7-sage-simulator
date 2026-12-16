@@ -161,22 +161,6 @@
   width: auto;
   min-width: 0;
 }
-.round #controls .suggested {
-  outline: 2px solid #ffb67c;
-  outline-offset: 1px;
-}
-.round #words .chief-note {
-  border-top: 1px solid #8e4928;
-  font-weight: 600;
-}
-.round #words .chief-note b {
-  font:
-    700 1em Barlow,
-    sans-serif;
-  text-transform: uppercase;
-  margin-right: 4px;
-  white-space: nowrap;
-}
 .round .voice-card {
   display: none;
 }

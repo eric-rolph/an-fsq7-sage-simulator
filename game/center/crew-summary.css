@@ -1,0 +1,124 @@
+/* The chief asks one question before taking the watch. */
+.round .call-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.round #boardPanel .call-rules button {
+  padding: 9px 5px;
+  font-size: 16px;
+  min-height: 44px;
+  line-height: 1.1;
+  letter-spacing: 0.025em;
+  text-wrap: balance;
+}
+.round .call-rules [aria-pressed='true'] {
+  background: #245552;
+  color: #cbffea;
+  border-color: #9ce8d3;
+}
+.round .call-rules [aria-pressed='true']::before {
+  content: '✓ ';
+}
+.round .call-rule {
+  margin: 10px 0 16px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.round .hand-over h3 {
+  margin-top: 16px;
+}
+.round .hand-over .actions,
+.round .handover .actions {
+  margin-top: 14px;
+}
+.round .shift-brief .news-copy {
+  margin-block: 9px;
+  padding-block: 9px;
+}
+.round #boardPanel .job-note {
+  border-top: 1px dashed #526776;
+  padding-block: 11px;
+  color: #f8efdd;
+  font:
+    500 16px/1.35 Plex,
+    sans-serif;
+}
+.round #boardPanel .job-note b {
+  color: #a4e7d1;
+  display: block;
+  margin-bottom: 4px;
+  font:
+    500 14px/1.35 Mono,
+    monospace;
+}
+.round #boardPanel .job-note.late b {
+  color: #ffb17f;
+}
+.round .watch-notes,
+.round .daily-book details {
+  border-top: 1px solid #44616e;
+}
+.round .watch-notes {
+  margin-top: 14px;
+}
+.round .watch-notes > summary,
+.round .daily-book summary {
+  margin-block: 0;
+  padding-block: 12px;
+  font:
+    700 19px/1.22 Barlow,
+    sans-serif;
+  color: #a8e2d4;
+  cursor: pointer;
+}
+.round .daily-book {
+  margin: 14px 0;
+}
+.round .daily-book > details,
+.round .log-sections .entries {
+  margin-left: 14px;
+}
+.round .daily-book small {
+  float: right;
+  font:
+    500 14px/1.4 Plex,
+    sans-serif;
+  color: #d5e0e3;
+}
+.round .daily-book summary:focus-visible,
+.round .watch-notes > summary:focus-visible {
+  outline: 2px solid var(--glow);
+}
+.round #boardPanel .final-watch .wire strong {
+  display: block;
+  font:
+    700 clamp(25px, 3vw, 36px)/1.13 Barlow,
+    sans-serif;
+  margin: 3px 0 7px;
+}
+.round #boardPanel .final-watch .pair {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.round #boardPanel .final-watch .pair button {
+  margin: 0;
+  min-height: 46px;
+  padding-inline: 8px;
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+@media (max-width: 520px) {
+  .round .daily-book small {
+    float: none;
+    display: block;
+    margin-left: 21px;
+  }
+  .round #boardPanel .call-rules button {
+    font-size: 15px;
+  }
+  .round .hand-over .actions,
+  .round .handover .actions {
+    gap: 7px;
+  }
+}

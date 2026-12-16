@@ -6,16 +6,20 @@ Boston, 00:00 on October 16, 1962. Three crews run the direction center in eight
 
 ## Work the first three reports
 
-Choose **Take control**. Al has two numbers for the same mail flight. Ask **Identification** for the signed copy and use **Next event** to hear back. On the second inquiry, the chief points you to a clerk who knows what happened to a charter. By the third, you’ll have two people to listen to and a decision to make on your own.
+Tap **Take Jean’s call** or the bright diamond marked A17. A driver needs a flight number and Jean has two. Ask Al for the signed change. When you hear his reply, use the slip to decide which number goes on the board.
 
-Each of the first three inquiries gets 12 minutes of sector time. That’s 90 seconds at the opening speed of 8×. Pause whenever you want to read or give orders. If you file too soon or get an answer wrong, the chief returns that slip once, stops the clock and leaves you at least six sector minutes to reconsider. You keep the evidence. A second mistake counts, and a missed deadline still costs you. Delegating one of the three inquiries uses its turn.
+On the next call, find out what happened to a charter booking. For Mercy 6, compare a crew list with what the pilot says. Once you know who called, decide what the people on the ground need to do.
+
+The clock waits for you to ask for a reply or move to the next call. The chief gives you one chance to correct a wrong answer on each of these three reports. You keep the evidence. A second mistake counts. You can hear the intercom again by pressing the speaker’s name.
+
+After the hospital call, choose **Delegate to crew** or **Keep watch**. If you keep watch, **Check records** asks for paperwork and **Make a call** gets someone on the phone. **Hear reply** advances the clock. Open **Crew & display** to move the relief operator, change computers or adjust the glass.
 
 ## Let the chief start instead
 
-1. Select **Delegate**. The crew can start as they are. To set up the later shifts, choose **Change shift orders** and give the day shift **Service standby** and the evening shift **Stagger breaks**.
+1. Before you take Jean’s call, open **SAGE** and select **Delegate now**. The crew can start as they are. To set up the later shifts, choose **Change shift orders** and give the day shift **Service standby** and the evening shift **Stagger breaks**.
 2. Choose **Delegate until 08:00**. With the default **Trouble & news** setting, the chief works the first two inquiries. The clock stops at 00:05:36.
-3. On the first recall, choose **Take the call**. Identification is already working on the hospital flight. Another crew has heard a pilot asking for a doctor. Touch the indicated circle to copy the message. Use **Next event** to wait for the crew list. Does the caller’s name match?
-4. File your answer. You can wait for the next flight yourself or **Delegate** again. Use **Until needed** to run to the next recall. At 08:00 check **Center** to see who came on duty and how much rest the outgoing crew needs.
+3. On the first recall, choose **Take the call**. Al is already looking for the crew list. Another crew has heard a pilot asking for a doctor. Touch the indicated circle to copy the message. Choose **Hear Al’s reply** if you’re still waiting for his copy. Does the caller’s name match?
+4. File your answer. You can wait for the next flight yourself or **Hand back to crew**. Use **Until needed** to run to the next recall. At 08:00 check **Center** to see who came on duty and how much rest the outgoing crew needs.
 
 ## How the week changes
 
@@ -27,7 +31,7 @@ The President’s broadcast on October 22 starts a stretch when you’ll need to
 
 At 00:45 on October 16, a hospital wants to find a boy’s baseball glove. Frank also needs a hand in the computer room. The night crew has one relief detail to send. There are two competing jobs every day, including during the four major news bulletins. The time required depends on the pressure on the switchboard, crew fatigue, computer wear and the open files.
 
-Click a paper slip to send the detail to that job first. The little bars show how much work the plan will finish by each deadline. A red end means a shortfall. Change a shift order while paused and compare the estimates. Orders persist, including those set in advance for the incoming shift.
+Pick the job for the relief crew. Use the shift buttons below the two jobs to give the crew on duty a second assignment. Each job shows when it’s due and either a finish time or how many minutes of help it still needs. Try a different order while the clock is stopped. Orders stay with the crew until you change them.
 
 | Plan | Work completed per hour | Tradeoff |
 | --- | --- | --- |
@@ -36,11 +40,11 @@ Click a paper slip to send the detail to that job first. The little bars show ho
 | Concentrate on one job | 90 minutes on one job | Slower replies and six extra fatigue per operator each hour |
 | Give the watch an unrelated order | 60 minutes on one job | The watch can focus on another problem in the room |
 
-Try **Shop** with the detail on the phones. **Watch first result** advances until one job is settled or the chief needs you. If the detail finishes first it joins the other job. If your specialists finish first they return to their standing orders. Reopen **Detail** to change the plan. The forecast includes the next shift and assumes you leave orders alone. A signed report or a relief flight changes that forecast immediately.
+Try **Shop** with the detail on the phones. **Watch first result** advances until one job is settled or the chief needs you. If the detail finishes first it joins the other job. If your specialists finish first they return to their standing orders. Reopen **Jobs** to change the plan. The forecast includes the next shift and assumes you leave orders alone. A signed report or a relief flight changes that forecast immediately.
 
-* **Work next flight** puts you at the console for a real inquiry from the running simulation. Other deadlines keep moving as you advance time. The first two correct personal reports during a detail each free up to 30 minutes of work on the selected job. Open **Detail** to check the effect.
+* Under **Other ways to help**, **Work next flight** puts you at the console for a real inquiry from the running simulation. Other deadlines keep moving as you advance time. The first two correct personal reports during a detail each free up to 30 minutes of work on the selected job. When you file, the game returns to the jobs and shows how many minutes you freed.
 * **Find … on scope** pauses the clock. Find the named flight under a circle on the glass, or use the track index. **Bring in relief** spends one seat, one favor and two priority lines for up to 60 minutes on the selected job. You start with two seats and can use one per day. Filing three referred reports correctly yourself earns another seat.
-* **Run plan** leaves the chief in charge. You can review a finished job in the **Duty book**. Recalls show how many reports the room got right and how trust changed while you were away. At the last relief, check missed deadlines as well as the flight record.
+* **Run plan** leaves the chief in charge. You can review a finished job in the **Duty book**. When both jobs finish, you see who got help and who had to wait. Choose **Until next decision** to continue. With **Emergencies only**, the chief files these results in the book without stopping the clock. At the last relief, check missed deadlines as well as the flight record.
 
 ## Who has the board?
 
@@ -68,7 +72,7 @@ The header shows sector time. The number beside Pause is the speed selector. Cho
 | 3,600× | One hour |
 | 14,400× | Four hours |
 
-At the manual console, speeds above 8× stop at the next event and return to 8×. During delegation the regular work continues at the selected speed until a recall. **Until needed** runs the same simulation immediately up to the next recall or the end of the tour. You can also pause at any moment and look around.
+At the manual console, speeds above 8× stop at the next event and return to 8×. During delegation the regular work continues at the selected speed until a recall. **Until needed** runs the same simulation immediately up to the next recall, job results or the end of the tour. You can also pause at any moment and look around.
 
 ## Run the room
 
@@ -89,15 +93,17 @@ When the standby machine is serviced, the phones are full or the paperwork is ca
 
 In **Center**, compare all nine operators’ fatigue and both computers’ wear and heat. Switch duty to get a worn computer into the shop. Once per shift you can spend a favor on two priority calls, cover the most tired operator’s break or use overtime to bring calls forward at a cost to everyone on duty. Heat can fall while the shop still has hours of repairs ahead.
 
-The **Duty book** lists the current shift and every completed relief. Read the incoming dispatches alongside the crew’s record. The evening shift’s closed entry adds a historical note for the day. The game ends at midnight on October 29 with trust, reports, rescues, open files, fatigue and machine wear.
+The **Duty book** lists the daily jobs, every shift and the news that has arrived so far. The evening shift’s closed entry adds a historical note for the day. At midnight on October 29 the new chief reads your handover. Check the 26 job deadlines, trust and open files. **Reports, crew and computers** gives you the flight totals, fatigue and wear.
 
 ## Listening to the crew
 
-Choose **Delegate** and **Delegate across shifts** with **Trouble & news** selected. On a new watch, Jean and Al call at 00:05:36. **Replay** repeats their conversation. The Mercy 6 slip has a separate replay key for each reply once it arrives. During a manual watch you can press the intercom to repeat the last call. All the information you need remains in print with sound off.
+Take Jean’s call to hear her and Al work through the mail flight. For the hospital conversation at 00:05:36, start a fresh watch and choose **SAGE → Delegate now → Delegate across shifts** with **Trouble & news** selected. **Replay** repeats the conversation. Mercy 6 has a separate replay key for each reply. All the information you need stays in print with sound off.
 
 ## Keys and saves
 
-**Space** pauses or resumes. **T** opens the speed selector, **D** delegates or takes control and **N** advances to the next event or recall. **C** opens Center and **J** opens the duty book. **I** opens the index. **A** and **L** call the desks and **1** through **4** file a report. Use **Esc** or the SAGE name for the watch menu. On smaller phones scroll down for the rest of the controls.
+In the first three calls the shortcuts follow the keys on the slip. **N** hears a reply or opens the next call, **A** and **L** ask for records or a call, and **1** and **2** select the left and right answers. **D** delegates or takes control. Use **Esc** or the SAGE name for the watch menu.
+
+After those calls, **Space** pauses, **T** opens the speed selector and **N** advances to an event or recall. **C** opens Center, **J** opens the duty book and **I** opens the index. **1** through **4** file the four possible reports.
 
 Your browser saves the tour on this site. Switching tabs suspends play. Closing the browser stops time. Reloading restores your crew assignments, open calls and outstanding recall, with the clock paused. Older continuous watches keep their original timing and staffing rules and get the new voices. **New campaign** starts the supervised opening and asks before replacing your save. The earlier [evening-only campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) retains its own save, as do the other games.
 

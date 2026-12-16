@@ -1,0 +1,430 @@
+/* During the handover the room is still running underneath the glass.
+   Leave one call, its evidence and the decision on the desk. */
+.first-watch #live .select-bank,
+.first-watch #live .station,
+.first-watch #live .ticker,
+.first-watch #live #centerKey,
+.first-watch #live #inbox,
+.first-watch #live #watchstrip,
+.first-watch #live .rail-time,
+.first-watch #live .on-time,
+.first-watch #live .time-keys,
+.first-watch #live .tool,
+.first-watch #live .sd-led {
+  display: none;
+}
+.first-watch #live {
+  height: 100dvh;
+  min-height: 0;
+}
+#sceneState {
+  color: #abdcd1;
+  font:
+    700 clamp(15px, 1.16vw, 21px)/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+#sceneState::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 0.74em;
+  margin: 0 0.8em 0 0.2em;
+  background: #abdcd1;
+  box-shadow: 5px 0 #abdcd1;
+}
+.first-watch #live .live-work {
+  width: 100%;
+  max-width: min(1920px, calc(127dvh + 430px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(404px, 37vw, 640px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 40px);
+  padding: clamp(16px, 2.1vw, 44px);
+  min-height: 0;
+  margin: auto;
+}
+.first-watch #live .sd-panel {
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+  height: 100%;
+}
+.first-watch #live .visor {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-area: 1/1;
+}
+.first-watch #live .barrel {
+  width: min(97cqw, 97cqh);
+}
+.first-watch #live .live-wire {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 2;
+  width: 100%;
+  align-self: center;
+  max-height: 100%;
+  min-height: 0;
+  gap: clamp(10px, 1.6vh, 24px);
+  padding: 1px 3px 6px;
+  overflow: visible;
+}
+.first-watch #order {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  justify-content: safe center;
+  padding: clamp(22px, 3.6vh, 52px) clamp(22px, 2.1vw, 42px);
+}
+.first-watch #order #subject {
+  font-size: clamp(32px, 3vw, 55px);
+  line-height: 1.05;
+  margin: 0.45em 0;
+  text-wrap: balance;
+}
+.first-watch #order #words .start-intro {
+  text-wrap: pretty;
+  margin-bottom: 1.5em;
+}
+.first-watch #order #words .start-intro,
+.first-watch .incoming {
+  font:
+    500 clamp(18px, 1.36vw, 24px)/1.45 Plex,
+    sans-serif;
+}
+.first-watch .incoming {
+  padding-top: 1.1em;
+  border-top: 1px solid #9d7759;
+}
+.first-watch #words .incoming b {
+  display: block;
+  font:
+    500 0.74em/1.3 Mono,
+    monospace;
+  text-transform: uppercase;
+  color: #006057;
+}
+.first-watch .incoming strong {
+  display: block;
+  font:
+    700 1.26em/1.1 Barlow,
+    sans-serif;
+  margin: 0.4em 0 0.28em;
+}
+.first-watch #live .voice-card.on-watch {
+  order: -6;
+  color: #bce7df;
+  min-height: 42px;
+  padding: 10px 13px;
+  background: #0b202b;
+}
+.first-watch .voice-card.on-watch > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.first-watch #live .voice-card.on-watch #spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.first-watch .voice-card.on-watch > span::after {
+  content: 'Replay';
+  font:
+    500 14px Plex,
+    sans-serif;
+}
+.first-watch .voice-card.talking > span::after {
+  content: 'On the line';
+  color: #ffdfad;
+}
+#promise:not([hidden]),
+.cover-receipt,
+.outcome-call {
+  padding: 12px 16px;
+  color: #b8faeb;
+  background: #0b232c;
+  border-left: 4px solid #88d8c8;
+  font:
+    500 16px/1.35 Plex,
+    sans-serif;
+  text-align: left;
+}
+#promise:not([hidden]) {
+  order: -2;
+  flex: none;
+}
+#boardPanel .outcome-call {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 16px 0 8px;
+}
+#boardPanel .outcome-call p,
+#boardPanel .job-result p {
+  margin: 0.35em 0 0;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.35;
+}
+#boardPanel .job-result {
+  padding: 18px 0;
+  border-bottom: 1px solid #506672;
+}
+#boardPanel .job-result b,
+#boardPanel .outcome-call b {
+  color: #ace7ce;
+  font:
+    700 17px Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+#boardPanel .job-result.missed b {
+  color: #ffab82;
+}
+#boardPanel .continue-watch {
+  margin-top: 22px;
+  width: 100%;
+}
+@media (max-aspect-ratio: 1/1) {
+  .first-watch #live {
+    min-height: 540px;
+  }
+  .first-watch #live .live-work {
+    max-width: 656px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(135px, 1fr) auto;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .first-watch #live .live-wire {
+    grid-area: 2 / 1;
+    max-height: 60dvh;
+    align-self: stretch;
+    overflow: visible;
+    gap: 8px;
+    padding: 0 0 4px;
+  }
+  .first-watch #live .time-bank {
+    margin-left: auto;
+  }
+  .first-watch #live .sd-panel {
+    padding: 8px;
+  }
+  .first-watch #order {
+    padding: 14px 16px;
+  }
+  .first-watch #order #subject {
+    font-size: 25px;
+    margin: 0.26em 0;
+  }
+  .first-watch .incoming,
+  .first-watch #order #words .start-intro {
+    font-size: 16px;
+    line-height: 1.33;
+  }
+  .first-watch #order #words .start-intro {
+    margin-bottom: 12px;
+  }
+  .first-watch .incoming {
+    padding-top: 10px;
+  }
+  .first-watch #live #controls {
+    padding-bottom: 1px;
+  }
+  .first-watch #live .voice-card.on-watch {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+  #promise:not([hidden]) {
+    order: -8;
+    font-size: 14px;
+    padding: 7px;
+  }
+}
+@media (max-width: 940px) and (orientation: landscape), (max-height: 565px) and (orientation: landscape) {
+  .first-watch #live .live-work {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 45vw);
+    padding: 8px;
+    gap: 8px;
+  }
+  .first-watch #order {
+    padding: 14px;
+  }
+  .first-watch #order #subject {
+    font-size: 23px;
+  }
+  .first-watch #live .live-wire {
+    gap: 7px;
+  }
+  .first-watch #live .voice-card.on-watch {
+    min-height: 32px;
+    padding: 6px 8px;
+  }
+  .first-watch #live {
+    min-height: 365px;
+  }
+  .first-watch .incoming,
+  .first-watch #order #words .start-intro {
+    font-size: 15px;
+    line-height: 1.24;
+  }
+  .first-watch #order #words .start-intro {
+    margin-bottom: 0.6em;
+  }
+  .first-watch .incoming {
+    padding-top: 0.55em;
+  }
+  .first-watch .incoming strong {
+    font-size: 18px;
+  }
+  .first-watch #live #order #words .case-notes p {
+    font-size: 14px;
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+}
+@media (max-height: 650px) {
+  .first-watch #live #order {
+    padding: 10px 12px;
+  }
+  .first-watch #live #order #subject {
+    margin: 0.16em 0 0.25em;
+    font-size: 21px;
+  }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  .first-watch #live .live-work {
+    grid-template-columns: minmax(0, 1fr) clamp(334px, 56vw, 410px);
+  }
+  .first-watch #live #order:has(.case-return) .ticket-meta {
+    display: none;
+  }
+}
+@media (max-height: 349px) and (orientation: landscape) {
+  .first-watch #live {
+    min-height: 320px;
+  }
+  .first-watch #live .watch-head {
+    min-height: 36px;
+  }
+  .first-watch #live .live-work {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) min(368px, 66vw);
+    padding: 4px;
+  }
+  .first-watch #live .voice-card.on-watch {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: calc(100% - min(368px, 66vw) - 18px);
+    z-index: 1;
+  }
+  .first-watch #live .voice-card.on-watch > span::after {
+    display: none;
+  }
+  .first-watch #live #order {
+    padding-block: 6px;
+  }
+  .first-watch #order #words .start-intro,
+  .first-watch .incoming {
+    font-size: 14px;
+  }
+}
+
+/* Advanced controls stay accessible on any shift. The glass keeps the
+   same proportions when the equipment and relief panel is stowed. */
+#live #roomToggle[hidden] {
+  display: none;
+}
+#roomToggle {
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 16px;
+  white-space: normal;
+}
+#roomToggle.attention {
+  background: #ffc586;
+  color: #142632;
+}
+.new-director:not(.room-open) #live .select-bank,
+.new-director:not(.room-open) #live .station {
+  display: none;
+}
+.new-director:not(.room-open) #live .sd-panel {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.new-director:not(.room-open) #live .visor {
+  grid-area: 1 / 1;
+}
+.new-director:not(.room-open) #live .barrel {
+  width: min(97cqw, 97cqh);
+}
+@media (min-width: 941px) and (min-aspect-ratio: 1001/1000) {
+  .new-director:not(.room-open):not(.first-watch) #live .sd-panel {
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 1160px) {
+  .new-director .watch-head .on-time {
+    display: none;
+  }
+}
+@media (max-width: 940px), (max-aspect-ratio: 1/1) {
+  .new-director #roomToggle {
+    padding: 3px 5px;
+    font-size: 13px;
+    line-height: 1.05;
+    min-height: 32px;
+    max-width: 76px;
+  }
+  .new-director:not(.first-watch) #live #logButton {
+    display: none;
+  }
+  .new-director:not(.first-watch):not(.room-open) #live .sd-panel {
+    height: clamp(180px, 31dvh, 410px);
+    min-height: 0;
+    padding: 6px;
+  }
+  .new-director:not(.first-watch):not(.room-open) #live .visor {
+    height: 100%;
+    min-height: 0;
+  }
+  .new-director #live .ticker .legend {
+    display: none;
+  }
+  .new-director:not(.first-watch) #live .ticker {
+    position: static;
+  }
+  .new-director:not(.first-watch) #live .live-work {
+    gap: 6px;
+  }
+  .new-director:not(.first-watch):not(.room-open) #live:has(#order .reply) .sd-panel {
+    height: clamp(155px, 22dvh, 330px);
+  }
+  .new-director:not(.first-watch) #live #order {
+    min-height: max-content;
+  }
+}
+@media (max-width: 380px) {
+  .new-director #live .watch-head {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+  .new-director #live #roomToggle {
+    max-width: 62px;
+  }
+  .new-director #live .time-bank time {
+    font-size: 13px;
+  }
+}

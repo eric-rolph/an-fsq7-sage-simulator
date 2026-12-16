@@ -22,7 +22,7 @@ synthesized separately. The 24 kHz mono MP3 uses the cue list in intercom.js.
 
 Thirteen Days · Continuous watch
 
-watch-floor.mp3 holds 185 spoken cues, 48 kHz mono. Cue times,
+watch-floor.mp3 holds 195 spoken cues, 48 kHz mono. Cue times,
 captions, speakers and overlaps are in watch-floor.js.
 
 The voices of Jean, Al, Frank, Ruth, Bill, Jo, Mae, Evelyn, Ray and

@@ -46,7 +46,9 @@ On the last morning Ruth spells out a name the player first heard twelve days ea
 
 ## Hearing the calls
 
-Start a fresh continuous watch and choose **Delegate** and **Delegate across shifts** with **Trouble & news** selected. The clock stops at 00:05:36. **Replay** repeats the exchange. If you take the call, you can hear the pilot and the clerk separately as their replies come in. Muting the intercom leaves all the information on the slip. The game never requires you to catch a name by ear.
+Choose **Take Jean’s call**. She has a driver waiting and two different numbers for a mail flight. Press her name on the intercom to hear her again. The paper slip prints the numbers as figures so you can compare them to Al’s signed change.
+
+To hear the crew handle the first hospital call, start a fresh watch and choose **SAGE → Delegate now → Delegate across shifts** with **Trouble & news** selected. The clock stops at 00:05:36. **Replay** repeats the exchange. If you take the call, you can hear the pilot and the clerk separately as their replies come in. Muting the intercom leaves all the information on the slip.
 
 The [cue sheet](../game/center/watch-floor.js) pairs each recording with its speaker and caption. It lists the turns in each conversation and the time between cuts. A negative interval sometimes overlaps a little line noise. On other calls, the next person starts talking over the end of a sentence. The game schedules those turns together on the audio clock. The clock on the desk stays stopped during a recall.
 
@@ -56,6 +58,6 @@ The crew have alternate takes for routine replies. If you press a second key whi
 
 We auditioned 46 readings for ten parts. We asked each speaker to play out a small scene. Jean is still lifting the receiver when she calls Al. Frank has his hands full downstairs. When Mae asks for a break on October 22, she’s trying to keep her voice steady. Evelyn has already decided to cover for her.
 
-The opening call uses cuts from Jean’s and Al’s auditions. Each of the ten selected performances also gave us a voice for further lines. The [audio credits](../game/center/audio/CREDITS.txt) identify the two Qwen3-TTS models used locally. All the voice references were synthetic. No archival audio or personal voice samples are in the game.
+The Mercy 6 conversation uses cuts from Jean’s and Al’s auditions. Each of the ten selected performances also gave us a voice for further lines. The [audio credits](../game/center/audio/CREDITS.txt) identify the two Qwen3-TTS models used locally. All the voice references were synthetic. No archival audio or personal voice samples are in the game.
 
-Thirty-six of the 185 cues depend on the state of the room. When calls pile up, Ruth can cut straight to “Here, I’ve got your copy!” Near the end of a long shift she can lose her place and ask “Where’s my copy?” Each desk follows its own operator’s fatigue. The crew can sound worn out even after the room quiets down.
+The game has 195 spoken cues. The latest ten cover the first three inquiries, Jean’s call from baggage and two possible endings to Mae’s call home. Thirty-six routine cues reflect the state of the room. When calls pile up, Ruth can cut straight to “Here, I’ve got your copy!” Near the end of a long shift she can lose her place and ask “Where’s my copy?” Each desk follows its own operator’s fatigue. The crew can sound worn out even after the room quiets down.

@@ -246,6 +246,7 @@ function arrivals(s) {
   s.deck = []
   const track = s.tracks.at(-1)
   track.serial = w.serial
+  if (firstDay && w.serial === 3) track.after = 'The doctor will meet Mercy Six on arrival.'
   track.due = firstDay && w.serial <= 3 ? s.time + 90 : track.due + margin
   const names = a.teams[a.team].names
   for (const field of ['lead', 'liaison', 'idDesk', 'after'])
@@ -517,10 +518,15 @@ function step(s) {
 
 // stop=true pauses compressed manual time at the next console event.
 // A delegated watch always stops on a page, even across a very large step.
-export function elapse(s, ticks, stop = false) {
+export function elapse(s, ticks, stop = false, stopAtResult = false) {
   s.events = []
+  const book = stopAtResult && s.tour.progressive && s.tour.director
+  const recorded = book && book.history.length
   for (let i = 0; i < ticks && !s.done && !s.tour.alert; i++) {
     step(s)
+    // Reading the outcome is a presentation stop. Replaying the journal
+    // continues on exactly the same clock without synthesizing a recall.
+    if (book && book.history.length !== recorded && !book.active) break
     if (!s.tour.auto && stop && s.events.length) break
     if (s.events.length > 24) s.events.splice(0, s.events.length - 10)
   }
@@ -603,7 +609,7 @@ function control(s, kind, id, d) {
       s,
       '',
       a.director?.active
-        ? 'Relief assigned. You can change orders from Detail.'
+        ? 'Relief assigned. You can change orders from Jobs.'
         : 'The shift chief is handling it.',
     )
     return true

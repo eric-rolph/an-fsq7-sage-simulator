@@ -17,6 +17,10 @@
     <link rel="stylesheet" href="sector.css" />
     <link rel="stylesheet" href="crisis.css" />
     <link rel="stylesheet" href="continuous.css" />
+    <link rel="stylesheet" href="crew-summary.css" />
+    <link rel="stylesheet" href="director-plan.css" />
+    <link rel="stylesheet" href="first-watch.css" />
+    <link rel="stylesheet" href="first-cases.css" />
     <script type="module" src="sector.js"></script>
   </head>
   <body class="live sector">
@@ -31,7 +35,9 @@
           <button data-do="speed" id="speed" title="Clock speed">1×</button>
         </div>
         <div class="on-time"><label id="countLabel">Watch</label><b id="watchNo"></b></div>
-        <div class="on-time"><label>Accepted</label><b id="score"></b></div>
+        <div class="on-time"><label id="scoreLabel">Accepted</label><b id="score"></b></div>
+        <span id="sceneState" hidden>Clock stopped</span>
+        <button id="roomToggle" data-do="roomToggle" class="console-key" aria-expanded="false" hidden>Crew &amp; display</button>
         <button class="tool" id="logButton" data-do="log" aria-label="Watch log">
           <i data-icon="manual"></i><span>Watch log</span>
         </button>
@@ -82,6 +88,7 @@
         <section class="live-wire" aria-label="Watch director">
           <button data-do="center" hidden id="centerKey" aria-label="Direction center and duty book"></button>
           <div id="watchstrip" hidden></div>
+          <button id="promise" hidden data-do="board"></button>
           <button class="voice-card" data-do="speak" aria-label="Replay intercom">
             <i id="caller" class="face face1"></i>
             <span
