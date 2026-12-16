@@ -8,6 +8,9 @@ import {
   tickPlant,
   closeTrack,
   decision,
+  canOrder,
+  get,
+  orders,
   open,
   booked,
   answered,
@@ -15,7 +18,7 @@ import {
 } from './sector-model.js'
 import { worldStart, prepareDay, callFromDivision, clamp, context } from './crisis-world.js'
 import { standing } from './crisis-sky.js'
-import { newDirector, runDetail, focus, borrow } from './director-model.js'
+import { newDirector, runDetail, focus, borrow, startTime } from './director-model.js'
 import { initPlant, rotate, effectiveOrder } from './continuous-plant.js'
 import { wires } from './continuous-wire.js'
 
@@ -195,6 +198,18 @@ function readWire(s) {
     }
   }
 }
+// Give new directors space to read a reply, then introduce overlapping
+// work before the news bulletins start tying up the phones. Time is in
+// eight-second ticks. Legacy journals keep their original timing.
+function pace(s) {
+  if (!s.tour.progressive) return { margin: 0, spacing: 100, bursts: 100 }
+  if (s.watch === 0) return { margin: 24, spacing: 150, bursts: 0 }
+  if (s.watch < 3) return { margin: 12, spacing: 120, bursts: 40 }
+  if (s.watch < 6) return { margin: 5, spacing: 105, bursts: 80 }
+  if (s.watch < 10) return { margin: 2, spacing: 100, bursts: 100 }
+  if (s.watch < 12) return { margin: 0, spacing: 93, bursts: 120 }
+  return { margin: 10, spacing: 120, bursts: 40 }
+}
 function arrivals(s) {
   const a = s.tour,
     w = s.world
@@ -204,7 +219,9 @@ function arrivals(s) {
   // Reserve a stable slot for the lifetime of each mark.
   let slot = 0
   while (s.tracks.some((t) => t.slot === slot)) slot++
-  if (slot >= 9 || open(s).length >= 4) return
+  const firstDay = a.progressive && s.watch === 0
+  if (slot >= 9 || open(s).length >= (firstDay ? 1 : 4)) return
+  const { margin, spacing, bursts } = pace(s)
   const regular = extra < 0
   const surprise = regular ? null : a.extras.splice(extra, 1)[0]
   const historyIndex = w.backlog.findIndex((h) => h.ready <= s.time)
@@ -229,6 +246,7 @@ function arrivals(s) {
   s.deck = []
   const track = s.tracks.at(-1)
   track.serial = w.serial
+  track.due = firstDay && w.serial <= 3 ? s.time + 90 : track.due + margin
   const names = a.teams[a.team].names
   for (const field of ['lead', 'liaison', 'idDesk', 'after'])
     track[field] = track[field].replace(/Evelyn|Mae|Ray/g, (m) => names[['Evelyn', 'Mae', 'Ray'].indexOf(m)])
@@ -236,13 +254,20 @@ function arrivals(s) {
   const crowded = open(s).length > 1
   track.refer =
     w.serial === 3 ||
-    (track.proof === 'both' && (crowded || pick(s, 9, 100) < (Math.max(...w.fatigue) > 77 ? 19 : 5)))
+    (!firstDay &&
+      track.proof === 'both' &&
+      (crowded || pick(s, 9, 100) < (Math.max(...w.fatigue) > 77 ? 19 : 5)))
   track.risk = pick(s, 11, 100)
   if (regular) {
     const gap = [550, 325, 370][a.team] - w.pressure * 37 - (w.weather === 'clear' ? 0 : 26)
-    a.next = s.time + Math.max(75, Math.floor((gap * (60 + pick(s, 3, 81))) / 100))
-    if (w.serial < 4) a.next = [0, 19, 42, 46][w.serial]
-    else if (pick(s, 5, 100) < 3 + w.pressure * 2 + Math.floor(w.worry / 18))
+    a.next = s.time + Math.max(75, Math.floor((gap * (60 + pick(s, 3, 81)) * spacing) / 10000))
+    const chance = 3 + w.pressure * 2 + Math.floor(w.worry / 18)
+    // Leave room for the hospital call. Put the next opportunity to
+    // relieve a clerk just after the first two jobs reach the duty board.
+    if (firstDay && w.serial === 3) a.next = s.time + 105
+    else if (firstDay && w.serial === 4) a.next = Math.max(s.time + 90, startTime(0) + 40)
+    else if (w.serial < 4) a.next = [0, 19, 42, 46][w.serial]
+    else if (pick(s, 5, 100) * 100 < chance * bursts)
       a.extras.push({ at: s.time + 6 + pick(s, 6, 10), history: null })
   }
   if (a.auto && (a.recall === 'all' || track.refer)) {
@@ -258,6 +283,9 @@ function arrivals(s) {
   }
 }
 export function continuous(seed = 0, edition = true) {
+  return startTour(seed, edition ? 'dc02-312-3' : 'dc02-312-1')
+}
+function startTour(seed, version) {
   const s = begin(seed)
   const w = (s.world = worldStart())
   s.deck = []
@@ -278,7 +306,8 @@ export function continuous(seed = 0, edition = true) {
     plantCheck: 0,
     passed: 0,
   }
-  if (edition) s.tour.director = newDirector()
+  if (version !== 'dc02-312-1') s.tour.director = newDirector()
+  if (version === 'dc02-312-3') s.tour.progressive = true
   initPlant(s)
   startShift(s, 0)
   readWire(s)
@@ -342,7 +371,7 @@ function delegated(s) {
       (tasks.length - 1) * 4 +
       w.pressure -
       Math.floor((w.skill[0] + w.skill[1]) / 12)
-    const uncertain = t.risk < risk
+    const uncertain = !(a.progressive && s.watch === 0) && t.risk < risk
     const order = uncertain ? (t.answer === 'unknown' ? 'known' : 'unknown') : t.answer
     act(s, 'file', t.id, order)
   }
@@ -509,6 +538,28 @@ function answeredPage(s) {
   d.seen = s.time
   d.last = { ...totals(s), trust: s.world.trust }
 }
+// The chief checks the first three slips before they go upstairs. A
+// correction doesn't consume the evidence, settle a case or earn credit.
+function returnSlip(s, t, order) {
+  if (!canOrder(t) || !Object.hasOwn(orders, order) || t.serial > 3 || t.correction) return false
+  if (!supported(t)) {
+    t.correctionDesk = t.proof !== 'liaison' && !answered(t, 'idDesk') ? 'idDesk' : 'liaison'
+    t.correction =
+      t.correctionDesk === 'idDesk'
+        ? 'Hold that. Get Identification’s copy first.'
+        : 'Hold that. We still need the word from Liaison.'
+  } else {
+    if (order === t.answer) return false
+    t.correction = [
+      'Read that back. The dispatcher signed the change to 42.',
+      'His clerk canceled the charter. Nobody else claims it.',
+      'That’s Ames all right. What did he ask us to have waiting?',
+    ][t.serial - 1]
+  }
+  t.due = Math.max(t.due, s.time + 45)
+  say(s, '', t.id + ' · ' + t.correction)
+  return true
+}
 function control(s, kind, id, d) {
   const a = s.tour
   if (s.done) return false
@@ -582,6 +633,7 @@ function control(s, kind, id, d) {
   if (!['ask', 'rush', 'relay', 'file', 'read', 'crew', 'show', 'swap', 'assist', 'choose'].includes(kind))
     return false
   if (a.auto && !['read', 'swap', 'assist', 'choose', 'show', 'crew'].includes(kind)) return false
+  if (a.progressive && kind === 'file' && returnSlip(s, get(s, id), d)) return true
   const ok = act(s, kind, id, d)
   if (ok && a.auto && kind === 'crew') {
     a.staffUntil = Math.min(s.time + HOUR, (a.shift + 1) * SHIFT)
@@ -623,7 +675,7 @@ export function instruct(s, ...command) {
 }
 export function snapshot({ s }) {
   return JSON.stringify({
-    version: s.tour.director ? 'dc02-312-2' : 'dc02-312-1',
+    version: s.tour.progressive ? 'dc02-312-3' : s.tour.director ? 'dc02-312-2' : 'dc02-312-1',
     seed: s.seed,
     time: s.time,
     tape: s.tape,
@@ -632,7 +684,7 @@ export function snapshot({ s }) {
 export function recover(data) {
   const { version, seed, time, tape } = JSON.parse(data)
   if (
-    !['dc02-312-1', 'dc02-312-2'].includes(version) ||
+    !['dc02-312-1', 'dc02-312-2', 'dc02-312-3'].includes(version) ||
     seed !== seed >>> 0 ||
     !Number.isInteger(time) ||
     time < 0 ||
@@ -641,7 +693,7 @@ export function recover(data) {
     tape.length > 65536
   )
     throw Error('Invalid tour')
-  const run = continuous(seed, version === 'dc02-312-2'),
+  const run = startTour(seed, version),
     s = run.s
   for (const [at, ...cmd] of tape) {
     if (

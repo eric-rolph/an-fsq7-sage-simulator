@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import datetime, timedelta, timezone
+from itertools import product
 from pathlib import Path
 import json
 import subprocess
@@ -27,7 +28,7 @@ console.log(JSON.stringify([m.x/1000,m.y/1000]))
     )
 
 
-def play(page, root, width, pictures):
+def play(page, root, width, pictures, practice):
     touch = width < 600
     start = datetime(2026, 12, 15, 1, 0, tzinfo=timezone.utc)
     page.clock.install(time=start)
@@ -59,8 +60,84 @@ def play(page, root, width, pictures):
             page.screenshot(path=pictures / f"round-{width}-{name}.png")
 
     expect(at).to_have_text("00:00:00")
+    if practice:
+        # Let the first two slips come back, once with a wrong decision and
+        # once without enough evidence. Neither should cost the crew trust.
+        note = page.locator("#words .chief-note")
+        tip = page.locator("#controls .suggested")
+        expect(page.locator("#words")).to_contain_text("first three reports")
+        press("start")
+        page.clock.run_for(64)
+        expect(note).to_contain_text("Identification")
+        expect(tip).to_have_attribute("data-value", "idDesk")
+        shot("first")
+        press("ask", "idDesk")
+        expect(tip).to_have_attribute("data-do", "jump")
+        press("jump")
+        expect(tip).to_have_attribute("data-value", "known")
+        press("file", "unknown")
+        expect(note).to_contain_text("Returned")
+        expect(page.locator("#hold")).to_have_attribute("aria-label", "Resume watch")
+        before = at.inner_text()
+        page.clock.run_for(1500)
+        expect(at).to_have_text(before)
+        shot("correction")
+        page.reload()
+        expect(note).to_contain_text("Returned")
+        expect(page.locator("#score")).to_have_text("0 / 0")
+        expect(page.locator("#centerKey")).to_contain_text("64 trust")
+        press("file", "known")
+        expect(page.locator("#meta")).to_contain_text("Accepted")
+        press("jump")
+        press("select", "C54", inside="#inbox")
+        expect(note).to_contain_text("Liaison")
+        press("ask", "idDesk")
+        press("jump")
+        press("file", "known")
+        expect(note).to_contain_text("Returned")
+        expect(tip).to_have_attribute("data-value", "liaison")
+        press("ask", "liaison")
+        press("jump")
+        expect(note).not_to_contain_text("Returned")
+        expect(tip).to_have_count(0)
+        press("file", "unknown")
+        expect(page.locator("#score")).to_have_text("2 / 2")
+        expect(page.locator("#centerKey")).to_contain_text("64 trust")
+        press("jump")
+        press("select", "D91", inside="#inbox")
+        expect(note).to_contain_text("3/3")
+        press("ask", "idDesk")
+        press("ask", "liaison")
+        press("jump")
+        press("jump")
+        expect(note).to_have_count(0)
+        press("file", "help")
+        expect(page.locator("#score")).to_have_text("3 / 3")
+        expect(page.locator("#words")).to_contain_text("Delegate")
+        press("jump")
+        press("select", inside="#inbox")
+        expect(note).to_have_count(0)
+        expect(tip).to_have_count(0)
+        # The order in force when the detail arrived stays available if the
+        # player tries a different plan, even if neither job needs that desk.
+        press("roster", inside="#watchstrip")
+        press("assign", "chief")
+        press("run", "watch")
+        press("jump")
+        expect(title).to_have_text("The missing glove")
+        press("staff", "0-service")
+        page.reload()
+        press("staff", "0-chief")
+        expect(dialog.locator('[data-value="0-chief"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        print(width, "passed supervised reports, corrections and reload", flush=True)
+        return
     shot("start")
     press("delegate")
+    expect(dialog).to_contain_text("Delegate until 08:00")
+    shot("delegate")
+    press("roster", inside="#boardPanel")
     press("assign", "chief")
     press("allTeams", "chief")
     press("recall", "director")
@@ -147,8 +224,11 @@ def play(page, root, width, pictures):
     expect(title).to_have_text("The missing glove")
     expect(exchange).to_contain_text("can you try baggage again?")
     expect(dialog).to_contain_text("min short")
+    expect(dialog).to_contain_text("Put Night on Shop")
+    shot("shortfall")
     press("staff", "0-service")
     expect(dialog).not_to_contain_text("min short")
+    expect(dialog).to_contain_text("Both jobs on time")
     shot("detail")
     press("focus", "1")
     page.reload()
@@ -156,8 +236,13 @@ def play(page, root, width, pictures):
         "aria-pressed", "true"
     )
     press("focus", "0")
+    dialog.locator(".extra-help summary").click()
+    press("focus", "1")
+    press("focus", "0")
+    expect(dialog.locator('[data-do="cover"]')).to_be_visible()
     press("cover")
     expect(page.locator("#subject")).to_have_text("Eastern 69")
+    expect(page.locator("#words .chief-note")).to_have_count(0)
     press("ask", "idDesk")
     press("jump")
     press("file", "known")
@@ -231,7 +316,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
-        for w, h in [(1440, 900), (390, 844)]:
+        sizes = [(1440, 900), (390, 844)]
+        for practice, (w, h) in product((True, False), sizes):
             p = browser.new_page(
                 viewport={"width": w, "height": h}, has_touch=w < 500, is_mobile=w < 500
             )
@@ -243,7 +329,7 @@ if __name__ == "__main__":
                 lambda m: errors.append(m.text) if m.type == "error" else None,
             )
             try:
-                play(p, args.root, w, args.pictures)
+                play(p, args.root, w, args.pictures, practice)
                 assert not errors, errors
             except Exception:
                 print(str(errors).encode("ascii", "replace"))

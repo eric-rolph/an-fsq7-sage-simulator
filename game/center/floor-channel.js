@@ -1,7 +1,7 @@
 // Original dramatization. Sources for the writing are in docs/WATCH_VOICES.md.
 // The simulation owns the clock. Speech can be missed, muted or replayed
 // without changing evidence, the order journal, or the crew's decisions.
-import { clips, joins, exchanges } from './watch-floor.js'
+import { clips, joins, exchanges, recording } from './watch-floor.js'
 
 export function conversation(s) {
   const a = s.tour
@@ -31,15 +31,32 @@ export function spoken(keys) {
   return keys.map((k) => ({ key: k, speaker: clips[k][2], text: clips[k][3] }))
 }
 
-export function floorKeys(team, event, alternate = false) {
+export function floorKeys(team, event, alternate = false, mood = '') {
   const id = event.voice
   if (event.intercom === 'ames') return ['0-ames', '0-amesPilot']
   if (event.intercom === 'amesID') return ['0-amesID']
   const cues = { returning: 'amend', relayed: 'call' }
   const cue = event.intercom || (/^day\d+$/.test(id) ? 'open' : id)
   const key = team + '-' + (cues[cue] || cue)
+  if (mood && Object.hasOwn(clips, key + '-' + mood)) return [key + '-' + mood]
   if (alternate && Object.hasOwn(clips, key + '2')) return [key + '2']
   return Object.hasOwn(clips, key) ? [key] : []
+}
+
+// Let the person answering sound tired even if the rest of the room is fresh.
+// Interleave ordinary takes so a long rush doesn't repeat one urgent reading.
+export function deskKeys(s, event, count, crowded) {
+  const { team } = s.tour
+  const cue = event.intercom || event.voice
+  if (!['id', 'new', 'clock', 'reply', 'liaison', 'call', 'relayed'].includes(cue))
+    return floorKeys(team, event, count % 2 === 1)
+  const busy = crowded || s.world.pressure >= 4
+  const desk = ['liaison', 'call', 'relayed'].includes(cue) ? 1 : 0
+  const tired = s.world.fatigue[desk] >= 55
+  if (!busy && !tired) return floorKeys(team, event, count % 2 === 1)
+  const alternate = count % 4 >= 2
+  if (count % 2) return floorKeys(team, event, alternate)
+  return floorKeys(team, event, alternate, tired && (!busy || !alternate) ? 'tired' : 'busy')
 }
 
 // Keep both sides of a call together, even if another reply arrives while
@@ -54,7 +71,7 @@ export class FloorChannel {
         this.ctx = new Ctx()
       }
       if (!this.recording) {
-        this.recording = fetch(new URL('./audio/watch-floor.mp3?v=2', import.meta.url))
+        this.recording = fetch(new URL(recording, import.meta.url))
           .then(async (r) => (r.ok ? this.ctx.decodeAudioData(await r.arrayBuffer()) : null))
           .catch(() => null)
       }

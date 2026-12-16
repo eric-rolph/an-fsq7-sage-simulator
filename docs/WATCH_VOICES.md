@@ -6,11 +6,11 @@ On October 17, Bill has the depot on the telephone. Lou needs a head count.
 >
 > **Ruth** Three.
 >
-> **Bill** Three. All right, I’ll—
+> **Bill** Three? All right, I’ll—
 >
-> **Ruth** No, wait a minute. Four. Four counting the girl from Records.
+> **Ruth** No, wait a minute. Four. Four counting the girl from Records. I nearly left her sitting there.
 
-Bill is already passing along the count when Ruth cuts in. She needs another moment to check the list. You can hear her move the paper.
+Bill is already passing along the count when Ruth cuts in. Listen to how her voice drops when she realizes what could have happened to the girl from Records.
 
 This is an original scene from [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html). We could not verify a surviving recording of a working shift at Boston’s SAGE direction center during October 1962. We used oral histories from people who worked at SAGE sites and contemporary civil aviation reports for the writing. For the performances, we listened to switchboard and radio telephone calls recorded in 1962 and 1963. The people and dialogue in the game are fictional. The game uses synthetic voices throughout.
 
@@ -52,4 +52,10 @@ The [cue sheet](../game/center/watch-floor.js) pairs each recording with its spe
 
 The crew have alternate takes for routine replies. If you press a second key while someone’s speaking, the latest routine reply waits for the current one to finish. The [flight files](../game/center/crisis-flights.js) hold longer answers and the [daily assignments](../game/center/director-stories.js) carry the results. Some desk voices simply announce a call. The written slips have the full reports.
 
-The [audio credits](../game/center/audio/CREDITS.txt) list the stock voices. No archival sound or personal voice samples are in the game.
+## Casting the shifts
+
+We auditioned 46 readings for ten parts. We asked each speaker to play out a small scene. Jean is still lifting the receiver when she calls Al. Frank has his hands full downstairs. When Mae asks for a break on October 22, she’s trying to keep her voice steady. Evelyn has already decided to cover for her.
+
+The opening call uses cuts from Jean’s and Al’s auditions. Each of the ten selected performances also gave us a voice for further lines. The [audio credits](../game/center/audio/CREDITS.txt) identify the two Qwen3-TTS models used locally. All the voice references were synthetic. No archival audio or personal voice samples are in the game.
+
+Thirty-six of the 185 cues depend on the state of the room. When calls pile up, Ruth can cut straight to “Here, I’ve got your copy!” Near the end of a long shift she can lose her place and ask “Where’s my copy?” Each desk follows its own operator’s fatigue. The crew can sound worn out even after the room quiets down.

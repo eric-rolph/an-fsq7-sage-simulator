@@ -23,6 +23,24 @@ const rota = [
   [12.4, 215, 140, 207, 183],
   [9.4, 210, 130, 199, 116],
 ]
+// New tours keep the same story clock. First let a divided crew clear
+// both jobs. Later, covering a report or borrowing relief becomes vital.
+// The final watch gives a well-run room time to catch up.
+const workload = [
+  [110, 196],
+  [206, 132],
+  [128, 155],
+  [166, 133],
+  [148, 251],
+  [119, 146],
+  [140, 225],
+  [203, 145],
+  [171, 218],
+  [201, 153],
+  [182, 242],
+  [207, 201],
+  [173, 102],
+]
 export const startTime = (day) => day * DAY + Math.round(rota[day][0] * HOUR)
 export const newDirector = () => ({
   active: null,
@@ -76,10 +94,12 @@ function start(s, page, say) {
       service: Math.floor(Math.max(...w.wear) / 5),
       records: Math.min(30, 5 * w.backlog.length + Math.floor(w.worry / 3)),
     }[desk]
-    const total = (row[3 + i] + strain) * 15
+    const base = a.progressive ? workload[day][i] : row[3 + i]
+    const total = (base + strain) * 15
     return { desk, due: s.time + Math.round(row[1 + i] * 7.5), total, strain, left: total, result: null }
   })
   a.director.active = { day, jobs, cover: 0, focus: jobs[0].due < jobs[1].due ? 0 : 1, helped: false }
+  if (a.progressive) a.director.active.original = [...a.orders]
   if (!page(s, 'assignment', story.title, story.lead)) {
     a.current.events.push({ at: s.time, text: story.title })
     say(s, '', story.title + ' · Two jobs waiting. Check the duty board.')

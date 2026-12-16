@@ -4,14 +4,24 @@
 
 Boston, 00:00 on October 16, 1962. Three crews run the direction center in eight-hour shifts. You have 312 hours until the final relief. When the new crew takes over, every open call, deadline and computer stays where it was.
 
-## Try the first recall
+## Work the first three reports
 
-1. Select **Delegate**. Give the day shift **Service standby** and the evening shift **Stagger breaks**. Leave the night crew on **General duty**.
-2. Keep **Trouble & news** selected and choose **Delegate until 08:00**. The chief works the console. The clock stops when the duty desk calls you.
+Choose **Take control**. Al has two numbers for the same mail flight. Ask **Identification** for the signed copy and use **Next event** to hear back. On the second inquiry, the chief points you to a clerk who knows what happened to a charter. By the third, you’ll have two people to listen to and a decision to make on your own.
+
+Each of the first three inquiries gets 12 minutes of sector time. That’s 90 seconds at the opening speed of 8×. Pause whenever you want to read or give orders. If you file too soon or get an answer wrong, the chief returns that slip once, stops the clock and leaves you at least six sector minutes to reconsider. You keep the evidence. A second mistake counts, and a missed deadline still costs you. Delegating one of the three inquiries uses its turn.
+
+## Let the chief start instead
+
+1. Select **Delegate**. The crew can start as they are. To set up the later shifts, choose **Change shift orders** and give the day shift **Service standby** and the evening shift **Stagger breaks**.
+2. Choose **Delegate until 08:00**. With the default **Trouble & news** setting, the chief works the first two inquiries. The clock stops at 00:05:36.
 3. On the first recall, choose **Take the call**. Identification is already working on the hospital flight. Another crew has heard a pilot asking for a doctor. Touch the indicated circle to copy the message. Use **Next event** to wait for the crew list. Does the caller’s name match?
-4. File your answer. You can work the other diamond yourself or **Delegate** again. Use **Until needed** to run to the next recall. At 08:00 check **Center** to see who came on duty and how much rest the outgoing crew needs.
+4. File your answer. You can wait for the next flight yourself or **Delegate** again. Use **Until needed** to run to the next recall. At 08:00 check **Center** to see who came on duty and how much rest the outgoing crew needs.
 
-If you'd rather work the opening calls, choose **Take control** at midnight. Touch **A17** and ask Identification about the amendment. Use the [common console guide](AIR_DEFENSE_WATCH.md#read-the-console) for the symbols and reporting keys.
+## How the week changes
+
+On October 16 the room takes one inquiry at a time. Calls can overlap from the 17th. The chief can carry both daily jobs for the first three days under **Chief’s discretion**. On the 19th, check the forecast even if you’ve put someone on each job. A few minutes of a clerk’s time can decide whether the second one gets done.
+
+The President’s broadcast on October 22 starts a stretch when you’ll need to work the desk yourself or find relief. Keep an eye on seats and favors. The busiest day is October 27. The last day gives the crews a chance to catch up. Check the **Duty book** for jobs completed on time as well as the calls the crews got right.
 
 ## Direct the relief detail
 
@@ -89,7 +99,7 @@ Choose **Delegate** and **Delegate across shifts** with **Trouble & news** selec
 
 **Space** pauses or resumes. **T** opens the speed selector, **D** delegates or takes control and **N** advances to the next event or recall. **C** opens Center and **J** opens the duty book. **I** opens the index. **A** and **L** call the desks and **1** through **4** file a report. Use **Esc** or the SAGE name for the watch menu. On smaller phones scroll down for the rest of the controls.
 
-Your browser saves the tour on this site. Switching tabs suspends play. Closing the browser stops time. Reloading restores your crew assignments, open calls and outstanding recall, with the clock paused. Continuous watches started before the relief detail update finish under their original rules. **New campaign** starts the new rules and asks before replacing your save. The earlier [evening-only campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) retains its own save, as do the other games.
+Your browser saves the tour on this site. Switching tabs suspends play. Closing the browser stops time. Reloading restores your crew assignments, open calls and outstanding recall, with the clock paused. Older continuous watches keep their original timing and staffing rules and get the new voices. **New campaign** starts the supervised opening and asks before replacing your save. The earlier [evening-only campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) retains its own save, as do the other games.
 
 ## The history behind the desk
 

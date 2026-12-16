@@ -2,7 +2,41 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { continuous, elapse, END, instruct, snapshot, recover } from '../../game/center/continuous-model.js'
 import { clips, joins, exchanges } from '../../game/center/watch-floor.js'
-import { FloorChannel, conversation, floorKeys, spoken, transcript } from '../../game/center/floor-channel.js'
+import {
+  FloorChannel,
+  conversation,
+  deskKeys,
+  floorKeys,
+  spoken,
+  transcript,
+} from '../../game/center/floor-channel.js'
+
+test('the voice follows the person on duty, the queue and the pressure in the room', () => {
+  const { s } = continuous()
+  for (const [team, crew] of s.tour.teams.entries()) {
+    s.tour.team = team
+    for (const voice of ['id', 'new', 'reply', 'clock', 'liaison', 'call', 'relayed']) {
+      const who = ['liaison', 'call', 'relayed'].includes(voice) ? 1 : 0
+      const key = team + '-' + (voice === 'relayed' ? 'call' : voice)
+      const line = (n, queued = false) => spoken(deskKeys(s, { voice }, n, queued))[0]
+      s.world.pressure = 0
+      s.world.fatigue = [0, 0, 0]
+      s.world.fatigue[1 - who] = 65
+      assert.equal(line(0).key, key)
+      assert.equal(line(0, true).key, key + '-busy')
+      assert.equal(line(0, true).speaker, crew.names[who])
+      s.world.fatigue[who] = 65
+      assert.equal(line(0).speaker, crew.names[who])
+      assert.equal(line(0).key, key + '-tired')
+      s.world.pressure = 4
+      assert.deepEqual(
+        [0, 1, 2, 3].map((n) => line(n).key),
+        [key + '-tired', key, key + '-busy', key + '2'],
+      )
+    }
+  }
+  assert.deepEqual(deskKeys(s, { intercom: 'ames' }, 0, true), ['0-ames', '0-amesPilot'])
+})
 
 test('each cut has a speaker and caption, and intercom keys follow desk assignments', () => {
   let end = 0
