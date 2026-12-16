@@ -1,10 +1,11 @@
-// Fictional shared track register. All tracks are already plotted. Display
-// positions are illustration only and never enter a decision or a score.
+// Fictional shared track register and sector clock. Incident flights
+// and the watch floor use the same ticks, seed and replay journal.
 import { initPlant, runPlant, rotate, effort } from './continuous-plant.js'
 import { focus, newDirector, runDetail, recordCase, startTime, overtime } from './director-model.js'
 import { duties, dispatches } from './sector-duties.js'
 import { prepareReport, postReport } from './watch-reports.js'
 import { airOrder, activeAir, traveling, tickAir } from './air-watch.js'
+import { flightNow, flightOrder, tickFlight } from './flight-model.js'
 import {
   beginWatch,
   includeResponse,
@@ -608,14 +609,15 @@ function step(s) {
   )
   creditStop(s, count)
   rotatePicture(s)
-  if (traveling(s)) {
-    // The regular desks hold open calls while the director has the circuit.
+  if (flightNow(s) || traveling(s)) {
+    // Other operators cover the floor while the director has the scope.
     for (const t of s.queue) {
       t.due++
       if (t.ready != null && t.ready >= s.time) t.ready++
       if (t.deskAt != null) t.deskAt++
     }
-    tickAir(s)
+    if (flightNow(s)) tickFlight(s, s.crisis.book.at(-1))
+    else tickAir(s)
     return true
   }
   let stop = false
@@ -690,6 +692,10 @@ function step(s) {
 export function advance(s, ticks) {
   if (!Number.isInteger(ticks) || ticks < 1 || s.done) return 0
   const start = s.time
+  if (flightNow(s)) {
+    while (!s.done && flightNow(s)?.stage === 'live' && s.time - start < ticks) step(s)
+    return s.time - start
+  }
   if (traveling(s)) {
     while (!s.done && traveling(s) && s.time - start < ticks) step(s)
     return s.time - start
@@ -789,8 +795,15 @@ export function delay(s, preview = false) {
 function run(s, key, v) {
   if (s.done) return false
   if (key === 'response' && !v) return includeResponse(s)
-  if (onCall(s) && activeAir(s)) {
-    if (key !== 'air' || !airOrder(s, v)) return false
+  // Upgrade only subsequent incidents. Replay all calls already recorded.
+  if (key === 'flight' && !v && s.crisis?.response && !s.crisis.flight) {
+    s.crisis.flight = true
+    shareOpening(s)
+    return true
+  }
+  if (onCall(s) && (flightNow(s) || activeAir(s))) {
+    if (key !== 'air') return false
+    if (flightNow(s) ? !flightOrder(s, s.crisis.book.at(-1), v) : !airOrder(s, v)) return false
     if (v === 'finish' && s.serial === 2) {
       // Jean takes the routine handoff and count while you have the pilots.
       // Run the ordinary entries so the roster, tape and random stream agree.
@@ -974,11 +987,22 @@ function run(s, key, v) {
         return true
       }
       finish(s, t, ok)
+      shareOpening(s)
       return true
     }
     default:
       return false
   }
+}
+function shareOpening(s) {
+  if (!s.crisis?.flight || s.crisis.book.length || s.outcome?.serial !== 2 || !s.outcome.ok) return
+  const m = track(s, '59')
+  if (m?.code !== 'UNK') return
+  m.code = 'RPT'
+  m.early = true
+  m.stamp = s.time
+  s.outcome.sent = m.id
+  reportUnknown(s, m.id, true)
 }
 export function issue(s, key, v = '') {
   if (typeof v !== 'string' || !run(s, key, v)) return false

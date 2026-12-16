@@ -17,11 +17,15 @@ import { incidentSlip } from './incident-desk.js'
 import { onCall, liveCase } from './incident-model.js'
 import { activeAir } from './air-watch.js'
 import { responseFrame, airSlip } from './air-desk.js'
+import { flightNow } from './flight-model.js'
+import { flightFrame } from './flight-glass.js'
+import { flightSlip } from './flight-desk.js'
 
 export const key = (k, title, v = '', style = '', disabled = false) =>
   `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
 const minutes = (t) => clock(Math.max(t, 0)).slice(3)
 export function frame(s, view) {
+  if (flightNow(s)) return flightFrame(s, view, liveCase(s))
   if (onCall(s) && activeAir(s)) return responseFrame(s, view, liveCase(s))
   const t = current(s)
   const call = onCall(s) && liveCase(s)
@@ -205,9 +209,18 @@ function paperSlip(s, t) {
   )
 }
 
-export function consoleSlip(s, site = 'all') {
+export function consoleSlip(s, site = 'all', options = {}) {
+  if (flightNow(s)) return flightSlip(s, liveCase(s), { slip, key }, options)
   if (onCall(s) && activeAir(s)) return airSlip(s, liveCase(s), { slip, key })
   const mostRecent = s.crisis?.book.at(-1)
+  if (mostRecent?.flight && !mostRecent.day && mostRecent.closed === s.time && !s.queue.length)
+    return slip(
+      'Boston · Watch resumed',
+      'The crew after 59',
+      '<p>' + mostRecent.consequence + ' Frank needs help in the computer room.</p>',
+      next('Assign the night crew'),
+      clock(s.time),
+    )
   if (mostRecent?.air && !mostRecent.day && mostRecent.closed === s.time && !s.queue.length)
     return slip(
       'Boston · Watch resumed',

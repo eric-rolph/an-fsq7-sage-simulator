@@ -5,6 +5,122 @@
 .air-watch [data-act='map'] {
   display: none;
 }
+.flight-watch .scope-keys [data-act='map'] {
+  display: flex;
+}
+.flight-bank {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  border: 1px solid #58747e;
+  border-radius: 4px;
+  padding: 8px;
+  background: linear-gradient(#2c4350, #1b303b);
+  box-shadow:
+    inset 0 1px #8eb0bf55,
+    0 2px #07151d;
+}
+#scope-room #network .flight-bank button {
+  --caption: 17px;
+  padding: 9px 3px;
+  border: 1px solid #48616c;
+  background: #0b1b22;
+  box-shadow: inset 0 2px 5px #020a10;
+}
+#scope-room #network .flight-bank button[aria-pressed='true'] {
+  border-color: #a6e7da;
+  color: #aeffef;
+  background: #153635;
+  box-shadow: inset 0 -3px #88d2be;
+}
+.flight-bank button strong {
+  color: #ffbf78;
+  font:
+    500 clamp(17px, 1.6vw, 24px)/1.1 Mono,
+    monospace;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 8px #ff993e55;
+}
+.flight-bank button.urgent strong {
+  color: #ff966e;
+}
+.flight-bank button.safe strong {
+  color: #a7eedb;
+}
+.flight-bank button small {
+  color: #beccd2;
+  font:
+    600 14px/1.1 Barlow,
+    sans-serif;
+  letter-spacing: 0.07em;
+}
+.flight-watch .plot-keys:empty {
+  display: none;
+}
+.flight-watch #headset.talking b::after {
+  content: 'Live';
+}
+@media (orientation: portrait), (max-height: 780px), (max-width: 940px) {
+  .flight-bank {
+    gap: 4px;
+    padding: 4px;
+  }
+  #scope-room #network .flight-bank button {
+    --caption: 14px;
+    padding: 6px 2px;
+    gap: 3px;
+  }
+  .flight-bank button small {
+    font-size: 12px;
+  }
+  #scope-room.flight-watch #headset {
+    padding: 7px 10px;
+    font-size: 14px;
+    line-height: 1.22;
+  }
+  #scope-room.flight-watch .plot-ticket {
+    padding: 10px 12px;
+  }
+  #scope-room.flight-watch .plot-ticket h1 {
+    font-size: 23px;
+  }
+  #scope-room.flight-watch .plot-ticket p {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .flight-watch .plot-ticket p.pencil {
+    margin-top: 0.5em;
+    padding-top: 0.5em;
+  }
+  #scope-room.flight-watch #copy,
+  .flight-watch .picture-desk {
+    gap: 7px;
+  }
+  #scope-room.flight-watch .plot-keys button:not(#headset) {
+    font-size: 17px;
+    min-height: 44px;
+    padding: 6px;
+  }
+}
+@media (max-width: 480px) {
+  #scope-room.flight-watch .picture-metal {
+    height: clamp(240px, 100svh - 510px, 96vw);
+  }
+  #scope-room.flight-watch #timer button {
+    padding-inline: 5px;
+  }
+  .flight-watch #timer svg {
+    display: none;
+  }
+}
+@media (max-height: 735px) and (orientation: portrait) {
+  #scope-room.flight-watch #headset span {
+    display: none;
+  }
+  #scope-room.flight-watch .plot-ticket p {
+    font-size: 14px;
+  }
+}
 .air-lines,
 .flight-state {
   display: flex;
@@ -158,7 +274,7 @@
   padding: 10px 6px;
 }
 @media (orientation: portrait), (max-width: 920px), (max-height: 690px) {
-  #scope-room.incident #network {
+  #scope-room.incident:not(.air-watch) #network {
     display: none;
   }
   #scope-room .picture-metal .power-tag.warning {
