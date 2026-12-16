@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import test from 'node:test'
 import { create, current } from '../../game/center/picture-model.js'
-import { clips, recording } from '../../game/center/picture-voice.js'
+import { clips, recording, deskCue } from '../../game/center/picture-voice.js'
+import { clips as desks } from '../../game/center/watch-floor.js'
 import { dispatches } from '../../game/center/sector-duties.js'
 
 test('the picture intercom has a continuous cue sheet for its own sound file', () => {
@@ -16,6 +17,34 @@ test('the picture intercom has a continuous cue sheet for its own sound file', (
   }
   // The 64 kb/s constant-rate reel includes a few frames of padding and tags.
   assert.ok(Math.abs(statSync(source).size / 8000 - end) < 0.15)
+})
+
+test('the voice at each desk responds to workload, fatigue and the ruling', () => {
+  for (const team of [0, 1, 2]) {
+    const s = create()
+    s.tour.team = team
+    const [identification, liaison, shop] = s.tour.teams[team].names
+    const t = current(s)
+    t.serial = 6
+    t.ready = 0
+    const speaker = (modal = '') => desks[deskCue(s, modal)][2]
+    assert.equal(speaker('machine'), shop)
+    assert.equal(speaker(), identification)
+    t.kind = 'pass'
+    assert.equal(speaker(), liaison)
+    s.world.fatigue[1] = 67
+    assert.equal(deskCue(s, ''), team + '-call-tired')
+    assert.equal(speaker(), liaison)
+    s.world.fatigue[1] = 20
+    t.due = 7
+    assert.equal(deskCue(s, ''), team + '-call-busy')
+    assert.equal(speaker(), liaison)
+    s.outcome = { serial: 6, ok: true, ruling: 'transfer' }
+    assert.equal(speaker(), liaison)
+    s.outcome.ok = false
+    assert.equal(speaker(), identification)
+    assert.equal(deskCue(s, 'log'), null)
+  }
 })
 
 test('the spoken introduction and news calls agree with the watch on duty', () => {

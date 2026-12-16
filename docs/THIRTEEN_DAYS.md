@@ -1,6 +1,6 @@
 # SAGE • Thirteen Days
 
-[Take the scope](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Earlier campaign and save](ARCHIVED_WATCH.md) · [Game room](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+[Take the scope](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html) · [Resume the previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) · [Earlier campaign and save](ARCHIVED_WATCH.md) · [Game room](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
 Boston Air Defense Sector, midnight on October 16, 1962. Your crew shares one picture of the aircraft in the sector. If an operator puts the same identity on two tracks, the error goes upstairs to Division. If the next sector has yet to accept a handover, Boston still owes a report.
 
@@ -13,7 +13,7 @@ The watch runs continuously for thirteen days. Your relief inherits the open tra
 3. When the name appears twice, touch both symbols. The line connects the entries you selected. Ask the desk which track still has a confirmed identity.
 4. Check the handover. Has the other sector agreed to carry the track? Your answer changes Boston’s count.
 
-The first three entries wait for you. If a choice comes back, read the correction and try again. After that, a disputed entry costs six points of confidence and a late one costs four. The next watch can inherit either problem. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
+The first three entries wait for you. If a choice comes back, read the correction and try again. Watch what happens to 59 when Division asks for your first count. After the opening, a disputed routine entry costs six points of confidence and a late one costs four. Assign someone to Records to clear the backlog or handle a returned entry on the scope.
 
 ### Reading the game display
 
@@ -29,17 +29,25 @@ The first three entries wait for you. If a choice comes back, read the correctio
 
 For a group request, select the symbols on the glass. Touch a symbol again to remove it from the group. The number on the submit key is **your count**. The computer leaves the choice to you.
 
+### Sign the daily report
+
+At 00:45, open **Work the report** on the duty board. Read the offered flights and the signed receipts, then touch the aircraft Boston still carries. Track numbers and flight names are different. Match the name on the slip to the name beside a symbol. The dim symbols without labels are outside this report.
+
+Later you’ll compare the current picture with a previous count, check a reserve list after an exercise and reconcile two copies of an amended sheet. If the chief has already taken over, **Across shifts** brings you back for these reports. **Emergencies** lets the chief sign them.
+
+**Check** buys a second opinion on your marks for one priority line. Signing correctly yourself earns four points of confidence. A correct crew report earns two. A late or disputed report costs eight. Before time advances you can spend a line to file one correction. You still lose the confidence and the original entry stays in the duty log. A correction can restore a clean handover but earns no time on a staffing assignment.
+
 ## Direct the shift
 
-**Keep watch** leaves you at the console. When two entries overlap, the numbered keys above the slip show what’s waiting. Switch between them while a reply is outstanding. A priority line gets a faster reply at the cost of a limited line and more strain on the desk.
+**Keep watch** leaves you at the console. When two entries overlap, the numbered keys above the slip show what’s waiting. A call advances the clock to the reply or the next interruption. Check both deadlines before choosing an ordinary call. Priority takes 16 seconds and costs one line and more operator fatigue. The **Delegate** key shows the chief’s estimated risk of an error on the current entry. It hands over all open entries.
 
 **Delegate to crew** opens the command desk. Choose how often to hear from the watch chief.
 
 | Setting | When you return |
 | --- | --- |
 | One shift | Difficult entries, staffing decisions, news and the next change of watch |
-| Across shifts | A crowded board, a returned entry, duty assignments, major news or trouble in the computer room |
-| Emergencies | The chief files routine results in the book. A serious interruption can still bring you back |
+| Across shifts | A daily report, a crowded board, a returned entry, duty assignments, major news or trouble in the computer room |
+| Emergencies | The chief signs routine reports. Major news, a returned daily report or serious trouble can still bring you back |
 
 **Until needed** runs the clock straight to the next interruption. You can also run at 1×, 8×, 60×, 600×, 3,600× or 14,400×. One second at top speed covers four hours. A request for your attention stops the clock. You can pause to read, go over the roster or switch computers.
 
@@ -47,7 +55,11 @@ For a group request, select the symbols on the glass. Touch a symbol again to re
 
 At 00:45 the first staffing decision comes in. Choose a job for the relief crew, then give the operators on duty a standing order. Compare the expected finish time to the deadline. Putting both crews on the same job gets it done sooner but makes the other job wait. Orders follow a crew the next time it comes on shift.
 
-**Take a track** brings you back to the running air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
+**Split jobs** puts the two crews on separate jobs. **Work the report** or **Take a track** brings you back to the air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
+
+**Overtime** calls in the next shift for up to 45 minutes. Each of their three operators starts that shift with 24 extra fatigue, up to the maximum of 100. You have three calls for the campaign and can use one per assignment.
+
+For a **clean handover**, sign all 13 reports, finish at least 22 of 26 assignments on time, clear the files at Records and end with confidence at 75 or better.
 
 The **Duty log** shows disputed and late entries, jobs finished on time and the record of every shift. At midnight on October 29 the next crew signs for the picture. Your work changes the handover. The historical agreement remains fixed.
 
@@ -63,7 +75,7 @@ You play a composite of a console operator and a shift supervisor. The game star
 
 Click the SAGE badge or press **Esc** for the watch menu. **I** opens the index. **N** advances when the next key is available. **D** opens the command desk. **Space** pauses or runs after the opening. Switching tabs suspends play. Returning to a saved tour leaves the clock stopped.
 
-This campaign keeps its journal in `sage.picture.v1` in this browser. **New campaign** asks before replacing it. Open **Earlier campaign and save** for `sage.continuous.v1`. The [evening campaign](EVENINGS.md), [three nights](AIR_DEFENSE_WATCH.md) and [film archive](RADAR_WATCH.md) keep separate saves.
+This campaign keeps its journal in `sage.picture.v2` in this browser. **New campaign** asks before replacing it. The SAGE menu opens [Previous air picture and save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) for `sage.picture.v1` and **Earlier campaign and save** for `sage.continuous.v1`. The [evening campaign](EVENINGS.md), [three nights](AIR_DEFENSE_WATCH.md) and [film archive](RADAR_WATCH.md) keep separate saves.
 
 ## Running the checks
 
@@ -81,4 +93,4 @@ uv run python tests/night-shift/check_cpu.py
 
 The [watch model](../game/center/picture-model.js) runs at eight seconds per step. Clock playback, time compression, delegation and save recovery use the same transitions. The glass uses the [existing display renderer](../game/center/glass.js) and [animated illustration paths](../game/center/crisis-sky.js). The [shift simulation](../game/center/continuous-plant.js) carries fatigue and computer load across reliefs. [Forecasts](../game/center/director-model.js) use the same work calculation as committed orders. The [daily assignments and dispatches](../game/center/sector-duties.js) include references for the public news items.
 
-The Chrome test selects moving symbols directly on the canvas, checks feedback and reloads, changes compression, takes the October 22 count and reaches all 39 shifts. Pass a deployed site root with a trailing slash to check GitHub Pages.
+The Chrome test selects moving symbols on the canvas, compares all thirteen printed reports with the visible labels, deliberately files and corrects a disputed report, calls in overtime and reaches all 39 shifts. It also resumes each air picture independently. Pass a deployed site root with a trailing slash to check GitHub Pages.

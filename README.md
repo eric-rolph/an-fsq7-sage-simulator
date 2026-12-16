@@ -10,7 +10,9 @@ In **Thirteen Days**, work a SAGE console and direct the sector watch through th
 
 Choose **Command desk** to set standing orders and decide when the chief should interrupt you. On October 22, as Kennedy addresses the country, the evening crew needs relief and Division wants a fresh count. Take the scope yourself to free an operator, or leave the work to the crew and live with the report they send.
 
-The [guide](docs/THIRTEEN_DAYS.md) separates the historical setting from the fictional console cases. The [earlier continuous campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive) retains its own save.
+Each day, compare the signed slips with the labels on the glass. A withdrawn signature can put an aircraft back on Boston’s count. If the job board runs short, call the next crew in early and they’ll carry that fatigue into their own watch.
+
+The [guide](docs/THIRTEEN_DAYS.md) separates the historical setting from the fictional console cases. The [previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) and [earlier continuous campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive) retain their own saves.
 
 The [evening campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) and [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) keep their separate saves.
 

@@ -31,3 +31,30 @@ export const clips = {
   '1-watch2': [52.1244, 53.4254, 'Bill', 'I’ll take it from here.'],
   '2-watch2': [53.4254, 55.4483, 'Mae', 'Mae here. You’re relieved.'],
 }
+
+// Use the same cast as the longer intercom reel. Only desk calls that
+// match the current watch belong here. No file, name or answer is spoken
+// until the player has committed the entry.
+export function deskCue(s, modal) {
+  const team = s.tour.team
+  const cue = (name) => team + '-' + name
+  if (modal === 'machine') return cue('warm')
+  if (modal || s.tour.auto || s.done) return null
+  const t = s.queue.find((q) => q.serial === s.active) ?? s.queue[0]
+  const r = s.outcome
+  if (r) {
+    if (r.serial <= 3) return null
+    if (!r.ok) return cue(r.serial % 2 ? 'wrong' : 'wrong2')
+    if (r.ruling === 'transfer') return cue('handoff')
+    if (r.kind === 'identity') return cue(r.ruling === 'post' ? 'known' : 'unknown')
+    return null
+  }
+  if (!t || t.serial <= 3 || t.paper) return null
+  if (t.review && !t.marks.length) return cue(t.serial % 2 ? 'amend' : 'amend2')
+  if (t.ready == null || t.ready > s.time || ['exercise', 'summary'].includes(t.kind)) return null
+  const pass = t.kind === 'pass'
+  const desk = pass ? 'call' : 'reply'
+  if (s.world.fatigue[pass ? 1 : 0] >= 55) return cue(desk + '-tired')
+  if (s.queue.length > 1 || t.due - s.time < 8) return cue(desk + '-busy')
+  return t.serial % 3 === 0 ? cue(desk + (t.serial % 2 ? '' : '2')) : null
+}

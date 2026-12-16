@@ -6,7 +6,7 @@
 
 The new [cue sheet](../game/center/picture-voice.js) contains 26 synthetic recordings. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. All of these parts are fictional. Select the intercom to hear the current line again. Every report can be worked with the sound off.
 
-The cast and recording process are shared with the earlier watch. The examples below refer to that [archived campaign](ARCHIVED_WATCH.md).
+The two air picture editions also use selected performances from the [existing intercom recording](../game/center/watch-floor.js). The operator answering a request changes with the crew and the desk. Overlapping calls, fatigue and short deadlines affect the take you hear. A returned entry, a confirmed handover and a call from the computer room each have their own responses. The examples below refer to the [archived campaign](ARCHIVED_WATCH.md).
 
 ## Earlier watch
 

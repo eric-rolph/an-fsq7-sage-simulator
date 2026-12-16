@@ -1,6 +1,7 @@
 """Work the actual CRT with a mouse or touch, then run all 39 shifts in Chrome."""
 
 import argparse
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -65,9 +66,64 @@ def play(page, root, width, pictures):
     def mark_new():
         entries = [p for p in symbols() if "NEW" in p["lines"]]
         assert len(entries) in (2, 3)
+        if "16 OCT" in page.locator("#calendar").inner_text():
+            assert "59" in [p["id"] for p in entries]
         for p in entries:
             tap(p["x"], p["y"])
         press("file", "send")
+
+    def work_report():
+        # Read only the carbon copy and labels, as a player would.
+        rows = copy.locator("dl.carbon > div").evaluate_all(
+            "(rows) => rows.map(r=>[r.firstChild.textContent, r.lastChild.textContent])"
+        )
+        assert rows, copy.inner_text()
+        slip = {label: line.split() for label, line in rows}
+        records = [p for p in symbols() if p["lines"]]
+        assert 3 <= len(records) <= 5
+        signed = dict(re.findall(r"(\d\d) ([A-Z]+\d+)", " ".join(line for _, line in rows)))
+
+        def include(p):
+            number, code = p["lines"]
+            if "Offered" in slip:
+                return code not in slip["Signed for"] or code in slip.get("Withdrawn", [])
+            if "Last count" in slip:
+                return code == "UNK" and number not in slip["Last count"]
+            if "Reserve" in slip:
+                return code.startswith("EX") and code not in slip["Reserve"]
+            if "" in slip:
+                return code != signed[number]
+            return number not in signed and code in signed.values()
+
+        marks = [p for p in records if include(p)]
+        assert marks
+        correcting = page.locator("#calendar").inner_text().startswith("18")
+        if correcting:
+            extra = next(p for p in records if not include(p))
+            tap(extra["x"], extra["y"])
+            press("file", "send")
+            expect(dialog).to_contain_text("Confidence −8")
+            shot("disputed")
+            press("correct")
+            reload()
+            expect(copy).to_contain_text("Correction")
+            assert records == [p for p in symbols() if p["lines"]]
+        for p in marks:
+            tap(p["x"], p["y"])
+        expect(copy.locator(".pen-count")).to_contain_text(marks[0]["id"])
+        if len(records) == 3:
+            assert [p["id"] for p in marks] == ["47"]
+            press("audit")
+            expect(copy).to_contain_text("agrees")
+            reload()
+            expect(copy).to_contain_text("agrees")
+        shot("report-" + page.locator("#calendar").inner_text()[:2])
+        press("file", "send")
+        if correcting:
+            expect(dialog).to_contain_text("accepted the correction")
+            assert not dialog.locator('[data-act="correct"]').count()
+        else:
+            expect(dialog).to_contain_text("freed an operator")
 
     def reload():
         page.reload()
@@ -79,6 +135,12 @@ def play(page, root, width, pictures):
     page.clock.run_for(1000)
     expect(clock).to_have_text("00:00:00")
     shot("start")
+    if touch:
+        press("display")
+        press("grid")
+        expect(dialog).to_contain_text("Grid · Off")
+        press("grid")
+        press("close")
     tap(768, 339)
     expect(copy).to_contain_text("brackets")
     press("request")
@@ -126,11 +188,7 @@ def play(page, root, width, pictures):
     expect(dialog).to_contain_text("Both jobs are on schedule")
     press("cover")
     shot("cover")
-    number = copy.locator("h1").inner_text().split()[-1].rstrip("?")
-    mark(number)
-    press("request", "priority")
-    press("file", "hold" if "No acknowledgment" in copy.inner_text() else "transfer")
-    expect(dialog).to_contain_text("freed an operator")
+    work_report()
     shot("credit")
     press("commit")
     press("next")
@@ -152,6 +210,7 @@ def play(page, root, width, pictures):
     press("mode", "command")
     press("delegate")
     news = []
+    reports = {"16"}
     for _ in range(240):
         if dialog.is_visible():
             title = dialog.locator("h2").inner_text().lower()
@@ -167,14 +226,18 @@ def play(page, root, width, pictures):
             if "moscow accepts" in title:
                 news.append("Moscow")
                 shot("agreement")
-            if "division wants the picture" in title and dialog.locator('[data-act="cover"]').count():
-                shot("oct22")
+            day = page.locator("#calendar").inner_text()[:2]
+            if day not in reports and dialog.locator('[data-act="cover"]').count():
+                if day == "22":
+                    shot("oct22")
+                if day == "27":
+                    dialog.locator(".pr-call > summary").click()
+                    press("overtime")
+                    expect(dialog).to_contain_text("worked 45 min overtime")
+                    shot("overtime")
                 press("cover")
-                expect(copy).to_contain_text("Report new unknowns")
-                shot("count")
-                mark_new()
-                expect(dialog).to_contain_text("freed an operator")
-                shot("report")
+                work_report()
+                reports.add(day)
                 press("commit")
             elif dialog.locator('[data-act="commit"]').count():
                 press("commit")
@@ -186,7 +249,9 @@ def play(page, root, width, pictures):
             press("delegate")
         else:
             press("next")
+    assert len(reports) == 13
     expect(dialog).to_contain_text("312 hours")
+    expect(dialog).to_contain_text("13 of 13 special reports accepted")
     assert news == ["Kennedy", "NORAD", "Moscow"]
     expect(clock).to_have_text("00:00:00")
     reload()
@@ -197,6 +262,17 @@ def play(page, root, width, pictures):
     expect(dialog).to_contain_text("Duty assignments · 26")
     shot("book")
     press("close")
+    expect(dialog).to_contain_text("Sector handover")
+    current_save = page.evaluate("localStorage.getItem('sage.picture.v2')")
+    page.goto(root + "center/live.html?picture=1")
+    expect(copy).to_contain_text("Unidentified track 47")
+    press("index")
+    press("pen", "47")
+    press("request")
+    reload()
+    expect(copy).to_contain_text("AF261")
+    assert page.evaluate("localStorage.getItem('sage.picture.v2')") == current_save
+    page.goto(root + "center/live.html")
     expect(dialog).to_contain_text("Sector handover")
     print(width, "passed direct light-gun input, 312 hours, 39 shifts, 26 jobs and reload", flush=True)
 

@@ -115,8 +115,11 @@ function boxDistance(x, y, b) {
 // A three-line format beside a cross, as in tabular_track_display.js.
 // Prefer the middle line level with the point, on the side away from its
 // stroke. Stack above/below if the glass edge or another card intervenes.
-function arrange(records, cell) {
-  const gap = 8.5 * cell
+export function arrange(records, cell, picture = false, symbols = records) {
+  const gap = (picture ? 11 : 8.5) * cell
+  // A track label must be closer to its own mark than to a neighbour.
+  // Leave enough black glass for the phosphor bloom between adjacent rows.
+  const clearance = (picture ? 3.5 : 2) * cell
   const choices = records.map((p) => {
     const w = cell * (p.columns * 6.25 - 1.25)
     const h = cell * (p.lines.length * 9 - 2)
@@ -136,6 +139,13 @@ function arrange(records, cell) {
       [p.x - w, below[1]],
       [p.x, below[1]],
     ]
+    if (picture) {
+      // Give a crowded mark four diagonal ways out before shrinking type.
+      const offset = 8.8 * cell
+      for (const x of [p.x - offset - w, p.x + offset]) {
+        options.push([x, p.y - offset - h], [x, p.y + offset])
+      }
+    }
     // The new hour-long replay supplies a stable side for each flight.
     // Retain it while zoomed too, unless it would run outside the glass.
     const preferred = { left, right, above, below }[p.side]
@@ -143,8 +153,10 @@ function arrange(records, cell) {
       const box = { x, y, w, h, cell, cost: i + (preferred && options[i] !== preferred ? 30 : 0) }
       const far = Math.hypot(Math.abs(x + w / 2 - 500) + w / 2, Math.abs(y + h / 2 - 500) + h / 2)
       box.cost += Math.max(0, far - 469) * 50
-      for (const q of records) {
-        box.cost += Math.max(0, gap - boxDistance(q.x, q.y, box)) * 25
+      const neighbourGap = picture ? boxDistance(p.x, p.y, box) + 3 * cell : gap
+      for (const q of symbols) {
+        const space = q === p ? gap : neighbourGap
+        box.cost += Math.max(0, space - boxDistance(q.x, q.y, box)) * 25
         box.cost += Math.max(0, cell * 2 - boxDistance(q.x + q.vx, q.y + q.vy, box))
       }
       return box
@@ -155,7 +167,7 @@ function arrange(records, cell) {
   // needs that spot, so allow earlier choices to move out of the way.
   const cards = []
   const overlap = (a, b) => Math.min(a.x + a.w - b.x, b.x + b.w - a.x, a.y + a.h - b.y, b.y + b.h - a.y)
-  const free = (box) => box.cost < 100 && !cards.some((a) => overlap(a, box) > -cell * 2)
+  const free = (box) => box.cost < 100 && !cards.some((a) => overlap(a, box) > -clearance)
   let tries = 0
   function place(i) {
     if (i === choices.length) return true
@@ -172,7 +184,7 @@ function arrange(records, cell) {
   }
 
   if (!place(0)) {
-    if (cell > 3) return arrange(records, cell * 0.95)
+    if (cell > 3) return arrange(records, cell * 0.95, picture, symbols)
     for (const { p, boxes } of choices) {
       for (const box of boxes) {
         for (const a of cards) {
@@ -254,11 +266,11 @@ function layout(view, cell) {
       marked: marked.includes(id),
     })
   }
-  if (labels)
-    arrange(
-      points.filter((p) => p.lines.length),
-      cell,
-    )
+  if (labels) {
+    const cards = points.filter((p) => p.lines.length)
+    // Unlettered traffic stays on the glass behind a Division report.
+    arrange(cards, cell, view.picture, view.picture ? points : cards)
+  }
   return points
 }
 
@@ -375,7 +387,7 @@ function image(size, base, view, points, cell) {
   function bloom(layer, color) {
     c.globalAlpha = Math.min(1, 0.82 * view.bright)
     c.shadowColor = color
-    c.shadowBlur = size * cell * 0.0025
+    c.shadowBlur = size * cell * (view.picture ? 0.00175 : 0.0025)
     c.drawImage(layer.canvas, 0, 0, 1000, 1000)
     c.shadowBlur = 0
     if (view.bright > 1.22) {
@@ -415,8 +427,13 @@ export function mountGlass(canvas, getView, onPick) {
     flashedAt,
     points = []
   let width = 0,
-    size = 0
+    size = 0,
+    cell = 0
+  let pointer,
+    hover,
+    previewEnabled = false
   function resize() {
+    pointer = null
     width = canvas.getBoundingClientRect().width
     size = Math.min(1800, Math.max(800, Math.round(width * Math.max(1.5, devicePixelRatio))))
     canvas.width = canvas.height = size
@@ -427,7 +444,11 @@ export function mountGlass(canvas, getView, onPick) {
   function paint(now) {
     const view = getView()
     if (!view || !width) return
-    const cell = Math.max(2.9, Math.min(5.25, 1660 / width))
+    if (view.picture && !previewEnabled) {
+      canvas.addEventListener('pointermove', preview)
+      canvas.addEventListener('pointerleave', preview)
+      previewEnabled = true
+    }
     const key = JSON.stringify(view)
     const changed = key !== sceneKey
     if (changed) {
@@ -442,7 +463,13 @@ export function mountGlass(canvas, getView, onPick) {
         flashedAt = view.reduced ? null : now
       }
       const previous = points
+      cell = view.picture
+        ? Math.max(3.05, Math.min(6.35, 1860 / width))
+        : Math.max(2.9, Math.min(5.25, 1660 / width))
       points = layout(view, cell)
+      // If the label solver reduced the type, keep the selection corners
+      // and waiting rings at the same pitch so they don't cross the text.
+      if (view.picture) cell = points.find((p) => p.box)?.box.cell ?? cell
       for (const p of points) {
         if (p.copy)
           p.since = freshSince(
@@ -454,10 +481,27 @@ export function mountGlass(canvas, getView, onPick) {
       cueMask = points.some((p) => p.copy) ? openSpace(points, cell, false) : null
       scene = image(size, base, view, points, cell)
     }
+    const previousHover = hover
+    hover = view.picture && pointer ? nearest(pointer) : null
     const cue = points.some((p) => p.queued || p.guide || p.since !== undefined)
-    if (!changed && flashedAt === null && (!cue || view.reduced)) return
+    if (!changed && previousHover === hover && flashedAt === null && (!cue || view.reduced)) return
     ctx.clearRect(0, 0, 1000, 1000)
     ctx.drawImage(scene, 0, 0, 1000, 1000)
+    // Preview the same symbol and lettering that a click would select. This
+    // never moves the pen, marks the glass or advances the simulation.
+    if (hover) {
+      ctx.save()
+      radial(ctx, hover.x, hover.y, 12 * cell, [
+        [0, '#ffd18270'],
+        [1, '#ffae3900'],
+      ])
+      if (hover.box) {
+        const b = hover.box
+        ctx.fillStyle = '#ffe1a6'
+        ctx.fillRect(b.x, b.y + b.h + b.cell, b.w, 0.78 * b.cell)
+      }
+      ctx.restore()
+    }
     if (flashedAt === null && !cue) return
     const age = flashedAt === null ? Infinity : now - flashedAt
     if (age >= FLASH_MS + points.length * 52 || view.reduced) flashedAt = null
@@ -488,21 +532,31 @@ export function mountGlass(canvas, getView, onPick) {
     animation = requestAnimationFrame(loop)
   }
 
-  function pick(event) {
+  function position(event) {
     const rect = canvas.getBoundingClientRect()
     const x = ((event.clientX - rect.left) * 1000) / rect.width
     const y = ((event.clientY - rect.top) * 1000) / rect.height
-    if (distance(x, y) > 492) return
-    let best = Math.max(21, 16000 / rect.width)
+    return { x, y, reach: Math.max(21, 16000 / rect.width) }
+  }
+  function nearest({ x, y, reach }) {
+    if (distance(x, y) > 492) return null
+    let best = reach
     let pen = null
     for (const p of points) {
       const d = Math.min(Math.hypot(p.x - x, p.y - y), p.box ? boxDistance(x, y, p.box) : Infinity)
       if (d < best) {
         best = d
-        pen = p.id
+        pen = p
       }
     }
-    if (pen) onPick(pen)
+    return pen
+  }
+  function pick(event) {
+    const pen = nearest(position(event))
+    if (pen) onPick(pen.id)
+  }
+  function preview(event) {
+    pointer = event.type === 'pointermove' && event.pointerType === 'mouse' ? position(event) : null
   }
 
   const observer = new ResizeObserver(resize)
@@ -514,5 +568,7 @@ export function mountGlass(canvas, getView, onPick) {
     observer.disconnect()
     cancelAnimationFrame(animation)
     canvas.removeEventListener('click', pick)
+    canvas.removeEventListener('pointermove', preview)
+    canvas.removeEventListener('pointerleave', preview)
   }
 }
