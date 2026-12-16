@@ -4,7 +4,7 @@ import { SectorVoice, dialogue as shortAudio } from './sector-voice.js'
 import { CrisisVoice, dialogue as longAudio } from './crisis-voice.js'
 import * as detail from './director-desk.js'
 import { forecast } from './director-model.js'
-import { FloorChannel, floorKeys, spoken, conversation } from './floor-channel.js'
+import { FloorChannel, floorKeys, deskKeys, spoken, conversation } from './floor-channel.js'
 import * as watch from './continuous-desk.js'
 import { continuous, recover, snapshot, elapse, instruct, SHIFT, END } from './continuous-model.js'
 import * as book from './crisis-desk.js'
@@ -185,7 +185,8 @@ let mute = storage('sage.live.muted') === 'true',
   lastVoiceAt = -Infinity,
   modal = ''
 const view = {
-  selected: null,
+  selected:
+    begun && s.tour?.progressive && !s.tour.auto ? open(s).find((t) => t.correction)?.id || null : null,
   filter: 'all',
   zoom: 1,
   bright: 1.12,
@@ -231,7 +232,7 @@ function speak(id, play = true, force = false, event = { voice: id }) {
     if (s.tour.auto || (rate > 60 && !paused && begun) || floor.replies) return
     const speakerCue = s.tour.team + '-' + id
     const count = turns.get(speakerCue) || 0
-    const keys = floorKeys(s.tour.team, event, count % 2 === 1)
+    const keys = deskKeys(s, event, count, open(s).length > 1)
     if (!keys.length) return
     if (play) turns.set(speakerCue, count + 1)
     // When the player works quickly, keep only the most recent routine reply.
@@ -346,6 +347,11 @@ function handleEvents() {
 }
 function action(...args) {
   if (!send(s, ...args)) return
+  const t = active()
+  if (round && args[0] === 'file' && t?.correction && !t.closed) {
+    paused = true
+    fraction = 0
+  }
   cue(args[0] === 'file' ? (active()?.correct ? 'route' : 'lost') : 'select')
   handleEvents()
 }
@@ -378,7 +384,7 @@ function card(meta, by, title, copy, keys) {
 }
 const pair = (a, b) => '<div class="pair">' + a + b + '</div>'
 const header = (left, right) => `<div class="st-heading"><label>${left}</label><span>${right}</span></div>`
-function deskKey(t, d) {
+function deskKey(t, d, note) {
   const pending = booked(s, t, d)
   const time = eta(s, t, d)
   const called = answered(t, d)
@@ -391,7 +397,7 @@ function deskKey(t, d) {
     'ask',
     desks[d] + '<small>' + sub + '</small>',
     d,
-    'receiver' + (called ? ' received' : pending ? ' busy' : ''),
+    'receiver' + (called ? ' received' : pending ? ' busy' : note?.key === d ? ' suggested' : ''),
     called || !!pending,
   )
 }
@@ -558,7 +564,11 @@ function consolePanel() {
             ? 'Find ' + cmd.code + ' on the glass.'
             : decision(s)
               ? 'The chief is waiting on the command line.'
-              : 'Quiet on the circuit. Check the computer room or skip ahead.') +
+              : s.tour?.progressive && t.serial <= 3
+                ? t.serial < 3
+                  ? 'Choose Next event, then select the new diamond.'
+                  : 'Delegate the watch to the night crew, or keep taking calls yourself.'
+                : 'Quiet on the circuit. Check the computer room or skip ahead.') +
         '</p>' +
         reliefNote(),
       pair(
@@ -606,14 +616,29 @@ function consolePanel() {
       key('rush', 'Rush ' + (q.desk === 'idDesk' ? 'ID' : 'Liaison'), q.desk, 'mini', s.lines === 0),
     )
     .join('')
-  const actionable = have ? 'Report to command' : t.pending ? 'Await a reply' : 'Ask a desk first'
+  const note = round ? watch.deskNote(s, t) : null
+  const actionable = t.correction
+    ? 'Correct your report'
+    : have
+      ? 'Report to command'
+      : t.pending
+        ? 'Await a reply'
+        : 'Ask a desk first'
   const ordersRow = Object.entries(orders)
-    .map(([name, verb], i) => key('file', '<small>' + (i + 1) + '</small>' + verb, name, 'issue', !have))
+    .map(([name, verb], i) =>
+      key(
+        'file',
+        '<small>' + (i + 1) + '</small>' + verb,
+        name,
+        note?.key === name ? 'issue suggested' : 'issue',
+        !have,
+      ),
+    )
     .join('')
   const body =
     header('Request report', s.lines + ' priority ' + (s.lines === 1 ? 'line' : 'lines')) +
-    pair(deskKey(t, 'idDesk'), deskKey(t, 'liaison')) +
-    `<div class="operator"><div class="rush">${priority || (have ? 'Review the reply' : '')}</div>${key('jump', 'Next event »', '', 'mini')}</div>` +
+    pair(deskKey(t, 'idDesk', note), deskKey(t, 'liaison', note)) +
+    `<div class="operator"><div class="rush">${priority || (have ? 'Review the reply' : '')}</div>${key('jump', 'Next event »', '', note?.key === 'jump' ? 'mini suggested' : 'mini')}</div>` +
     header(actionable, have && t.pending ? 'Another call pending' : '') +
     '<div class="issue-row">' +
     ordersRow +
@@ -626,7 +651,12 @@ function consolePanel() {
         : ' / inquiry'),
     countdown(t.due - s.time) + ' left',
     t.name,
-    '<p>' + t.lead + '</p>' + relay + details,
+    (note?.returned ? '' : '<p>' + t.lead + '</p>') +
+      relay +
+      details +
+      (note
+        ? `<p class="chief-note"><b>${note.returned ? 'Returned' : 'Chief · ' + t.serial + '/3'}</b> ${note.text}</p>`
+        : ''),
     body,
   )
 }
@@ -764,7 +794,12 @@ function paint() {
       ? 'Storage unavailable. This session is in memory.'
       : brokenSave
         ? 'Save unreadable. A backup was kept. Take the watch to start over.'
-        : (paused ? 'Paused · ' : '') + last.msg,
+        : (paused ? 'Paused · ' : '') +
+          (s.tour?.progressive && begun && last.voice === 'day0'
+            ? paused
+              ? 'You can give orders while the clock is stopped.'
+              : 'Pause any time to read a reply or give orders.'
+            : last.msg),
   )
 
   consolePanel()
@@ -773,6 +808,7 @@ function paint() {
 
 function guide() {
   const text = `<p>You run the Boston sector and work its situation display. The clock stops while this guide is open. The sector clock runs eight times faster than the countdowns, which show playing seconds.</p>
+  ${s.tour?.progressive ? '<p>On October 16 you get one inquiry at a time. The chief checks the first three reports, including any you delegate. You get one chance to correct each before the deadline. From the 17th, calls can overlap. Later in the week you’ll need extra hands for the relief detail.</p>' : ''}
   <h3>01 &nbsp; Put the light gun on a track</h3>
   <p>Touch a <b>◇ diamond</b> or its number. Ask <b>Identification</b> for records or <b>Liaison</b> for a voice call. You can work another track while you wait. WAIT means the desk is busy. CALL means a reply has come in. When a flight holds a message, select its circle and copy the relay to save a phone call.</p>
   <h3>02 &nbsp; Give Air Division your word</h3>
@@ -832,9 +868,11 @@ const menuLinks = () =>
 function show(which) {
   modal = which
   sync()
+  const firstDay = which === 'delegate' && s.tour?.progressive && !s.tour.alert && s.watch === 0
   panel.classList.toggle(
     'wide',
     full &&
+      !firstDay &&
       (['center', 'journal', 'result', 'delegate', 'roster', 'board'].includes(which) ||
         (which === 'page' && detail.isAssignment(s))),
   )
@@ -855,7 +893,7 @@ function show(which) {
     case 'delegate':
     case 'roster':
       title = which === 'delegate' ? 'Delegate the watch' : 'Shift orders'
-      body = watch.orders(s, selectedCrew)
+      body = firstDay ? watch.delegation(s) : watch.orders(s, selectedCrew)
       break
     case 'compression':
       title = 'Time compression'
@@ -1025,9 +1063,11 @@ function shiftKey(k, v) {
       const args = k === 'staff' ? ['assign', Number(team), order] : ['focus', Number(v)]
       if (instruct(s, ...args)) {
         const scroll = panel.scrollTop
+        const extra = panel.querySelector('.extra-help')?.open
         store()
         paint()
         show(modal)
+        if (extra) panel.querySelector('.extra-help').open = true
         panel.scrollTop = scroll
         ;[...panel.querySelectorAll('button')]
           .find((b) => b.dataset.do === k && b.dataset.value === v)

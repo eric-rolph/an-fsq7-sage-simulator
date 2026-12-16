@@ -3,7 +3,7 @@ import * as detail from './director-desk.js'
 import { effectiveOrder } from './continuous-plant.js'
 import { HOUR, SHIFT, DAY, END, assignments, recalls } from './continuous-model.js'
 import { wires } from './continuous-wire.js'
-import { open, orders as reports } from './sector-model.js'
+import { answered, open, orders as reports } from './sector-model.js'
 import { calendar } from './crisis-calendar.js'
 const key = (k, label, value = '', style = 'secondary', disabled = false) =>
   `<button data-do="${k}" data-value="${value}" class="${style}" ${disabled ? 'disabled' : ''}>${label}</button>`
@@ -67,7 +67,28 @@ function wireNote(s) {
   return `<div class="news-copy"><b>${stamp(w.at)} / ${w.source}</b><strong>${w.title}</strong>${w.text}</div>`
 }
 export function introduction(s) {
+  if (s.tour.progressive)
+    return `<div class="daycard">${bar(s)}<p class="headline">Boston, midnight. Two different numbers for the same mail flight. Which one goes on the board?</p>${shiftDial(s)}<p class="memo"><b>Take control</b> to check the mail flight with Al. The chief lets you correct each of the first three reports once.</p><p class="prompt">Delegate when you’re ready. The crew will call you back for orders.</p></div>`
   return `<div class="daycard">${bar(s)}<p class="headline">Boston, 00:00. Three crews share the same board. You have 312 hours until the last relief.</p>${shiftDial(s)}<p class="memo">Work <b>◇ A17</b> at the console, or delegate the room. ${s.tour.director ? 'At 00:45 two jobs need one relief detail. Set shift orders to get both done.' : 'The shift chief will call you back when a decision can’t wait.'}</p><p class="prompt">Change time with <b>8×</b>. On a recall the clock stops. You can take over with every call still in progress.</p></div>`
+}
+// The chief gives one cue at a time, then leaves the decisions to the operator.
+export function deskNote(s, t) {
+  if (!s.tour.progressive || t.serial > 3) return null
+  const id = answered(t, 'idDesk')
+  const phone = answered(t, 'liaison')
+  if (t.correction && (!t.correctionDesk || !answered(t, t.correctionDesk)))
+    return { key: t.pending ? 'jump' : t.correctionDesk, text: t.correction, returned: true }
+  if (t.pending) return { key: 'jump', text: 'Use Next event to hear back from the desk.' }
+  if (t.serial === 1)
+    return id
+      ? { key: 'known', text: 'If the signed copy agrees, choose Confirm ID.' }
+      : { key: 'idDesk', text: 'Ask Identification for the signed copy.' }
+  if (t.serial === 2)
+    return phone
+      ? { text: 'Does anybody claim the flight?' }
+      : { key: 'liaison', text: 'Liaison can get the clerk on the phone.' }
+  if (!id || !phone) return { text: 'Check the pilot’s name against the flight list.' }
+  return null
 }
 export function openingKeys() {
   return (
@@ -128,6 +149,12 @@ export function center(s, begun) {
  }
  <p class="minor">Use Orders to set each crew’s priority for this shift and every time they return.</p>
  </div></div>${pair(key('roster', 'Shift orders', '', 'primary'), key('journal', 'Duty book'))}`
+}
+export function delegation(s) {
+  const a = s.tour
+  return `<p class="wire"><b>${a.teams[a.team].name} crew · ${assignments[a.order][0]}</b>${a.teams[a.team].names.join(', ')} · ${recalls[a.recall]}</p>
+ <p>The crew will work the desk. Use <b>Until needed</b> to skip to their next call. You can take over at any time.</p>
+ <div class="actions">${key('run', 'Delegate until ' + tod((a.shift + 1) * SHIFT), 'watch', 'primary')}${key('run', 'Delegate across shifts', 'continuous')}${key('roster', 'Change shift orders')}</div>`
 }
 export function orders(s, selected) {
   const a = s.tour
