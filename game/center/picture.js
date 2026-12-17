@@ -106,6 +106,7 @@ if (preview) {
 const journal = prior ? earlierSlot : slot
 const toss = () => crypto.getRandomValues(new Uint32Array(1))[0]
 function withIncidents(watch) {
+  const count = watch.tape.length
   if (!watch.crisis?.station && !watch.done && watch.edition === 2) {
     if (watch.crisis) {
       if (!watch.crisis.response) issue(watch, 'response')
@@ -113,8 +114,9 @@ function withIncidents(watch) {
       if (!watch.crisis.sector) issue(watch, 'sector')
     } else issue(watch, 'scenario', 'sector/' + toss())
     issue(watch, 'station')
-    if (!preview && !broken) store(journal, save(watch))
   }
+  if (watch.crisis?.station && !watch.done) issue(watch, 'renumber')
+  if (count !== watch.tape.length && !preview && !broken) store(journal, save(watch))
   return watch
 }
 function read() {

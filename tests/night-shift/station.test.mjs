@@ -135,8 +135,7 @@ test('A premature transfer replays the changed record and delays ID. Both sets m
   send(wait, 'swap')
   assert.equal(recovery(wait), 0)
 })
-test('04:47:52 on 16 October gives one way forward and the next relief. No stale script or recycled 59.', () => {
-  const s = watch()
+function firstMorning(s) {
   touchOpening(s, '47')
   send(s, 'file', 'post')
   nextStop(s)
@@ -162,6 +161,29 @@ test('04:47:52 on 16 October gives one way forward and the next relief. No stale
   }
   assert.equal(clock(s.time), '04:47:52')
   assert.equal(s.tour.current.calls, 7)
+  return s
+}
+test('An older 04:47:52 save separates AF787 from 59 without rewriting the incident or open entries', () => {
+  const s = create()
+  send(s, 'scenario', 'sector/64')
+  firstMorning(s)
+  const old = structuredClone(s.crisis.book)
+  const flight = s.contacts.find((m) => m.code === 'AF787')
+  assert.equal(flight.id, '59')
+  send(s, 'station')
+  const pending = structuredClone(s)
+  pending.queue.push({ ids: ['59'], marks: [] })
+  assert.equal(issue(pending, 'renumber'), false)
+  const before = verify(s).pending.length
+  send(s, 'renumber')
+  assert.equal(issue(s, 'renumber'), false)
+  assert.notEqual(flight.id, '59')
+  assert.equal(verify(s).pending.length, before)
+  assert.deepEqual(old, s.crisis.book)
+  assert.deepEqual(s, restore(save(s)))
+})
+test('04:47:52 on 16 October gives one way forward and the next relief. No stale script or recycled 59.', () => {
+  const s = firstMorning(watch())
   assert.ok(!s.contacts.some((m) => m.id === '59'))
   const card = consoleSlip(s, 'all', {})
   assert.match(card, /Ruth takes over at 08:00/)
