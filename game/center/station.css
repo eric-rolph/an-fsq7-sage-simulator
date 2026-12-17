@@ -1019,3 +1019,104 @@ body.picture-game {
     font-size: 1.2cqw;
   }
 }
+
+/* The little numerals are a removable teaching aid for the two arrays.
+   The cue picks a group, never the correct row or return. */
+#scope-room .console-face .coach {
+  outline: 2px solid #ffd681;
+  outline-offset: 1px;
+  border-radius: 3px;
+  background-color: #4c421eaa;
+  box-shadow: 0 0 12px #ffd27a99;
+}
+#scope-room.acquiring .cross-key i::before {
+  content: attr(data-number);
+  clip-path: none;
+  background: none;
+  font:
+    700 1.92cqw/1 Mono,
+    monospace;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+#scope-room[data-hint='axes'] .cross-key i {
+  outline: 1px solid #ffe3a2;
+}
+#scope-room .instrument-strip {
+  display: flex;
+  gap: 0.9em;
+  justify-content: space-between;
+  padding: 10px 13px;
+  background: #101917;
+  color: #cceba8;
+  font:
+    500 clamp(12px, 1.08vw, 16px) Mono,
+    monospace;
+  box-shadow: inset 0 2px 3px #030c0a;
+  border: 1px solid #657262;
+}
+#scope-room #copy .instrument-report .pen-count {
+  color: #17453c;
+  font:
+    600 16px/1.35 Mono,
+    monospace;
+  margin-top: 10px;
+}
+#scope-room #reach {
+  display: none;
+}
+#brief .echo-history {
+  font-family: Mono, monospace;
+  color: #ddfaba;
+}
+#scope-room.acquiring #network {
+  display: none;
+}
+@media (max-width: 590px) {
+  #scope-room #reach:not(:empty) {
+    display: grid;
+    gap: 6px;
+    padding: 7px;
+    background: #43524e;
+    border: 1px solid #778781;
+    box-shadow:
+      inset 0 1px #a9b8ac,
+      0 2px 5px #101615;
+  }
+  #reach .reach-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #reach .reach-row b {
+    width: 35px;
+    text-align: center;
+    color: #ecefdc;
+    font: 600 14px Barlow;
+  }
+  #scope-room #reach button {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid #212e29;
+    border-radius: 4px;
+    color: #152522;
+    font: 600 16px Barlow;
+    background: linear-gradient(#e2e6db, #acb6ad);
+    box-shadow: 0 2px #222c26;
+  }
+  #scope-room #reach button.lit {
+    background: #ffe2a5;
+    box-shadow: inset 0 2px 4px #95632e;
+  }
+  #scope-room #copy .instrument-strip {
+    padding: 6px 10px;
+  }
+  #scope-room.acquiring .picture-stage {
+    gap: 6px;
+  }
+  #scope-room.acquiring .picture-desk {
+    gap: 6px;
+  }
+}

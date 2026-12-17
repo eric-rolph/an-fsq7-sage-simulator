@@ -1,3 +1,4 @@
+import { bankFor } from './station-controls.js'
 // A first watch on the shared picture. The visible actions use the same
 // journal as any later shift, including a watch resumed halfway through.
 import {
@@ -48,6 +49,12 @@ export function nightCue(s, modal) {
 export function touchOpening(s, id) {
   const t = current(s)
   if (!atDesk(s) || s.outcome || !t || t.serial > 2 || !t.ids.includes(id)) return false
+  if (t.serial === 2 && s.panel && !bankFor(s.panel, 'traffic')?.identity) {
+    // A tag must be on the tube to be struck. A light gun query with
+    // ID suppressed is still useful for reading one record on the DD.
+    issue(s, 'pen', id)
+    return true
+  }
   if (!answered(s, t)) {
     for (const n of t.ids) if (!t.marks.includes(n)) issue(s, 'pen', n)
     if (t.ready == null) issue(s, 'request')
@@ -166,12 +173,31 @@ export function openingSlip(s, { slip, pair, key, next }) {
         'Al has the flight plans.',
         key('request', 'Check flight plans', '', 'primary'),
       )
+    if (s.panel)
+      return ticket(
+        'Flight plan received',
+        'Read PLAN on the small tube. Put the flight name on 47 so the other desks can see it.',
+        key('file', 'Post flight name', 'post', 'primary'),
+      )
     return ticket(
       'It’s a scheduled flight',
       s.crisis?.station
         ? 'Al found Air Force 261. The digital display shows PLAN AF261. Post that name on track 47 so the next sector sees it too.'
         : 'Al checked the flight plan. The computer calls this plane 47. Its flight name is Air Force 261, or AF261.',
       key('file', 'Put AF261 on every screen', 'post', 'primary'),
+    )
+  }
+  if (t.serial === 2 && s.panel && !bankFor(s.panel, 'traffic')?.identity) {
+    const route = s.panel.routing.traffic
+    return ticket(
+      'Two planes on one flight plan',
+      'Al confirmed 47. Somebody put that same name on another aircraft. Your scope is showing numbers only.',
+      '',
+      route
+        ? 'Flip the ' +
+            (route < 0 ? 'left' : 'right') +
+            ' ID switch to display flight names. Then touch the aircraft with the borrowed name.'
+        : 'FRND is off. Turn it on to see the named aircraft.',
     )
   }
   if (t.serial === 2)

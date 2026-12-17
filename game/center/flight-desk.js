@@ -131,19 +131,36 @@ export function flightSlip(s, c, { slip, key }, options = {}) {
     const next = key('air', 'Return to the sector', 'finish', again ? '' : 'primary')
     return card(
       c.headline,
-      c.standDown + ' ' + c.consequence,
+      (f.fix?.ok === false ? 'The first return cost each pilot 48 seconds. ' : '') +
+        c.standDown +
+        ' ' +
+        c.consequence,
       options.comparison || (again ? 'Try the same watch. Dashes trace your last flight.' : ''),
       again ? pair(again, next) : next,
     )
   }
+  if (f.seat === 'scanning')
+    return card(
+      'Watch the returns',
+      'The patrol is still flying. Look for a change in position.',
+      'Next plot · ' + duration(f.fix.until - s.time),
+    )
+  if (f.seat === 'coasting')
+    return card(
+      'That return faded',
+      'The patrol is holding while Surveillance recovers ' + id + '.',
+      'Time to the next fix · ' + duration(f.fix.until - s.time),
+    )
   if (f.seat === 'identification')
     return card(
       'Who’s flying ' + id + '?',
-      (f.midweek === 'cloud'
-        ? 'Cloud over the coast. A pilot may have only a glimpse.'
-        : c.day
-          ? 'It’s Saturday. The pilots have less time today.'
-          : 'Surveillance cleared the duplicate name.') +
+      (f.fix && !f.fix.ok
+        ? 'Surveillance recovered ' + id + '. The patrol lost 48 seconds.'
+        : f.midweek === 'cloud'
+          ? 'Cloud over the coast. A pilot may have only a glimpse.'
+          : c.day
+            ? 'It’s Saturday. The pilots have less time today.'
+            : 'Surveillance cleared the duplicate name.') +
         ' Boston and the next sector both see an unknown heading inland.',
       'A late flight plan could identify a US plane. Earlier radar plots could tell you if it’s been turning back.',
       pair(

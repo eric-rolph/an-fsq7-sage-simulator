@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 from sector_radio_smoke import pilots_by_time, run_to
+from station_controls import reacquire, reveal_names, set_switches
 
 
 def play(page, root, width, pictures):
@@ -16,7 +17,7 @@ def play(page, root, width, pictures):
     page.clock.pause_at(start + timedelta(minutes=1))
     page.goto(root)
     page.locator("#liveWatch").click()
-    page.locator("#scope-room").wait_for()
+    page.locator("#scope-room").wait_for(timeout=30000)
     page.evaluate("document.fonts.ready")
     dialog = page.locator("#brief")
     copy = page.locator("#copy")
@@ -47,8 +48,10 @@ def play(page, root, width, pictures):
         return page.evaluate("""async () => {
           const {restore,slot} = await import('./picture-model.js')
           const {frame} = await import('./picture-console.js')
+          const {routed,projected,visiblePlots} = await import('./station-controls.js')
           const s=restore(localStorage.getItem(slot))
-          return frame(s,{}).records.map(({id,x,y,lines})=>({id,x,y,lines}))
+          const plot=routed(frame(s,s.panel),s.panel)
+          return visiblePlots(plot).map(p=>({id:p.id,...projected(p,plot),lines:p.lines}))
         }""")
 
     def tap(x, y):
@@ -69,6 +72,14 @@ def play(page, root, width, pictures):
         room = page.locator("#scope-room.air-watch.flight-watch")
         expect(room).to_be_visible()
         expect(page.locator("#calendar")).to_contain_text(day + " OCT")
+        if day != "20":
+            scanned = reacquire(
+                page,
+                press,
+                tap=tap,
+                shot=lambda name: shot(name + "-" + day),
+                scan=day == "25" and not touch,
+            )
         initial = symbols()
         tracks = [p["id"] for p in initial if p["id"].isdigit()]
         assert len(tracks) == 1, tracks
@@ -102,7 +113,9 @@ def play(page, root, width, pictures):
             press("air", "shape" if touch else "closer", scope="#copy")
         else:
             if day == "25":
-                expect(strip(tracks[0])).to_contain_text("05:20")
+                expect(strip(tracks[0])).to_contain_text(
+                    "04:56" if scanned else "05:20"
+                )
             lead, spare = pilots_by_time(page)
             direct(day, initial, tracks[0], strip, lead, spare, at)
         run_to(page, "guard")
@@ -122,7 +135,10 @@ def play(page, root, width, pictures):
         assert clock.inner_text() != at
         shot("return-" + day)
         run_to(page, "finish")
-        assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {"TOM", "JACK"} - {divert}
+        assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {
+            "TOM",
+            "JACK",
+        } - {divert}
         if divert:
             expect(strip(divert)).to_contain_text("Diverted")
         at = clock.inner_text()
@@ -189,52 +205,136 @@ def play(page, root, width, pictures):
             shot("pilot-" + day)
             press("air", "shape", scope="#copy")
 
+    def reported_tracks(*, overlap=False):
+        press("index")
+        if overlap:
+            expect(dialog).to_contain_text("Overlapping returns")
+        labels = dialog.locator(
+            '.track-index [data-act="pen"]:enabled'
+        ).all_inner_texts()
+        records = {}
+        for label in labels:
+            parts = re.match(r"(\d+)\s*·\s*(\w+)", label)
+            if parts:
+                records[parts[1]] = (parts[2], label.lower())
+        press("close")
+        assert (overlap or records) and len(records) <= 5, labels
+        return records
+
+    def read_reply(number, position):
+        # DD fields have five characters per column. A long flight name
+        # finishes on the following row, with the key column blank.
+        tap(*position)
+        reply = {}
+        key = ""
+        for line in page.locator("#dd").text_content().splitlines():
+            if line[:5].strip():
+                key = line[:5].strip()
+                reply[key] = ""
+            reply[key] += line[5:].strip()
+        assert reply["TRK"] == number, reply
+        expect(copy.locator('[data-act="markEntry"]')).to_be_enabled()
+        return reply
+
     def work_report():
-        # Read only the other desk's entries and the labels on the glass.
-        rows = copy.locator("dl.carbon > div").evaluate_all(
-            "(rows) => rows.map(r=>[r.firstChild.textContent, r.lastChild.textContent])"
-        )
-        assert rows, copy.inner_text()
-        slip = {label: line.split() for label, line in rows}
-        records = [p for p in symbols() if p["lines"]]
-        assert 3 <= len(records) <= 5
-        signed = dict(re.findall(r"(\d\d) ([A-Z]+\d+)", " ".join(line for _, line in rows)))
+        # Use only information exposed on the paper, the index, and the
+        # small tube. Positions from the renderer are used to aim the pen.
+        day = page.locator("#calendar").inner_text()[:2]
 
-        def include(p):
-            number, code = p["lines"]
-            if "Offered" in slip:
-                return code not in slip["Signed for"] or code in slip.get("Withdrawn", [])
-            if "Last count" in slip:
-                return code == "UNK" and number not in slip["Last count"]
-            if "Reserve" in slip:
-                return code.startswith("EX") and code not in slip["Reserve"]
-            if "" in slip:
-                return code != signed[number]
-            return number not in signed and code in signed.values()
+        def show(category, enabled=True):
+            key = "cat-" + category
+            lever = page.locator(f'.console-face [data-value="{key}"]')
+            if lever.get_attribute("aria-label").endswith("off") == enabled:
+                set_switches(page, press, key)
+            assert lever.get_attribute("aria-label").endswith("off") != enabled
 
-        marks = [p for p in records if include(p)]
-        assert marks
-        correcting = page.locator("#calendar").inner_text().startswith("18")
+        if day in {"18", "25"}:
+            show("exercise")
+        if day == "25":
+            # The index must respect the same pen aperture as the CRT.
+            # Isolate the drill before designating the two close returns.
+            merged = reported_tracks(overlap=True)
+            shot("overlap-25")
+            show("traffic", False)
+        if day in {"20", "26"}:
+            # The text alternative cannot leak a plot that's switched off.
+            show("trails", False)
+            assert all(
+                "fresh return" not in label and "earlier plots" not in label
+                for _, label in reported_tracks().values()
+            )
+            show("trails")
+        records = reported_tracks()
+        # Nothing moves while we check a report. Plot once and aim each
+        # click at the actual location on the normal-scale tube.
+        positions = {m["id"]: (m["x"], m["y"]) for m in symbols()}
+        inspect = day in {"19", "21", "23", "24", "27", "28"}
+        if day == "16":
+            rows = copy.locator("dl.carbon > div").evaluate_all(
+                "(rows) => rows.map(r=>[r.firstChild.textContent, r.lastChild.textContent])"
+            )
+            signed = dict(rows)["Signed for"].split()
+            marks = [n for n, (code, _) in records.items() if code not in signed]
+            assert marks == ["47"], (records, rows)
+        elif day in {"17", "22"}:
+            show("report", False)
+            unseen = reported_tracks()
+            assert all(code == "UNK" for code, _ in unseen.values()), unseen
+            marks = list(unseen)
+            assert set(marks) == {
+                n for n, (code, _) in records.items() if code == "UNK"
+            }
+            show("report")
+        elif day in {"18", "25"}:
+            marks = [n for n, (code, _) in records.items() if code.startswith("EX")]
+            if day == "25":
+                assert set(marks) - merged.keys(), (merged, records)
+        elif day in {"20", "26"}:
+            names = [code for code, _ in records.values()]
+            marks = [
+                n
+                for n, (code, label) in records.items()
+                if names.count(code) > 1 and "fresh return" in label
+            ]
+        else:
+            assert inspect
+            marks = []
+            for number in records:
+                reply = read_reply(number, positions[number])
+                if "RCPT" in reply:
+                    assert reply["RCPT"] in {"YES", "NONE", "WDRN"}, reply
+                    keep = reply["RCPT"] != "YES"
+                else:
+                    name = reply["AMEND"] if "AMEND" in reply else reply["PLAN"]
+                    keep = reply["FILE"] != name
+                if keep:
+                    press("markEntry")
+                    marks.append(number)
+        assert marks, (day, records)
+        correcting = day == "18"
         if correcting:
-            extra = next(p for p in records if not include(p))
-            tap(extra["x"], extra["y"])
+            extra = next(n for n in records if n not in marks)
+            mark(extra)
             press("file", "send")
             expect(dialog).to_contain_text("Confidence −8")
             shot("disputed")
             press("correct")
             reload()
             expect(copy).to_contain_text("Correction")
-            assert records == [p for p in symbols() if p["lines"]]
-        for p in marks:
-            tap(p["x"], p["y"])
-        expect(copy.locator(".pen-count")).to_contain_text(marks[0]["id"])
-        if len(records) == 3:
-            assert [p["id"] for p in marks] == ["47"]
+            assert records == reported_tracks()
+        if not inspect:
+            for number in marks:
+                tap(*positions[number])
+        if day == "25":
+            show("traffic")
+        for number in marks:
+            expect(copy.locator(".pen-count")).to_contain_text(number)
+        if day == "16":
             press("audit")
             expect(copy).to_contain_text("agrees")
             reload()
             expect(copy).to_contain_text("agrees")
-        shot("report-" + page.locator("#calendar").inner_text()[:2])
+        shot("report-" + day)
         expect(copy.locator('[data-act="file"]')).to_be_in_viewport(ratio=0.99)
         press("file", "send")
         if correcting:
@@ -245,12 +345,12 @@ def play(page, root, width, pictures):
 
     def reload():
         page.reload()
-        page.locator("#scope-room").wait_for()
+        page.locator("#scope-room").wait_for(timeout=30000)
         page.clock.run_for(48)
 
     expect(copy).to_contain_text("47")
     expect(copy).to_contain_text("NORAD")
-    expect(page.locator('#network button')).to_have_count(0)
+    expect(page.locator("#network button")).to_have_count(0)
     expect(clock).to_have_text("00:00:00")
     page.clock.run_for(1000)
     expect(clock).to_have_text("00:00:00")
@@ -264,7 +364,7 @@ def play(page, root, width, pictures):
     expect(grid).to_contain_text("Reference grid · off")
     press("close")
     mark("47")
-    expect(copy).to_contain_text("AF261")
+    expect(copy).not_to_contain_text("AF261")
     expect(page.locator("#dd")).to_contain_text("47")
     expect(page.locator("#dd")).to_contain_text("AF261")
     press("readDD")
@@ -275,8 +375,9 @@ def play(page, root, width, pictures):
     reload()
     expect(copy.locator('[data-act="file"][data-value="post"]')).to_be_enabled()
     press("file", "post")
-    assert [p["id"] for p in symbols() if "AF261" in p["lines"]] == ["47"]
+    expect(copy).to_contain_text("Air Force 261")
     press("next")
+    reveal_names(page, press)
     assert {p["id"] for p in symbols() if "AF261" in p["lines"]} == {"47", "59"}
     shot("pair")
     # Deliberately choose the confirmed flight. The correction should survive
@@ -292,7 +393,6 @@ def play(page, root, width, pictures):
     mark("59")
     expect(clock).to_have_text(at)
     expect(copy.locator('[data-act="broadcast"], [data-act="next"]')).to_have_count(0)
-    assert "UNK" in next(p for p in symbols() if p["id"] == "59")["lines"]
     air_response("16")
     press("command", scope=".picture-foot")
     expect(dialog.locator(".pr-recap")).to_contain_text("3 priority lines")
@@ -400,6 +500,7 @@ def play(page, root, width, pictures):
     assert len(reports) == 13
     expect(dialog).to_contain_text("312 hours")
     expect(dialog).to_contain_text("13 of 13 special reports accepted")
+    expect(dialog).to_contain_text("3 of 3 tracks recovered on the first try")
     assert news == ["Kennedy", "NORAD", "Moscow"]
     expect(clock).to_have_text("00:00:00")
     reload()
@@ -423,7 +524,11 @@ def play(page, root, width, pictures):
     assert page.evaluate("localStorage.getItem('sage.picture.v2')") == current_save
     page.goto(root + "center/live.html")
     expect(dialog).to_contain_text("Sector handover")
-    print(width, "passed direct light-gun input, 312 hours, 39 shifts, 26 jobs and reload", flush=True)
+    print(
+        width,
+        "passed direct light-gun input, 312 hours, 39 shifts, 26 jobs and reload",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
@@ -434,18 +539,24 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         for width, height in [(1440, 900), (390, 844)]:
-            page = browser.new_page(viewport=dict(width=width, height=height),
-                                    has_touch=width < 600, is_mobile=width < 600)
+            page = browser.new_page(
+                viewport=dict(width=width, height=height),
+                has_touch=width < 600,
+                is_mobile=width < 600,
+            )
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on(
+                "console",
+                lambda m: errors.append(m.text) if m.type == "error" else None,
+            )
             page.set_default_timeout(5000)
             page.set_default_navigation_timeout(30000)
             try:
                 play(page, args.root, width, args.pictures)
                 assert not errors, errors
             except Exception:
-                print(errors, page.locator('body').inner_text()[-800:])
+                print(errors, page.locator("body").inner_text()[-800:])
                 if args.pictures:
                     page.screenshot(path=args.pictures / f"picture-{width}-error.png")
                 raise

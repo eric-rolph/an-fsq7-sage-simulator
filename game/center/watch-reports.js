@@ -1,5 +1,7 @@
-// A second desk's view of the existing, already plotted symbols. Its labels
-// stay fixed during the check. Position and motion never affect a ruling.
+import { instrumentReport } from './report-scope.js'
+
+// A second desk's view of the plotted symbols. Replaying an older journal
+// must still generate the same paper, contact numbers and random draws.
 const schedule = [
   ['receipt', 'Which flight stays with Boston?'],
   ['count', 'Which unknowns did Division miss?'],
@@ -85,8 +87,12 @@ export function prepareReport(s, day, draw, fresh) {
         Array.from({ length: 9 }, (_, i) => 21 + i),
         draw,
       )
-      for (const m of pool) m.code = 'EX' + numbers.pop()
       solution = pool.slice(0, cut)
+      for (const m of pool) {
+        const code = 'EX' + numbers.pop()
+        // Real aircraft remain on the glass during the exercise.
+        if (!s.crisis?.instruments || solution.includes(m)) m.code = code
+      }
       prompt =
         'The next crew needs the exercise tracks on the reserve list. Touch the other EX tracks to clear them.'
       row('Reserve', names(pool.slice(cut)))
@@ -132,7 +138,7 @@ export function prepareReport(s, day, draw, fresh) {
       break
     }
   }
-  return {
+  const paper = {
     day,
     title,
     form,
@@ -144,6 +150,8 @@ export function prepareReport(s, day, draw, fresh) {
     pool: cards.map((m) => m.id),
     ids: solution.map((m) => m.id).sort(),
   }
+  if (s.crisis?.instruments && day > 0) instrumentReport(s, paper, pool)
+  return paper
 }
 
 export function postReport(s, t) {

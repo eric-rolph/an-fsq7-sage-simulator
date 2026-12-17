@@ -8,7 +8,9 @@ Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. 
 
 See the [console drawing and design review](docs/SITUATION_DISPLAY.md) for working controls and simulation limits. The [Boston watch book](docs/CRISIS_STORY.md) follows the crews through the thirteen days and explains which events are fictional.
 
-[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). When a second plane turns up with the same flight name, correct the picture on the glass. The correction goes up the chain automatically. As senior director, decide whether to send one of the two pilots for a closer look.
+[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). Bring up the flight names with the left **ID** switch. Clear the borrowed name. The region gets the correction automatically.
+
+[Take the console at the moment Boston loses 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). Two returns fall inside one aiming circle. Switch on **RD**, set the column and row from the small tube and expand the plot. Which return fits the last few radar dots? The wrong pick uses up 48 seconds for both pilots. Decide whether to send one for a closer look with the time left.
 
 [Jump to Track 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59) to follow a fictional incident from Identification to the fighter cockpit and NORAD regional command. Try breaking off after the first sighting, then use **Fly again** to see what another two minutes in the air buys you. The previous flight paths stay on the glass.
 

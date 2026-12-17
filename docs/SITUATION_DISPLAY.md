@@ -14,7 +14,34 @@ At 04:47:52 on 16 October, the crew had handled seven entries. The game was stil
 | Story and continuity | Track 59 jumped relative to the coastline when the view changed. The register could later reuse 59 for AF787. A successful correction could still look rejected. | Follow 59 into the enlarged flight plot. Switch pilots, watch them land and check the relief crew afterward. Read the original and corrected reports in sequence. New incident numbers stay reserved. |
 | Equipment and perception | Four thumbnails filtered the same finished track list by slot. They implied a sensor comparison the program had never made. Heat and confidence looked like instruments. | Pick 47. Compare SITES with the single locator on the large tube. Read PLAN on the small tube. Erase the reply. The locator remains. Maintenance status belongs to the computer room and the campaign score to the paperwork. |
 
-The earlier watch also put instructions on the same footing as evidence. Today a paper slip carries the player’s job, the headset carries a report and the tubes carry the air picture and computer replies. A first-time player can use the light gun without setting up the console. The controls become useful as more tracks accumulate.
+## Can you finish with the display hidden?
+
+On build `b4b905c`, a browser playtest hid the console and used the index and printed slips. Division accepted all 13 reports and the handover. The crew met 22 of 26 deadlines. A second test suppressed every category and feature across twelve simulated campaigns. The results matched those with the switches on. A third critic found that three of four aircraft could remain unidentified while the written record still earned a clean handover.
+
+The written record now sits alongside a separate account of the air watch. Check how often Surveillance picked up the right return, what each extra observation or false fix cost the patrol, how long Boston covered late handoffs and where the pilots landed. Sometimes leaving a plane unidentified is a reasonable decision. Sending both pilots too far from home to get a name has consequences of its own.
+
+The crew can still handle the routine register. The player takes the scope when a patrol needs a position. A paper slip gives the job. The headset, scope and small tube supply the evidence. The keyboard index follows the category levers, feature banks, field of view and scale. It reports visible positions and histories, including the earlier fixes needed to estimate a course. Lighting, intensity and alarm reset remain matters of preference.
+
+### Separation on the scope
+
+[Try the lost track without changing a save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). At normal scale nearby returns share an aiming circle. Expand around the last plot and read the dots from dim to bright. A miss costs six ordinary movement ticks. The two pilots spend 48 seconds on station and the aircraft continues along its course. On October 25 and 27, another sample costs three ticks. The third echo on the 27th fits the heading but would require triple the speed.
+
+The game uses a separation of 86 units on a 1,000-unit drawing and one history dot every three ticks of flight. These are play and legibility choices. Earlier positions before the flight begins are projected backward from its initial course. The false returns, history labels, column and row hints, numbered keys, clock holds and patrol assignments are fictional training aids. The switch positions that affect selection are saved with the orders. Loading an older watch applies new procedures only after replaying the original orders.
+
+The practice flight on October 25 is plotted alongside a live contact. Its symbol and the live locator can be separated by suppressing a category or by magnifying that part of the glass. New unknowns and previously reported aircraft can be separated with the RPT lever. For departures and transfers the operator reads one stored reply at a time. Checks of duplicate names use the earlier history of both tracks.
+
+### What a second browser playthrough found
+
+One desktop run earned an accepted handover with 14 actions across 9 of the 42 panel controls, in addition to light-gun designations and reading the digital tube. It finished 22 of 26 assignments on time, filed all 13 reports, recovered three tracks on the first try and finished with 85 confidence. This is one observed route. Other starting plots can use different keys.
+
+| Date | Panel operations on that run |
+| --- | --- |
+| October 16 | Left ID, column 6, row 6, expansion and RD |
+| October 18 | EX |
+| October 25 | FRND off and back on, column 5, row 6 and expansion |
+| October 27 | Column 5, row 5 and expansion |
+
+The low count also exposes a design limit. You can still spend long stretches without changing a setting. The two feature banks, contracted view and brightness offer little advantage to an experienced player on a sparse plot. For future tests, compare the time and errors of players who isolate a group against players who magnify it. Avoid scoring switch throws.
 
 ## Decisions worth replaying
 

@@ -10,6 +10,8 @@ from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
 
+from station_controls import reacquire
+
 
 PROBE = """
 window.spoken = [];
@@ -103,10 +105,12 @@ def main():
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.add_init_script(PROBE)
         page.set_default_timeout(6000)
+        page.set_default_navigation_timeout(30000)
         responses, errors = [], []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("response", lambda r: responses.append((r.url, r.status)))
         page.goto(url)
+        page.locator("#dd").wait_for(timeout=30000)
         cast = page.evaluate(
             """async () => {
                 const {recording,clips} = await import('./sector-radio.js');
@@ -120,11 +124,12 @@ def main():
                 key += f'[data-value="{value}"]'
             page.locator(key + ":visible").first.click()
 
-        # The identity desk can speak before a single aircraft moves.
+        # Reconstruct the course before any pilot or director talks.
+        assert page.evaluate("spoken") == []
+        reacquire(page, hit)
         clips = cast["clips"]
         assert {cue[2] for cue in clips.values()} == {"Jean", "Al", "Tom", "Jack"}
         at = page.locator("#now").inner_text()
-        hit("replay")
         listen(page, "idCheck", clips["idCheck"])
         expect(page.locator("#now")).to_have_text(at)
         lead, _ = pilots_by_time(page)
@@ -147,6 +152,8 @@ def main():
         expect(replay).to_be_visible(timeout=35000)
         first_report = page.locator("#copy h1").inner_text()
         hit("retryFlight")
+        if "COL" in page.locator("#dd").inner_text():
+            reacquire(page, hit)
         expect(page.locator('#copy [data-value="plans"]')).to_be_enabled()
         expect(page.locator("#now")).to_have_text(at)
         assert pilots_by_time(page)[0] == lead
@@ -157,13 +164,13 @@ def main():
         hit("air", "neighbor")
         hit("air", "radar")
         hit("flightRate")
-        expect(page.locator('#copy [data-value="routine"]')).to_be_enabled(timeout=20000)
+        expect(page.locator('#copy [data-value="routine"]')).to_be_enabled(
+            timeout=20000
+        )
         hit("air", "routine")
         expect(replay).to_be_visible(timeout=35000)
         assert page.locator("#copy h1").inner_text() != first_report
-        pilot_starts = {
-            cue[0] for cue in clips.values() if cue[2] in ("Tom", "Jack")
-        }
+        pilot_starts = {cue[0] for cue in clips.values() if cue[2] in ("Tom", "Jack")}
         for row in page.evaluate("n => spoken.slice(n)", before):
             assert row["offset"] not in pilot_starts, row
         assert page.evaluate("localStorage.getItem('sage.picture.v2')") is None

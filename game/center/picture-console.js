@@ -1,3 +1,5 @@
+import { echoFrame, acquireSlip, reportSlip } from './surveillance.js'
+import { reportPlot, reportKind, practiceFormation } from './report-scope.js'
 import { recovery } from './duplex.js'
 import { continuity } from './plot-continuity.js'
 import { watchSituation } from './watch-story.js'
@@ -30,7 +32,12 @@ export const key = (k, title, v = '', style = '', disabled = false) =>
   `<button data-act="${k}" data-value="${v}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`
 const minutes = (t) => clock(Math.max(t, 0)).slice(3)
 export function frame(s, view) {
-  if (flightNow(s)) return flightFrame(s, view, liveCase(s))
+  const plot = pictureFrame(s, view)
+  plot.instrument = !!s.panel
+  return plot
+}
+function pictureFrame(s, view) {
+  if (flightNow(s)) return echoFrame(flightFrame(s, view, liveCase(s)), flightNow(s), s.panel)
   if (onCall(s) && activeAir(s)) return responseFrame(s, view, liveCase(s))
   const t = current(s)
   const call = onCall(s) && liveCase(s)
@@ -64,7 +71,7 @@ export function frame(s, view) {
           ? []
           : [id, code]
       return {
-        ...sky.plot(m.slot, m),
+        ...reportPlot(t, m, sky.plot(m.slot, m)),
         id,
         slot: m.slot,
         highlight: call ? !!m.incident : active || (intro && !!live) || s.selected === id,
@@ -78,13 +85,18 @@ export function frame(s, view) {
       }
     }),
   )
+  if (!s.outcome) practiceFormation(t, records)
   return {
     frame: s.time,
     picture: true,
     records: local ? siteRecords(records, view.site) : records,
     guide: call ? [call.id] : start && !marks.length ? ['47'] : conflict ? t.ids : [],
     selected:
-      call || (t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected)) ? null : s.selected,
+      reportKind(t) === 'read'
+        ? s.selected
+        : call || (t && (isSet(t) || t.kind === 'pair') && !marks.includes(s.selected))
+          ? null
+          : s.selected,
     marked: marks,
     links: local
       ? []
@@ -176,6 +188,7 @@ const pair = (a, b) => `<div class="key-row">${a}${b}</div>`
 const next = (label = 'Next track') => key('next', label, '', 'primary')
 const note = (text) => `<p class="pencil">${text}</p>`
 function paperSlip(s, t) {
+  if (reportKind(t)) return reportSlip(s, t, { slip, key }, minutes(t.due - s.time))
   const p = t.paper
   // Cross-light only the labels the operator can see on the two displays.
   // A correction supersedes an earlier name on the same track number.
@@ -218,6 +231,7 @@ function paperSlip(s, t) {
 }
 
 export function consoleSlip(s, site = 'all', options = {}) {
+  if (flightNow(s)?.seat === 'acquire') return acquireSlip(s, liveCase(s), { slip, key })
   if (flightNow(s)) return flightSlip(s, liveCase(s), { slip, key }, options)
   if (onCall(s) && activeAir(s)) return airSlip(s, liveCase(s), { slip, key })
   const mostRecent = s.crisis?.book.at(-1)

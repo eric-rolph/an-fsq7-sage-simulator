@@ -12,12 +12,20 @@ Your relief inherits the open tracks, the backlog, two computers and each crew�
 
 1. Find the bright diamond marked **47**. The digital display at the top right shows how many radar stations contributed to that single track. Select the small tube to enlarge it.
 2. Touch **47** with the light gun or choose it from **Track index**. Read **PLAN AF261** on the small tube. Put the flight name on the shared picture. Watch the diamond become a circle.
-3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
+3. Turn on **ID** in the left bank of switches above **FRND**. Two planes carry the same name. Touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
 4. Clearing the name updates NORAD immediately. The three priority lines are still yours. Jean takes the routine count while you take the scope.
 
 ### What happens to 59?
 
 [Start at the Soviet bomber encounter](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). This preview leaves your saved campaign untouched. In the full watch, 59 may also be American or remain unidentified.
+
+**Air surveillance** has lost 59. Two radar returns are too close to distinguish. The plot holds while you work.
+
+1. Switch **RD** on for earlier radar plots. On the small tube, find **COL** and **ROW**. The numbers below the slip show where your controls are set now.
+2. Pick the column above the scope and the row to its left. Row 1 is at the bottom. Turn **EXPANSION** to **EXPD**. This magnifies the area four times.
+3. Start at the faint end of the dots. Follow them past the brightest one by the same distance. Touch the return that fits. **Track index** gives the same positions as coordinates once the returns separate. The second coordinate increases down the screen.
+
+On a miss both fighters spend 48 seconds on patrol while Boston recovers the track. The unknown keeps flying. The patrol plot returns to normal scale. On October 25 the approach is steeper. On the 27th two of three returns fit the heading. Check the speed. On both later watches **Take another plot** buys a second look. Watch which return moves. Both pilots spend 24 seconds on station and the aircraft flies closer to the line.
 
 One track follows you from desk to desk. **Your seat** names the person whose decision you’re making. The unknown crew stays off your radio.
 
@@ -43,7 +51,7 @@ An older watch replays its original orders before changing over. A live plot ret
 
 To clear routine traffic, put the **FRND** lever in its center position. A second press routes it to the other bank of feature switches. Use **NO**, **ID**, **VEC** and **LOC** to choose which numbers, flight names, course vectors and locators appear in that bank. **B / D** changes the bank’s brightness. Selected or assigned tracks can override a filter.
 
-For a closer look, pick a column above the large tube and a row to its left. Turn **EXPANSION** to **EXPD**. The next positions are **CNTD** and **NORM**. **Panel controls** gives you larger switches and **Restore display** returns to the starting view. **DD ERASE** clears the computer reply. Pick a track again to request it.
+For a closer look, pick a column above the large tube and a row to its left. Turn **EXPANSION** to **EXPD**. The next positions are **CNTD** and **NORM**. **Panel controls** gives you larger switches. **Restore display** centers the sector and restores the signal. The levers keep their positions. **DD ERASE** clears the computer reply. Pick a track again to request it. The scope and index share the same filters.
 
 The [console drawings and design review](SITUATION_DISPLAY.md) identify the source for each control and the limits of the reconstruction. See the [watch book](CRISIS_STORY.md) for the story across all thirteen days.
 
@@ -65,9 +73,17 @@ For a group request, select the symbols on the glass. Touch a symbol again to re
 
 At 00:45, choose **Check the handover**. Compare the names on your screen with the flights the other center has accepted. Touch the one Boston still needs to watch. The dim symbols without labels are outside this check.
 
-On later days, **Check the picture** brings up the other desk’s information. A crossed-out name has been replaced. Touching an aircraft lights up its number or name in the comparison. With **Across shifts** the chief calls you for these checks. With **Emergencies** the chief handles them.
+With **Across shifts** the chief calls you for the daily checks. With **Emergencies** the crew handles routine reports. You still take the console when a patrol needs a position.
 
-**Ask** buys a second opinion for one priority line. A correct update earns you four points of confidence. A correct crew update earns two. A late or disputed update costs eight. Before time advances you can spend a line on one correction. The original entry stays in the log. A correction can restore a clean handover but earns no time on a staffing assignment.
+| Job | Evidence |
+| --- | --- |
+| Count unknowns | Use **RPT** to suppress previously reported tracks or pick out the **UNK** diamonds among them. |
+| Clear an exercise | Switch **EX** on to see practice crosses among live flights. On the 25th a simulated track flies alongside a real one. Hide **FRND** or use **EXPD** to separate them. Restore **FRND** when you need the named flights again. |
+| Recover borrowed names | With **ID** and **RD** on, compare histories. The established track keeps its name. A new arrival with a unique name also keeps it. |
+| Check departures | Pick each track. Read **FILE** against **PLAN** on the small tube. **AMEND** supersedes **PLAN**. Mark mismatches, then send the group. |
+| Confirm transfers | Pick each track and read **RCPT**. The other sector has accepted **YES**. Mark **NONE** and withdrawn receipts (**WDRN**) for Boston. |
+
+The first handover sheet offers **Ask** for a second opinion. A correct update earns you four points of confidence. A correct crew update earns two. A late or disputed update costs eight. Before time advances you can spend a line on one correction. The original entry stays in the log. A correction can restore a clean handover but earns no time on a staffing assignment.
 
 ## Direct the shift
 

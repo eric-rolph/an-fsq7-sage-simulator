@@ -8,6 +8,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from sector_radio_smoke import pilots_by_time, run_to
+from station_controls import reacquire, reveal_names
 
 
 def check_paper(card):
@@ -103,7 +104,9 @@ def watch(page, root, width, pictures):
             focused = button.and_(page.locator(":focus"))
             # Include the two feature banks, category selectors and both
             # axes on this console. Fail if a control is out of tab order.
-            for _ in range(page.locator("button:visible, a:visible, summary:visible").count() + 3):
+            for _ in range(
+                page.locator("button:visible, a:visible, summary:visible").count() + 3
+            ):
                 if focused.count():
                     break
                 page.keyboard.press("Tab")
@@ -123,8 +126,10 @@ def watch(page, root, width, pictures):
         labels = dialog.locator(".track-index button").all_inner_texts()
         entries = {}
         for label in labels:
-            match = re.fullmatch(r"(\d+)\s*·\s*(\w+)", label)
-            assert match, label
+            # Unlettered locators are described by position in the index.
+            match = re.match(r"(\d+)\s*·\s*(\w+)", label)
+            if not match:
+                continue
             number, code = match.groups()
             assert number not in entries, labels
             entries[number] = code
@@ -234,7 +239,8 @@ def watch(page, root, width, pictures):
     shot("arrival")
     expect(network.locator("button")).to_have_count(0)
     picture = index()
-    assert len(picture) == 6 and picture["47"] == "UNK"
+    expect(dialog.locator(".track-index button")).to_have_count(6)
+    assert picture["47"] == "UNK"
     press("close")
     expect(clock).to_have_text("00:00:00")
     press("replay")
@@ -247,7 +253,7 @@ def watch(page, root, width, pictures):
     # Read the same return from the keyboard and touch index. The direct
     # light-gun path is covered by continuous_smoke.
     choose("47", "UNK")
-    expect(slip).to_contain_text("AF261")
+    expect(slip).not_to_contain_text("AF261")
     tube = desk.locator("#dd")
     expect(tube).to_contain_text("47")
     expect(tube).to_contain_text("AF261")
@@ -258,8 +264,7 @@ def watch(page, root, width, pictures):
     expect(tube).to_contain_text("AF261")
     press("file", "post")
     expect(slip).to_contain_text("Air Force 261")
-    assert index()["47"] == "AF261"
-    press("close")
+    expect(slip).to_contain_text("47")
     shot("jean")
     page.goto(home)
     expect(start_watch).to_contain_text("Resume night watch")
@@ -277,7 +282,7 @@ def watch(page, root, width, pictures):
     settle()
     expect(slip).to_contain_text("Air Force 261")
     press("next")
-    expect(slip).to_contain_text("59")
+    reveal_names(page, press)
     choose("47", "AF261")
     reload()
     expect(slip).to_contain_text("Touch 59")
@@ -286,6 +291,7 @@ def watch(page, root, width, pictures):
     choose("59", "AF261")
     expect(clock).to_have_text(at)
     expect(slip.locator('[data-act="broadcast"], [data-act="next"]')).to_have_count(0)
+    reacquire(page, press, shot=shot, miss=touch)
     air_response()
     shot("readback")
     press("next", parent=slip)
