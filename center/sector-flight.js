@@ -1,3 +1,5 @@
+import { acquisition, acquireOrder, finishScan } from './acquisition.js'
+import { resolved } from './station-controls.js'
 // One fictional incident, observed from several seats. All distances are in
 // drawing units. Reports come from the register or a pilot in sight of the
 // track. The aircraft never reads the player's orders or the alert state.
@@ -10,6 +12,9 @@ export const lookTime = 15
 export const muster = (f) => (f.identity === 'bomber' ? 6 : 18)
 export const afterWatch = (f) => f.turning || f.crossed || f.identity === 'ours'
 export const seats = {
+  acquire: 'Air surveillance',
+  scanning: 'Air surveillance',
+  coasting: 'Air surveillance',
   identification: 'Identification',
   senior: 'Senior director',
   weapons: 'Weapons director',
@@ -19,7 +24,7 @@ export const seats = {
   recovery: 'Intercept director',
   report: 'Watch report',
 }
-export const holds = (seat) => ['identification', 'cockpit', 'region'].includes(seat)
+export const holds = (seat) => ['acquire', 'identification', 'cockpit', 'region'].includes(seat)
 const pilots = (f) => f.planes.slice(1)
 const available = (f) => pilots(f).filter((p) => !p.leaving)
 export const observer = (f) => pilots(f).find((p) => p.id === f.assigned)
@@ -61,6 +66,26 @@ export function openSector(s, c, draw) {
       p,
       p.id === tired ? { x: 650, y: 470, vx: -2.5, vy: 0 } : { x: 276, y: 673, vx: 0.7, vy: -1 },
     )
+  if (s.panel) {
+    // The situation display changes to the patrol area on assignment.
+    Object.assign(s.panel, { expansion: 1, x: 4, y: 4, blank: false })
+    if (c.day !== 4) {
+      const target = c.flight.planes[0]
+      if (c.day === 9) Object.assign(target, { x: 595, vy: 1.9 })
+      if (c.day === 11) Object.assign(target, { y: 350, vy: -1.9 })
+      c.flight.fix = acquisition(c, s.crisis.seed)
+      c.flight.seat = 'acquire'
+      record(
+        s,
+        c,
+        'Surveillance · ' +
+          (c.flight.fix.points.length === 3 ? 'Three' : 'Two') +
+          ' returns at the end of track ' +
+          c.id +
+          '.',
+      )
+    }
+  }
   record(s, c, 'Surveillance · Identification has no match yet.')
 }
 
@@ -81,7 +106,7 @@ export function openMidweek(s, id) {
     // The first usable plot is already close to the boundary. The pilot
     // overlap and cross-sector search arranged earlier in the week matter.
     f.midweek = 'cloud'
-    mark.x = 595
+    if (!f.fix) mark.x = 595
     record(s, c, 'Surveillance · Low cloud over the coast. Five minutes twenty seconds to handoff.')
     return
   }
@@ -229,6 +254,12 @@ function assign(s, c, p) {
 
 export function sectorOrder(s, c, id) {
   const f = c.flight
+  if (f.seat === 'coasting' || f.seat === 'scanning') return false
+  if (f.seat === 'acquire') {
+    if (!resolved(s.panel, f.fix) || !acquireOrder(s, c, id)) return false
+    if (id !== 'scan') s.panel.expansion = 1
+    return true
+  }
   if (f.planes.some((p) => p.id === id)) {
     f.focus = id
     return true
@@ -457,6 +488,10 @@ function closeSector(s, c) {
 
 export function tickSector(s, c) {
   const f = c.flight
+  if (f.seat === 'coasting' && s.time >= f.fix.until) {
+    f.seat = 'identification'
+    record(s, c, 'Surveillance · Recovered ' + c.id + '. The patrol has lost 48 seconds.')
+  }
   check(s, c)
   if (f.gapUntil === s.time) record(s, c, 'Region · The next watch has the track. Boston released.')
   alongTrack(s, c)
@@ -465,6 +500,7 @@ export function tickSector(s, c) {
     else flyPilot(s, c, p)
     if (!p.leaving && !f.assigned && p.tag !== 'UP') p.tag = 'UP'
   }
+  if (f.seat === 'scanning') finishScan(s, c)
   if (
     !['region', 'recovery'].includes(f.seat) &&
     (f.planes[0].done || (f.visual === false && f.reply) || (!available(f).length && f.visual !== false))

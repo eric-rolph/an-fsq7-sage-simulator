@@ -1,3 +1,5 @@
+import { surveillancePanel, setPanel } from './station-controls.js'
+import { reportKind } from './report-scope.js'
 // Fictional shared track register and sector clock. Incident flights
 // and the watch floor use the same ticks, seed and replay journal.
 import { syncStandby, transfer, recovery } from './duplex.js'
@@ -747,8 +749,15 @@ function step(s) {
 export function advance(s, ticks) {
   if (!Number.isInteger(ticks) || ticks < 1 || s.done) return 0
   const start = s.time
+  if (flightNow(s)?.seat === 'acquire') return 0
   if (flightNow(s)) {
-    while (!s.done && flightNow(s)?.stage === 'live' && s.time - start < ticks) step(s)
+    while (
+      !s.done &&
+      flightNow(s)?.stage === 'live' &&
+      flightNow(s).seat !== 'acquire' &&
+      s.time - start < ticks
+    )
+      step(s)
     return s.time - start
   }
   if (traveling(s)) {
@@ -850,6 +859,14 @@ export function delay(s, preview = false) {
 }
 function run(s, key, v) {
   if (s.done) return false
+  // Only future assignments adopt the new evidence rules. Activated at the
+  // end of the stored commands, so an in-progress order keeps its meaning.
+  if (key === 'instruments' && !v && s.crisis?.station && !s.panel) {
+    s.crisis.instruments = true
+    s.panel = surveillancePanel(s.serial < 3 && !s.crisis.book.length)
+    return true
+  }
+  if (key === 'switch') return !!s.panel && setPanel(s.panel, v)
   if (key === 'response' && !v) return includeResponse(s)
   if (key === 'sector' && !v && s.crisis?.flight && !s.crisis.sector) {
     upgradeSector(s)
@@ -995,6 +1012,21 @@ function run(s, key, v) {
       s.active = +v
       s.selected = null
       return true
+    case 'markEntry': {
+      if (
+        a.auto ||
+        s.outcome ||
+        reportKind(t) !== 'read' ||
+        !s.selected ||
+        !subject(t, s.selected) ||
+        v !== s.selected
+      )
+        return false
+      const i = t.marks.indexOf(v)
+      if (i === -1) t.marks.push(v)
+      else t.marks.splice(i, 1)
+      return true
+    }
     case 'pen': {
       if (!track(s, v)) return false
       if (a.auto && taken(s, v)) {
@@ -1004,7 +1036,7 @@ function run(s, key, v) {
       const entry = current(s)
       if (entry?.paper && !s.outcome && !a.auto && !subject(entry, v)) return false
       s.selected = v
-      if (!entry || s.outcome) return true
+      if (!entry || s.outcome || reportKind(entry) === 'read') return true
       if (entry.ids.includes(v) || isSet(entry)) {
         const i = entry.marks.indexOf(v)
         if (i === -1) entry.marks.push(v)

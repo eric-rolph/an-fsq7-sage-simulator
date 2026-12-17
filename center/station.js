@@ -6,147 +6,9 @@ import { observed } from './returns.js'
 import { current, answered, clock } from './picture-model.js'
 import { flightNow } from './flight-model.js'
 
-const cats = [
-  ['traffic', 'FRND', 'Named aircraft'],
-  ['unknown', 'UNK', 'Unidentified'],
-  ['report', 'RPT', 'Reported unknowns'],
-  ['review', 'REV', 'Under review'],
-  ['exercise', 'EX', 'Exercise'],
-  ['handoff', 'OUT', 'Released to another sector'],
-  ['friendly', 'FTR', 'Fighters'],
-  ['flight', 'TRK', 'Track under investigation'],
-  ['map', 'MAP', 'Coastline'],
-  ['trails', 'RD', 'Radar history'],
-  ['grid', 'GRID', 'Reference grid'],
-]
-const features = [
-  ['number', 'NO', 'Track number'],
-  ['identity', 'ID', 'Flight identity'],
-  ['vector', 'VEC', 'Course vector'],
-  ['point', 'LOC', 'Locator'],
-]
-const two = (n) => String(n).padStart(2, '0')
-export const settings = () => ({
-  routing: Object.fromEntries(
-    cats.map(([k]) => [k, k === 'grid' ? 0 : ['traffic', 'handoff'].includes(k) ? -1 : 1]),
-  ),
-  banks: [
-    { number: true, identity: true, vector: true, point: true, bright: false },
-    { number: true, identity: true, vector: true, point: true, bright: true },
-  ],
-  expansion: 1,
-  x: 4,
-  y: 4,
-  level: 1,
-  lighting: true,
-  shelf: true,
-  blank: false,
-  erase: false,
-  dd: null,
-  ddKey: '',
-  reset: '',
-  lastBank: {},
-})
-const position = (name, v) => name + ' · ' + ['left bank', 'off', 'right bank'][v + 1]
-const descriptors = ['CNTD', 'NORM', 'EXPD']
-export function switchLabel(control) {
-  const [type, id, which] = control.split('-')
-  if (type === 'cat') return cats.find((c) => c[0] === id)?.[2]
-  if (type === 'bank')
-    return (
-      (id === '0' ? 'Left' : 'Right') + ' bank · ' + (features.find((f) => f[0] === which)?.[2] || 'Bright')
-    )
-  if (type === 'x' || type === 'y') return 'Off-center ' + type.toUpperCase() + ' ' + id
-  return {
-    expansion: 'Expansion',
-    unit: 'Unit status',
-    normal: 'Restore display',
-    light: 'Panel light',
-    desk: 'Desk light',
-    brightness: 'Intensity',
-    erase: 'Erase digital display',
-    reset: 'Reset alarm',
-  }[type]
-}
-export function settingValue(v, control) {
-  const [type, id, feature] = control.split('-')
-  if (type === 'cat') return position(cats.find((c) => c[0] === id)[2], v.routing[id])
-  if (type === 'bank') return switchLabel(control) + (v.banks[id][feature] ? ' on' : ' off')
-  if (type === 'x' || type === 'y') return switchLabel(control) + (v[type] === Number(id) ? ' selected' : '')
-  if (type === 'expansion') return 'Expansion · ' + descriptors[v.expansion]
-  if (type === 'unit') return v.blank ? 'Standby · restore signal' : 'Operate · set standby'
-  if (type === 'brightness') return 'Brightness · ' + ['low', 'normal', 'high'][v.level]
-  return switchLabel(control)
-}
-export function operate(v, control) {
-  const [type, id, feature] = control.split('-')
-  if (type === 'cat') {
-    const prev = v.routing[id]
-    // Center detent is OFF. Repeated operation alternates the two banks.
-    const memory = (v.lastBank ??= {})
-    if (prev) memory[id] = prev
-    v.routing[id] = prev ? 0 : -(memory[id] ?? -1)
-  } else if (type === 'bank') v.banks[id][feature] = !v.banks[id][feature]
-  else if (type === 'x' || type === 'y') v[type] = Number(id)
-  else if (type === 'expansion') v.expansion = (v.expansion + 1) % 3
-  else if (type === 'unit') v.blank = !v.blank
-  else if (type === 'light') v.lighting = !v.lighting
-  else if (type === 'desk') v.shelf = !v.shelf
-  else if (type === 'brightness') v.level = (v.level + 1) % 3
-  else if (type === 'erase') v.erase = true
-  else if (type === 'reset') v.reset = v.signal
-  else if (type === 'normal') Object.assign(v, settings())
-}
-
-const category = (p, air) =>
-  air
-    ? p.glyph === 'circle' && ['TOM', 'JACK'].includes(p.id)
-      ? 'friendly'
-      : 'flight'
-    : p.glyph === 'reported'
-      ? 'report'
-      : p.glyph === 'cross'
-        ? 'exercise'
-        : p.glyph === 'chevron'
-          ? 'handoff'
-          : p.lines[1] === 'REV'
-            ? 'review'
-            : p.glyph === 'diamond'
-              ? 'unknown'
-              : 'traffic'
-
-export function routed(frame, v) {
-  const rt = v.routing
-  frame.zoom = [0.5, 1, 4][v.expansion]
-  if (v.expansion === 2) frame.center = { x: v.x * 125, y: (8 - v.y) * 125 }
-  frame.bright = [0.76, 1.08, 1.38][v.level]
-  for (const key of ['map', 'trails', 'grid']) frame[key] = !!rt[key]
-  // DAB-forced active messages bypass optional selectors. There must
-  // always be a visible locator for the order currently under the pen.
-  const override = new Set([frame.selected, ...frame.guide, ...frame.marked])
-  frame.records = v.blank
-    ? []
-    : frame.records.flatMap((p) => {
-        const route = rt[category(p, frame.limit != null)]
-        const forced = override.has(p.id) || p.queued || p.highlight
-        if (!route && !forced) return []
-        const b = v.banks[route === -1 ? 0 : 1]
-        if (!b.point && !forced && !b.vector && !b.number && !b.identity) return []
-        const lines = forced ? p.lines : p.lines.filter((_, i) => (i ? b.identity : b.number))
-        return [
-          {
-            ...p,
-            lines,
-            hidePoint: !b.point && !forced,
-            dx: b.vector || forced ? p.dx : 0,
-            dy: b.vector || forced ? p.dy : 0,
-            dim: !forced && (p.dim || !b.bright),
-          },
-        ]
-      })
-  return frame
-}
-
+import { cats, features, descriptors, switchLabel, settingValue } from './station-controls.js'
+export { switchLabel, settingValue, operate, settings, routed } from './station-controls.js'
+import { reportCode, reportEvidence } from './report-scope.js'
 const field = (v) =>
   String(v ?? '')
     .toUpperCase()
@@ -156,7 +18,14 @@ export function ddMessage(s, id) {
     f = flightNow(s)
   const pilot = f?.planes.find((p) => p.id === id)
   const rows = []
-  if (f) {
+  if (f?.seat === 'acquire' || f?.seat === 'scanning') {
+    rows.push(
+      ['TRK', f.planes[0].id],
+      ['ECHO', f.fix.points.length],
+      ['COL', f.fix.column],
+      ['ROW', f.fix.row],
+    )
+  } else if (f) {
     const p = pilot || f.planes[0]
     if (p) {
       rows.push(['TRK', p.id], ['ID', p.tag])
@@ -183,7 +52,9 @@ export function ddMessage(s, id) {
         const plot = observed(crisisSky(s, {}).plot(m.slot, m))
         rows.push(['SITES', String(plot.echoes.length)])
       }
-      show('FILE', m.code)
+      show('FILE', t?.paper ? reportCode(t, m) : m.code)
+      if (t?.paper && t.paper.pool.includes(m.id))
+        for (const [label, content] of reportEvidence(s, t, m.id)) show(label, String(content))
       if (t && t.ids.includes(m.id) && !t.paper && answered(s, t)) {
         if (t.kind === 'identity') show('PLAN', t.answer === 'post' ? t.code : 'NONE')
         if (t.kind === 'pass') show('RCPT', t.answer === 'hold' ? 'NONE' : 'YES')
@@ -193,6 +64,8 @@ export function ddMessage(s, id) {
       if (m.held) rows.push(['HOLD', 'BOS'])
       if (t?.serial === 2 && m.code === 'AF261') rows.push(['DUP', '47 59'])
       if (m.code === 'RPT') rows.push(['SENT', 'REG'])
+    } else if (s.crisis?.instruments) {
+      rows.push(['BOS', 'DC 02'], ['TRKS', s.contacts.length], ['COMP', 'AB'[s.duty]])
     } else {
       rows.push(['BOS', 'DC 02'])
       for (const q of s.contacts) {
@@ -310,6 +183,7 @@ export function refreshHardware(root, v, signal) {
     btn.setAttribute('aria-label', title)
     if (t === 'cat') btn.dataset.detent = v.routing[id]
     if (t === 'bank') btn.setAttribute('aria-pressed', v.banks[id][k])
+    if (t === 'x' || t === 'y') btn.querySelector('i').dataset.number = id
     if (t === 'x' || t === 'y') btn.setAttribute('aria-pressed', v[t] === Number(id))
     if (t === 'brightness' || t === 'expansion' || t === 'unit') {
       const setting = { brightness: v.level, expansion: v.expansion, unit: v.blank ? 0 : 1 }[t]
@@ -325,13 +199,13 @@ export function enlarged(v) {
   return (
     '<div class="dd-close"><pre>' +
     digitalText(v) +
-    '</pre></div><p>The five-inch digital display holds the last computer message. The light gun requests a new one. DD ERASE clears this tube without dropping the track.</p><p class="pr-note">TRK is the track number. SITES counts radar stations reporting the same position within the computer’s tolerance. FILE is the name on the shared picture. PLAN is the answer from Identification. TIME is the time of the message. LEFT gives minutes and seconds until the pilot has to divert, as of that report.</p>'
+    '</pre></div><p>The five-inch digital display holds the last computer message. The light gun requests a new one. DD ERASE clears this tube without dropping the track.</p><p class="pr-note">TRK is the track number. COL and ROW give the nearest off-centering keys, counting from the left and from the bottom. SITES counts radar stations reporting the same position within the computer’s tolerance. FILE is the name on the shared picture. PLAN is the answer from Identification. TIME is the time of the message. LEFT gives minutes and seconds until the pilot has to divert, as of that report.</p>'
   )
 }
 export function controlPanel(v, key) {
   const press = (id) => key('switch', settingValue(v, id), id)
   return (
-    '<p>Set the horizontal and vertical keys to frame a section of the glass, then turn EXPANSION to EXPD. NORM restores the sector. A selected track keeps its locator when you turn off a group. In expansion, RD shows separate radar returns around the locator.</p>' +
+    '<p>Set COL and ROW, then turn EXPANSION to EXPD. RD shows earlier radar plots. Restore display centers the sector and takes the set out of standby. The levers stay where you left them.</p>' +
     '<div class="track-index">' +
     press('expansion') +
     press('brightness') +
@@ -344,7 +218,7 @@ export function controlPanel(v, key) {
       .map(
         (axis) =>
           '<div class="axis">' +
-          axis.toUpperCase() +
+          (axis === 'x' ? 'COL' : 'ROW') +
           repeat(7, (i) => key('switch', i + 1, axis + '-' + (i + 1), v[axis] === i + 1 ? 'lit' : '')) +
           '</div>',
       )

@@ -24,7 +24,8 @@ import {
   settingValue,
 } from './station.js'
 import { recovery } from './duplex.js'
-import { continuity } from './plot-continuity.js'
+import { onPanel, visiblePlots } from './station-controls.js'
+import { visibleIndex, coach } from './surveillance.js'
 import { clips as deskClips } from './watch-floor.js'
 import {
   current,
@@ -41,7 +42,6 @@ import {
   stamp,
   answered,
   selectedAll,
-  subject,
 } from './picture-model.js'
 import { frame, key, consoleSlip, taskStrip } from './picture-console.js'
 import * as panels from './picture-panels.js'
@@ -71,7 +71,7 @@ document.body.innerHTML = `<main id="scope-room" class="instrument">
 <div id="network"></div>
 <div id="queue"></div>
 <button id="headset" data-act="replay" aria-label="Replay intercom"></button>
-<div id="copy" aria-live="polite"></div>
+<div id="copy" aria-live="polite"></div><div id="reach"></div>
 <div id="handover"></div>
 </section>
 </div>
@@ -116,6 +116,7 @@ function withIncidents(watch) {
     issue(watch, 'station')
   }
   if (watch.crisis?.station && !watch.done) issue(watch, 'renumber')
+  if (watch.crisis?.station && !watch.done && !watch.panel) issue(watch, 'instruments')
   if (count !== watch.tape.length && !preview && !broken) store(journal, save(watch))
   return watch
 }
@@ -126,9 +127,11 @@ function read() {
     const demo = create()
     issue(demo, 'scenario', 'sector/' + (toss() >>> 2) * 4)
     issue(demo, 'station')
+    issue(demo, 'instruments')
     touchOpening(demo, '47')
     issue(demo, 'file', 'post')
     nextStop(demo)
+    issue(demo, 'switch', 'bank-0-identity')
     touchOpening(demo, '59')
     return demo
   }
@@ -196,7 +199,7 @@ function retryFlight() {
   previousResult = 'Previous flight · ' + previousResult + ' · ' + home + ' home'
   s = restore(flightStart)
   flightNow(s).previous = f.planes.map((p) => [[p.x, p.y], ...p.trail])
-  view.routing.trails = 1
+  if (!s.panel) view.routing.trails = 1
   heard = previous = ''
 }
 const opening = () =>
@@ -286,8 +289,58 @@ function launch(n = rate) {
   last = performance.now()
   running = true
 }
+// Small screens expose the working bank below the slip. Do not hide the
+// plotted evidence behind a dialog when changing an axis or the RD lever.
+function guidePanel(hint, acquiring) {
+  const root = $('scope-room')
+  if (root.dataset.hint !== hint) {
+    root.dataset.hint = hint
+    for (const btn of root.querySelectorAll('.console-face [data-act="switch"]'))
+      btn.classList.toggle('coach', btn.dataset.value === hint)
+  }
+  const action = (id, text, lit) => key('switch', text, id, lit ? 'lit' : '')
+  const row = (axis) =>
+    '<div class="reach-row"><b>' +
+    (axis === 'x' ? 'COL' : 'ROW') +
+    '</b>' +
+    Array.from({ length: 7 }, (_, i) => action(axis + '-' + (i + 1), i + 1, view[axis] === i + 1)).join('') +
+    '</div>'
+  set(
+    'reach',
+    hint === 'unit'
+      ? action('unit', 'Restore signal', false)
+      : acquiring
+        ? row('x') +
+          row('y') +
+          '<div class="reach-row">' +
+          action('cat-trails', 'RD · Radar history', !!view.routing.trails) +
+          action(
+            'expansion',
+            'Expansion · ' + ['CNTD', 'NORM', 'EXPD'][view.expansion],
+            view.expansion === 2,
+          ) +
+          '</div>'
+        : hint
+          ? action(
+              hint,
+              {
+                normal: 'Restore display',
+                'cat-unknown': 'UNK · Unidentified',
+                'cat-exercise': 'EX · Exercise tracks',
+                'cat-report': 'RPT · Hide reported tracks',
+                'cat-traffic': view.routing.traffic
+                  ? 'FRND · Hide named flights'
+                  : 'FRND · Show named flights',
+                'cat-trails': 'RD · Radar history',
+              }[hint] || 'ID · Show flight names',
+              false,
+            )
+          : '',
+  )
+}
 function render() {
   syncFlight()
+  if (s.panel) Object.assign(view, s.panel)
   const a = s.tour,
     d = a.director
   const flight = flightNow(s)
@@ -308,16 +361,23 @@ function render() {
   $('scope-room').classList.toggle('learning', !hand)
   $('scope-room').classList.toggle('midnight', atDesk(s))
   $('scope-room').classList.toggle('shared', s.edition === 2)
-  if (flight) {
+  const acquiring = flight?.seat === 'acquire'
+  $('scope-room').classList.toggle('acquiring', acquiring)
+  if (flight && !acquiring) {
     set('network', flightBoard(latest(s)))
     updateBoard($('network'), latest(s), s.time)
+    const shown = visiblePlots(glassFrame())
+    for (const btn of $('network').querySelectorAll('button'))
+      btn.disabled = !shown.some((p) => p.id === btn.dataset.value)
     $('screen-label').textContent = flight.seat === 'region' ? 'NORAD · Region' : 'Air defense · Boston'
     $('glass').setAttribute('aria-label', 'Three aircraft. Select a flight on the scope or use Index.')
   } else {
     set('network', '')
-    $('screen-label').textContent = recovery(s)
-      ? 'Restoring records · ' + 8 * recovery(s) + 's'
-      : 'Air surveillance'
+    $('screen-label').textContent = acquiring
+      ? 'Surveillance · ' + latest(s).id
+      : recovery(s)
+        ? 'Restoring records · ' + 8 * recovery(s) + 's'
+        : 'Air surveillance'
     $('glass').setAttribute(
       'aria-label',
       'Situation display. Pick an aircraft with the light gun or use Track index.',
@@ -326,19 +386,22 @@ function render() {
   updateMessage(view, s)
   const signal = flight?.stage === 'live' ? latest(s).id + flight.seat : s.alerts[0] || s.recalled || ''
   refreshHardware($('scope-room'), view, signal)
+  guidePanel(coach(s, current(s), flight), acquiring)
   document.querySelector('.picture-foot [data-act=command]').hidden = !!onCall(s) || !hand
   if ($('screen-label').feedback) $('screen-label').textContent = $('screen-label').feedback
   $('calendar').textContent = (s.done ? 29 : 16 + s.watch) + ' OCT 1962'
   $('now').textContent = clock(s.time)
   set(
     'timer',
-    flight?.stage === 'live'
-      ? key('flightPause', icon(pausedFlight ? 'play' : 'pause') + (pausedFlight ? 'Run' : 'Pause')) +
+    acquiring
+      ? '<span>Ⅱ Plot held</span>'
+      : flight?.stage === 'live'
+        ? key('flightPause', icon(pausedFlight ? 'play' : 'pause') + (pausedFlight ? 'Run' : 'Pause')) +
           key('flightRate', flightRate + '×')
-      : hand
-        ? key('pause', icon(running ? 'pause' : 'play') + (running ? 'Pause' : 'Run')) +
-          key('speed', rate + '×')
-        : '<span>Ⅱ Paused</span>',
+        : hand
+          ? key('pause', icon(running ? 'pause' : 'play') + (running ? 'Pause' : 'Run')) +
+            key('speed', rate + '×')
+          : '<span>Ⅱ Paused</span>',
   )
   set('audio', icon(muted ? 'mute' : 'speaker'))
   $('audio').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -411,14 +474,14 @@ const guide = () =>
   panel(
     'The air picture',
     `<p>SAGE stands for Semi-Automatic Ground Environment. NORAD relied on the network for warning of a possible Soviet air attack. You’re in charge of Boston’s share of the picture.</p>
-<h3>Two tubes, one console</h3><p>Touch the bright locator with the light gun. The 19-inch situation display shows the shared plot. The small digital display at its upper right holds the computer reply. Select it to enlarge the text.</p><p>The left levers select categories and features. Choose a column above the big tube and a row to its left, then turn EXPANSION to EXPD. The two keys select the new center. Panel controls gives you the same switches in large type and restores the normal display.</p><p>Clearing the duplicate name updates the region automatically. The track number stays with the aircraft on this watch.</p>
-${s.crisis?.sector ? '<h3>One track, several jobs</h3><p>Boston’s surveillance crew finds the track. Identification checks the records. As senior director, choose a visual check or stay on radar. As weapons director, touch a fighter to assign the check. The dashed curve shows who has the assignment.</p><p>The intercept director talks to US pilots. Touch a fighter to bring him home or switch pilots before first sight. At zero the pilot diverts. If he has already committed to the extra look, he finishes it and lands at the alternate field. In the cockpit, weigh another look at the markings against the time left to get home.</p><p>At Region, staff the next sector for a possible handoff at the dashed line. Calling in relief costs eight fatigue next shift. The line fills as they get ready. An unknown takes 2:24 to check. A pilot’s identification cuts that to 0:48. If the plane crosses first, Boston keeps covering it until help arrives. That costs four more, or sixteen if you left the duty crew alone. If it’s American or already turning away, decide which crew gets a break.</p><p>Pause at any time. Change the speed with the × key. The clock stops for Identification, the first sighting and the regional decision. On the first night it also stops while you choose a fighter. Choose an order to continue. The track key on the tray opens the incident log.</p><p>Track 59, its pilots and the handoff are fictional. Roles draw on the Air Force film <i>In Your Defense</i> and IBM’s introduction to SAGE.</p>' : ''}
-<h3>Light gun</h3>
-<p>Touch a symbol or its lettering on the scope. Use <b>Index</b> for a list. ${s.edition === 2 ? 'For the first duplicate, touch the aircraft with the wrong name. Later, select both planes so the crew can check them.' : 'Mark both symbols when a name appears twice.'} Touch a marked symbol again to undo a selection.</p>
+<h3>Two tubes, one console</h3><p>Touch the bright locator with the light gun. The 19-inch situation display shows the shared plot. The small digital display at its upper right holds the computer reply. Select it to enlarge the text.</p><p>The left levers select categories and features. Choose a column above the big tube and a row to its left, then turn EXPANSION to EXPD. The two keys select the new center. Panel controls gives you the same switches in large type and a way to restore the sector view.</p><p>Clearing the duplicate name updates the region automatically. The track number stays with the aircraft on this watch.</p>
+${s.crisis?.sector ? '<h3>One track, several jobs</h3><p>Boston’s surveillance crew finds the track. Identification checks the records. As senior director, choose a visual check or stay on radar. As weapons director, touch a fighter to assign the check. The dashed curve shows who has the assignment.</p><p>The intercept director talks to US pilots. Touch a fighter to bring him home or switch pilots before first sight. At zero the pilot diverts. If he has already committed to the extra look, he finishes it and lands at the alternate field. In the cockpit, weigh another look at the markings against the time left to get home.</p><p>At Region, staff the next sector for a possible handoff at the dashed line. Calling in relief costs eight fatigue next shift. The line fills as they get ready. An unknown takes 2:24 to check. A pilot’s identification cuts that to 0:48. If the plane crosses first, Boston keeps covering it until help arrives. That costs four more, or sixteen if you left the duty crew alone. If it’s American or already turning away, decide which crew gets a break.</p><p>Pause at any time. Change the speed with the × key. Several returns can fall inside one aiming circle. Recover the track on the scope before Identification takes it. The clock stops for Identification, the first sighting and the regional decision. On the first night it also stops while you choose a fighter. Choose an order to continue. The track key on the tray opens the incident log.</p><p>Track 59, its pilots and the handoff are fictional. Roles draw on the Air Force film <i>In Your Defense</i> and IBM’s introduction to SAGE.</p>' : ''}
+<h3>Recover a lost track</h3><p>The small tube gives COL and ROW for the last position. Columns run left to right. Rows run from the bottom up. Switch on RD for earlier radar returns. Set the two keys and turn EXPANSION to EXPD. You can use Panel controls for larger keys. The old dots fade with age. Compare the distance between them to judge speed. Follow the brighter end of the trail one step farther. A false pick costs 48 seconds of patrol time. On the 25th and 27th you can spend 24 seconds on another plot. Watch for movement.</p><p>The track index reads the visible symbols. During a close check it gives the same positions as coordinates. The x value increases to the right and y increases down the glass.</p><h3>Light gun</h3>
+<p>Touch a symbol or its lettering on the scope. Use <b>Index</b> for a list. ${s.edition === 2 ? 'For the first duplicate, touch the aircraft with the wrong name. For a borrowed name in a Division report, compare the radar histories and select the new arrival.' : 'Mark both symbols when a name appears twice.'} Touch a marked symbol again to undo a selection.</p>
 <p>◇ UNK · Unknown &nbsp; ○ · Identified &nbsp; › OUT · Signed over</p>
 <p>◇ NEW · Include in the update &nbsp; ◈ RPT · Already sent &nbsp; + EX · Exercise</p>
 <p>Outside a live flight, the clock stops for each new request. Calling a desk advances to the reply or the next interruption. Use the numbered keys to switch between aircraft. A priority check normally takes 16 seconds. A computer changeover can delay both kinds of check.</p>
-${s.edition === 2 ? '<h3>Check the shared picture</h3><p>Once a day, compare the screen with another desk. Touch the planes you need to update. Ask a colleague for a second opinion at the cost of one priority line.</p><p>A correct update earns four points of confidence. The crew earns two. A disputed or late update costs eight. Before the clock moves, a priority line buys one correction. The original loss stands.</p><p>Delegate gives the crew all open entries. The percentage estimates their risk of an error on the current entry.</p>' : '<p class="watch-claim">Earlier air picture saved here. <a href="./live.html">Open the new watch</a> for Division reports and overtime.</p>'}
+${s.edition === 2 ? '<h3>Check the shared picture</h3><p>Once a day, update the sector record. Use the category levers to isolate unknowns and exercise returns. When checking plans or receipts, touch a locator to read the digital display, then mark the flights that need work. A flight name longer than five characters continues on the next row.</p><p>A correct update earns four points of confidence. The crew earns two. A disputed or late update costs eight. Before the clock moves, a priority line buys one correction. The original loss stands.</p><p>Delegate gives the crew all open entries. The percentage estimates their risk of an error on the current entry.</p>' : '<p class="watch-claim">Earlier air picture saved here. <a href="./live.html">Open the new watch</a> for Division reports and overtime.</p>'}
 <h3>Running the sector</h3>
 <p>Give the crew the scope from <b>Command desk</b>. The clock stops when they need you. Split work between your shift and the relief crew. Taking a track yourself can free an operator for up to 30 minutes. Check the duty log for what carried over.</p>
 ${s.edition === 2 ? '<p>Overtime brings the next crew in early. You get three calls for all thirteen days. Each one costs that crew 24 fatigue at the next change of watch.</p>' : ''}
@@ -453,28 +516,9 @@ function content(which) {
     case 'guide':
       return guide()
     case 'index':
-      if (flightNow(s)) {
-        const records = frame(s, view).records
-        return panel(
-          'Aircraft',
-          '<p>Choose a symbol just as you would on the glass.</p><div class="track-index">' +
-            records
-              .map((m) => key('pen', m.lines.join(' · '), m.id, flightNow(s).focus === m.id ? 'lit' : ''))
-              .join('') +
-            '</div>',
-        )
-      }
       return panel(
-        'Track index',
-        `<p>Select a track number to use the light gun.</p><div class="track-index">${continuity(
-          s,
-          s.contacts,
-        )
-          .filter((m) => s.outcome || a.auto || !current(s)?.paper || subject(current(s), m.id))
-          .slice()
-          .sort((a, b) => a.id.localeCompare(b.id))
-          .map((m) => key('pen', m.id + ' · ' + m.code, m.id, current(s)?.marks.includes(m.id) ? 'lit' : ''))
-          .join('')}</div>`,
+        flightNow(s)?.seat === 'acquire' ? 'Radar returns' : flightNow(s) ? 'Aircraft' : 'Track index',
+        visibleIndex(s, current(s), flightNow(s), glassFrame(), key),
       )
     case 'speed':
       return panel(
@@ -567,9 +611,10 @@ function press(k, v = '') {
     else if (atDesk(s)) night.unlock()
     else voice.unlock()
   }
-  if (k === 'pen') {
+  if (k === 'flightPause' && flightNow(s)?.seat === 'acquire') return
+  if (k === 'pen' || (k === 'air' && flightNow(s)?.planes.some((p) => p.id === v))) {
+    if (!visiblePlots(glassFrame()).some((p) => p.id === v)) return
     view.ddKey = ''
-    if (view.blank) view.blank = false
   }
   if (flightNow(s) && (k === 'pen' || k === 'air')) {
     if (modal) hide(false)
@@ -593,7 +638,11 @@ function press(k, v = '') {
   } else if (k === 'incidentLog' || (k === 'pen' && onCall(s) && v === latest(s).id)) {
     show('incidentLog')
   } else if (k === 'switch') {
-    operate(view, v)
+    if (s.panel && onPanel(v)) {
+      if (!issue(s, 'switch', v)) return
+      if (v === 'normal') Object.assign(view, settings())
+      Object.assign(view, s.panel)
+    } else operate(view, v)
     if (modal === 'display') show('display', { key: k, v })
     else {
       const lbl = $('screen-label')

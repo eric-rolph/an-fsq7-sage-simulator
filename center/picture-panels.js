@@ -550,26 +550,54 @@ function watchReview(s) {
     </div>`
 }
 
+// Distinguish time lost at the scope from the time Boston had to cover a
+// late handoff. A missed plot can matter even on a watch that ends well.
+function surveillanceReview(flights) {
+  const fixes = flights.filter((c) => c.flight.fix?.picked)
+  if (!fixes.length) return ''
+  const misses = fixes.filter((c) => !c.flight.fix.ok)
+  const samples = fixes.filter((c) => c.flight.fix.sampled)
+  const late = flights.filter((c) => c.flight.alarm && !c.flight.covered)
+  const seconds = late.reduce((sum, { flight: f }) => sum + (f.gapUntil - f.crossedAt) * 8, 0)
+  const extra = seconds
+    ? 'Boston covered ' +
+      seconds +
+      ' extra seconds waiting for relief on ' +
+      (late.length === 1 ? 'track ' : 'tracks ') +
+      late.map((c) => text(c.id)).join(', ') +
+      '.'
+    : flights.some((c) => c.flight.alarm)
+      ? 'The receiving sector was ready at every alert handoff.'
+      : 'No alert handoff was needed.'
+  return `<div class="pr-recap"><b>Surveillance · ${fixes.length - misses.length} of ${fixes.length} tracks recovered on the first try</b>
+   ${samples.map((c) => '<span>Track ' + text(c.id) + ' · You spent 24 seconds watching for movement.</span>').join('')}
+   ${misses.map((c) => '<span>Track ' + text(c.id) + ' · A false return cost each pilot 48 seconds on patrol.</span>').join('')}
+   <span>${extra}</span></div>`
+}
+
 // The watch may have made the correct decision without identifying the
 // aircraft. Use only reports and landings the crew actually witnessed.
 function patrols(s) {
   const flights = s.crisis?.book.filter((c) => c.closed && c.flight?.seat === 'report' && !c.flight.archived)
   if (!flights?.length) return disposition(s)
-  return flights
-    .map((c) => {
-      const pilots = c.flight.planes.slice(1)
-      const home = pilots.filter((p) => p.tag === 'DOWN').map((p) => p.name)
-      const away = pilots.filter((p) => p.tag === 'AWAY').map((p) => p.name)
-      const landings = [
-        home.length && text(home.join(' and ')) + ' landed at home.',
-        away.length && text(away.join(' and ')) + ' landed at another field.',
-      ]
-        .filter(Boolean)
-        .join(' ')
-      return `<div class="pr-recap"><b>${16 + c.day} Oct · Track ${text(c.id)} · ${text(c.headline)}</b>
+  return (
+    surveillanceReview(flights) +
+    flights
+      .map((c) => {
+        const pilots = c.flight.planes.slice(1)
+        const home = pilots.filter((p) => p.tag === 'DOWN').map((p) => p.name)
+        const away = pilots.filter((p) => p.tag === 'AWAY').map((p) => p.name)
+        const landings = [
+          home.length && text(home.join(' and ')) + ' landed at home.',
+          away.length && text(away.join(' and ')) + ' landed at another field.',
+        ]
+          .filter(Boolean)
+          .join(' ')
+        return `<div class="pr-recap"><b>${16 + c.day} Oct · Track ${text(c.id)} · ${text(c.headline)}</b>
      <span>${text(c.standDown)} ${landings}</span></div>`
-    })
-    .join('')
+      })
+      .join('')
+  )
 }
 
 export function final(s) {
