@@ -88,7 +88,7 @@ export function openingSlip(s, { slip, pair, key, next }) {
   const status = t?.serial === 2 ? 'Name conflict' : pending ? `${pending} to check` : 'Up to date'
   const ticket = (title, body, action = '', hint = '') =>
     slip(
-      `Boston · ${s.contacts.length} aircraft`,
+      `${t?.serial === 2 || (!r && t?.serial === 1) ? 'Air surveillance' : 'Boston'} · ${s.contacts.length} aircraft`,
       title,
       `<p>${body}</p>` + (hint ? `<p class="pencil">${hint}</p>` : ''),
       action,

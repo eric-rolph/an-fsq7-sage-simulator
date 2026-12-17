@@ -86,6 +86,37 @@ export function incidentSlip(s, { slip, key, next }) {
       ),
       'Ruth’s people still have to work at eight. Keeping them adds 24 fatigue each.',
     )
+  if (s.crisis.sector && (day === 6 || day === 8)) {
+    const tired = Math.max(...s.world.fatigue)
+    const load = (delta) => 'Fatigue ' + tired + ' → ' + Math.max(0, Math.min(100, tired + delta))
+    if (day === 6) {
+      const first = s.crisis.book.find((e) => e.day === 0)
+      return card(
+        'Who takes over ' + id + '?',
+        (c.concerned
+          ? 'Our pilot saw four engines before the clouds closed in. He’s due home.'
+          : 'The base has a late departure that might fit. Our pilot is due home.') +
+          ' A fresh pilot can take over if the controllers stay late.',
+        choices(
+          decision('phones', 'Relieve the pilot', load(12)),
+          decision('stay', 'Check departures', load(-6)),
+        ),
+        (first?.flight?.alarm ? 'Boston already worked overtime on 59. ' : '') +
+          'Relieve him and the base will overlap shifts, giving one pilot more time on each watch.',
+        'Watch supervisor · Track ' + id,
+      )
+    }
+    return card(
+      'Where did ' + id + ' come from?',
+      (c.concerned
+        ? 'The next sector lost a track just before Boston picked this one up.'
+        : 'Boston has a late departure. The next sector has an older track on a similar course.') +
+        ' Both sectors see the same picture now. Comparing the old plots takes overtime.',
+      choices(decision('send', 'Compare tracks', load(10)), decision('keep', 'Check departures', load(-6))),
+      'Compare tracks and the two desks will share a file for faster checks next time.',
+      'Regional command · Track ' + id,
+    )
+  }
   if (day === 6)
     return card(
       '“Can I call my wife?”',

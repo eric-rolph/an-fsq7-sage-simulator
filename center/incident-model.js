@@ -2,6 +2,7 @@
 // is sealed when the watch starts. Nothing on the scope decides its truth.
 import { openAir } from './air-watch.js'
 import { openFlight } from './flight-model.js'
+import { openSector } from './sector-flight.js'
 const days = [0, 6, 8, 11]
 const limit = (n) => Math.min(100, Math.max(0, n))
 export const onCall = (s) => s.alerts[0] === 'incident'
@@ -12,13 +13,15 @@ export const liveCase = (s) => {
 }
 
 export function beginWatch(s, value) {
-  const flight = value.startsWith('flight/')
+  const sector = value.startsWith('sector/')
+  const flight = sector || value.startsWith('flight/')
   const response = flight || value.startsWith('air/')
   if (response) value = value.slice(flight ? 7 : 4)
   if (s.crisis || s.edition !== 2 || String(Number(value) >>> 0) !== value) return false
   s.crisis = { seed: Number(value), book: [], recalls: [] }
   if (response) s.crisis.response = true
   if (flight) s.crisis.flight = true
+  if (sector) s.crisis.sector = true
   if (s.time < 282 && (s.midnight?.ok || s.broadcasts?.some((e) => e.serial === 2)))
     reportUnknown(s, '59', !!s.broadcasts?.some((e) => e.serial === 2))
   return true
@@ -85,7 +88,8 @@ export function reportUnknown(s, id, early = false) {
   )
   interrupt(s, 'call')
   if (s.crisis.response && (!day || day === 11)) {
-    if (s.crisis.flight) openFlight(s, c, draw)
+    if (s.crisis.sector) openSector(s, c, draw)
+    else if (s.crisis.flight) openFlight(s, c, draw)
     else openAir(s, c, draw)
   }
 }
@@ -179,7 +183,26 @@ export function decide(s, value) {
     } else journal(s, 'Ruth took her people home. The night shift has the room to itself.')
   } else {
     if (c.phase !== 'call') return false
-    if (c.day === 6) {
+    if (s.crisis.sector && (c.day === 6 || c.day === 8)) {
+      // Retain the tape keys. Record the actual assignment here, so an upgrade
+      // while a previous watch is awaiting its answer still honors that order.
+      if (c.day === 6) {
+        if (!['phones', 'stay'].includes(value)) return false
+        s.crisis.reliefCrew = value === 'phones'
+        c.review = s.crisis.reliefCrew ? 'relief' : 'records'
+      } else {
+        if (!['send', 'keep'].includes(value)) return false
+        s.crisis.crossCheck = value === 'send'
+        c.review = s.crisis.crossCheck ? 'north' : 'records'
+      }
+      const assignment = {
+        relief: 'The controllers stayed late. A fresh pilot took over the watch.',
+        north: 'An operator from each sector stayed late to compare the old plots.',
+        records: 'The extra hands went off duty. Identification is checking the base departure list.',
+      }
+      c.effect = change(s, 0, 0, { relief: 12, north: 10, records: -6 }[c.review])
+      journal(s, assignment[c.review])
+    } else if (c.day === 6) {
       if (value === 'phones' && !s.lines) return false
       if (!['phones', 'stay'].includes(value)) return false
       c.effect = value === 'phones' ? change(s, 0, -18, 6) : change(s, 0, 9)
@@ -229,7 +252,32 @@ function resolve(s, c) {
       : c.day
         ? 'NORAD lifted the warning. Nobody ever established whose plane it was.'
         : 'NORAD can’t say whose plane it was. The warning stands.'
-  if (c.day === 6) {
+  if (c.review) {
+    // No answer from the other aircraft. Only evidence the assigned people
+    // actually obtained can become part of the regional picture.
+    const match = c.review === 'records' ? own : raid
+    c.headline = !match ? 'Still unidentified' : own ? 'U.S. flight confirmed' : 'Soviet bomber sighted'
+    const evidence = {
+      relief: raid
+        ? 'The relief pilot saw a red star on the tail of a Bear.'
+        : 'The relief pilot lost sight of the plane in cloud.',
+      north: raid
+        ? 'The plots join. A U.S. pilot in the next sector had identified a Soviet Bear on that track.'
+        : 'There’s a gap in the plots. The two desks can’t establish that it was the same plane.',
+      records: own
+        ? 'A U.S. flight left late. Its amended flight plan matches the track.'
+        : 'Identification checked every departure on the list. None matched.',
+    }
+    c.report = evidence[c.review]
+    c.consequence = {
+      relief:
+        'The base will overlap shifts through Saturday. The pilot due home first gets another 1 min 36 sec.',
+      north: 'The two desks will keep the files together. Boston can check them faster next time.',
+      records:
+        c.day === 6 ? 'Fighter shifts still change at the usual hour.' : 'Each sector keeps its own files.',
+    }[c.review]
+    c.effect = match ? change(s, 5, -6) : change(s, 0, 8)
+  } else if (c.day === 6) {
     const phones = c.order === 'phones'
     c.consequence = phones
       ? raid

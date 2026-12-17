@@ -1,32 +1,22 @@
-import { canPledge } from './flight-model.js'
+import { seats, lookTime, muster, afterWatch, observer, toLine } from './sector-flight.js'
 
 const duration = (n) => new Date(8000 * n).toISOString().slice(14, 19)
-const language = {
-  UNK: 'Unknown',
-  IN: 'Inbound',
-  WAIT: 'Slowing',
-  TURN: 'Turning',
-  OUT: 'Outbound',
-  CLEAR: 'Clear',
-  PAST: 'Across',
-  HOME: 'Returning',
-  DOWN: 'Landed',
-  AWAY: 'Diverted',
-  DIV: 'Diverting',
-}
+const language = { HOME: 'Returning', DOWN: 'Home', DIV: 'Diverting', AWAY: 'Diverted' }
 
 export function flightCue(c) {
-  if (c.day) return null
   const f = c.flight
-  if (!f.known) return 'airUp'
-  if (c.truth !== 'bomber') return f.stage === 'ending' ? null : c.truth === 'ours' ? 'airOurs' : 'airOpen'
-  if (f.broken || f.crossed) return null
-  if (f.planes[0].done || (f.witness && (!f.pledge || f.kept))) return 'airTurn'
-  return f.planes[0].trail.length < 16 ? 'airSoviet' : 'airCaptain'
+  if (f.stage === 'ending') return null
+  if (f.seat === 'identification' && !c.day) return 'idCheck'
+  if (f.sight) {
+    const cue = { open: 'lost', bomber: 'bear', ours: 'ours' }[f.observed] || 'visual'
+    return cue + f.sight
+  }
+  return ['senior', 'weapons'].includes(f.seat) && f.planes.slice(1).every((p) => !p.leaving)
+    ? 'watchPair'
+    : null
 }
 
-// The three keys stay mounted while their clocks change. A countdown must
-// never interrupt a key press or reset keyboard focus.
+// Keep the keys mounted while their clocks change, including keyboard focus.
 export function flightBoard(c) {
   return (
     '<div class="flight-bank">' +
@@ -43,154 +33,248 @@ export function flightBoard(c) {
     '</div>'
   )
 }
+
 export function updateBoard(root, c, time) {
   const f = c.flight
   for (const [i, p] of f.planes.entries()) {
     const button = root.firstElementChild.children[i]
-    const active = !p.leaving && p.field
-    const countdown = !i && f.pledge && !f.kept && !f.broken && !f.crossed
-    const caption = active
-      ? 'to divert'
-      : countdown
-        ? 'to withdraw'
-        : i
+    const assigned = p.id === f.assigned
+    const waiting = !i && f.gapUntil > time
+    const caption = waiting
+      ? 'Boston holds'
+      : i
+        ? p.leaving
           ? 'USAF'
-          : f.known
-            ? { bomber: 'Soviet', ours: 'USAF', open: 'Unknown' }[c.truth]
-            : 'NORAD'
-    const status = active ? duration(p.left) : countdown ? duration(f.pledge - time) : language[p.tag]
+          : p.committed
+            ? 'Alternate'
+            : assigned
+              ? 'On check'
+              : 'To divert'
+        : f.crossed || f.turning
+          ? f.identity === 'bomber'
+            ? 'Bear'
+            : f.identity === 'ours'
+              ? 'USAF'
+              : 'Radar'
+          : 'To line'
+    const status = waiting
+      ? duration(f.gapUntil - time)
+      : i
+        ? p.leaving
+          ? language[p.tag]
+          : duration(p.left)
+        : f.crossed
+          ? 'Across'
+          : f.turning
+            ? p.done
+              ? 'Clear'
+              : p.vx > 1
+                ? 'Outbound'
+                : 'Turning'
+            : duration(toLine(f))
     button.setAttribute('aria-pressed', String(f.focus === p.id))
-    button.classList.toggle('urgent', p.urgent || !!countdown || (!i && f.alarm))
-    button.classList.toggle('safe', p.tag === 'DOWN' || p.tag === 'CLEAR')
+    button.classList.toggle('urgent', p.urgent || (!i && f.alarm))
+    button.classList.toggle('safe', p.tag === 'DOWN' || (!i && f.turning))
     button.querySelector('strong').textContent = status
     button.querySelector('small').textContent = caption
   }
 }
-export function flightSlip(s, c, { slip, key }, options = {}) {
+
+function evidence(c) {
   const f = c.flight
-  const id = c.id
-  const [other, ...pilots] = f.planes
-  const selected = pilots.find((p) => p.id === f.focus)
+  if (f.identity === 'bomber' && !f.sight) return 'The earlier watch identified a Soviet bomber.'
+  if (f.identity === 'bomber')
+    return f.sight + ' saw a red star on the tail. He reports a Soviet Bear bomber.'
+  if (f.identity === 'ours')
+    return f.observed === 'ours'
+      ? f.sight + ' saw US markings.'
+      : f.reply || 'The previous watch identified a US aircraft.'
+  if (f.lost) return f.sight + ' lost sight in cloud. Four engines, no markings.'
+  if (f.sight) return f.sight + ' saw four engines. We still don’t know whose plane it is.'
+  return f.reply || 'No pilot saw the aircraft.'
+}
+
+export function flightSlip(s, c, { slip, key }, options = {}) {
+  const f = c.flight,
+    id = c.id
+  const [mark, ...pilots] = f.planes
   const up = pilots.filter((p) => !p.leaving)
-  const gone = pilots.find((p) => p.leaving)
+  const selected = up.find((p) => p.id === f.focus)
+  const lead = observer(f)
+  const action = (value, title, detail = '') =>
+    key('air', title + (detail ? '<small>' + detail + '</small>' : ''), value)
+  const pair = (a, b) => '<div class="key-row send-choices">' + a + b + '</div>'
   const card = (heading, body, hint = '', actions = '') =>
     slip(
-      'Track ' + id + ' · ' + (c.headline || 'Unidentified'),
+      (f.seat === 'cockpit' ? f.sight + ' · ' : f.seat === 'report' ? '' : 'Your seat · ') + seats[f.seat],
       heading,
       '<p>' + body + '</p>' + (hint ? '<p class="pencil">' + hint + '</p>' : ''),
       actions,
-      f.stage === 'ending' ? 'Result' : 'Fictional incident',
-      'incident-ticket',
+      'Track ' + id,
+      'incident-ticket seat-ticket',
     )
+  const home = selected
+    ? action('home', selected.committed ? 'End the check' : 'Bring ' + selected.name + ' home')
+    : ''
+  const check =
+    f.reply ||
+    (f.request === 'plans'
+      ? 'Identification is checking late flight plans.'
+      : 'The next sector is checking its earlier plots.')
+  const select =
+    'Touch ' +
+    up.map((p) => p.name).join(' or ') +
+    ' on the scope. At zero a pilot has to land away from home.'
+  const recall = selected ? 'At zero, ' + selected.name + ' has to land away from home.' : select
   if (f.stage === 'ending') {
-    const outcome = f.crossed
-      ? 'Sector alert'
-      : f.alarm
-        ? 'No witness'
-        : pilots.some((p) => p.late)
-          ? 'Diversion'
-          : 'All clear'
     const again = options.retry ? key('retryFlight', 'Fly again', '', 'primary') : ''
     const next = key('air', 'Return to the sector', 'finish', again ? '' : 'primary')
     return card(
-      f.broken ? 'Boston broke its word' : outcome,
+      c.headline,
       c.standDown + ' ' + c.consequence,
-      options.comparison ||
-        (again ? 'Fly again with the same crews. Dashed lines show your previous flight.' : ''),
-      again ? '<div class="key-row">' + again + next + '</div>' : next,
+      options.comparison || (again ? 'Try the same watch. Dashes trace your last flight.' : ''),
+      again ? pair(again, next) : next,
     )
   }
-  const names = pilots.map((p) => p.name).join(' and ')
-  const american = c.truth === 'ours' && f.known
-  const pledge = f.pledge && !f.kept && !f.broken && !f.crossed
-  let heading = 'Will ' + id + ' turn back?'
-  let body =
-    'If ' +
-    id +
-    ' crosses the dashed line, NORAD sounds the alert. Sending one fighter home may get ' +
-    id +
-    ' to turn back.'
-  let hint =
-    'Touch ' + pilots[0].name + ' or ' + pilots[1].name + '. Their clocks show how long they can stay.'
-  let action = ''
-  if (f.crossed || f.broken) {
-    heading = f.broken ? 'Orlov turned inland' : id + ' crossed the limit'
-    body = f.broken
-      ? 'A fighter stayed up past the deadline. The captain has abandoned the deal.'
-      : 'NORAD has put the sector on alert. Every base has to keep its night crew.'
-    hint = up.length
-      ? 'Bring ' + up.map((p) => p.name).join(' and ') + ' home before time runs out.'
-      : 'Use 64× to see where the flights end.'
-  } else if (american) {
-    heading = 'It’s one of ours'
-    body = 'The American crew is turning back on its own. NORAD has canceled the alert.'
-    hint = up.length
-      ? 'Bring ' + up.map((p) => p.name).join(' and ') + ' home before they have to divert.'
-      : 'Watch the two fields at the bottom of the scope.'
-  } else if (up.length === 0) {
-    heading = f.witness ? f.witness + ' confirmed the turn' : 'Both fighters have left'
-    body = f.witness
-      ? id + ' is heading out. NORAD has enough to lift the alert.'
-      : 'Neither pilot stayed to see the turn. Even if ' +
+  if (f.seat === 'identification')
+    return card(
+      'Who’s flying ' + id + '?',
+      (c.day
+        ? 'It’s Saturday. The pilots have less time today.'
+        : 'Surveillance cleared the duplicate name.') +
+        ' Boston and the next sector both see an unknown heading inland.',
+      'A late flight plan could identify a US plane. Earlier radar plots could tell you if it’s been turning back.',
+      pair(
+        action('plans', 'Flight plans', 'Check for a match'),
+        action('neighbor', 'Next sector', f.fastCheck ? 'Joint review ready' : 'See earlier course'),
+      ),
+    )
+  if (f.seat === 'senior')
+    return card(
+      f.known ? 'Verify the match?' : 'Send a pilot to look?',
+      check +
+        (up.length === 2
+          ? ' Two US fighters are on patrol.'
+          : ' Only ' + up[0].name + ' is still on patrol.'),
+      'A pilot could see the markings. With radar alone you can keep tracking ' +
         id +
-        ' turns back, NORAD will keep the bases on alert.'
-    hint = 'Follow the last part of each flight. Use 64× to speed up the clock.'
-  } else if (f.witness) {
-    heading = f.witness + ' saw the turn'
-    body =
-      id +
-      ' is heading back. ' +
-      (pledge ? 'Your promise lasts until the clock on ' + id + ' runs out.' : 'NORAD can lift the alert.')
-    hint =
-      selected && !selected.leaving
-        ? selected.name + ' can come home.'
-        : 'Touch ' + up[0].name + ' to bring him home.'
-  } else if (pledge) {
-    heading = 'Safe passage promised'
-    body =
-      'You gave the captain your word. Both pilots must head home before the clock on ' + id + ' runs out.'
-    hint = 'Watch for the turn. Wait too long and the captain will turn inland again.'
-  } else if (gone) {
-    heading =
-      other.tag === 'WAIT'
-        ? id + ' is hesitating'
-        : other.tag === 'TURN'
-          ? id + ' is turning'
-          : gone.name + (gone.late ? ' had to divert' : gone.done ? ' is home' : ' is heading home')
-    body = gone.late
-      ? gone.name + ' ran out of time. ' + up[0].name + ' can still make it home.'
-      : 'The last fighter can confirm a turn for NORAD. If ' +
-        up[0].name +
-        ' leaves too soon, the alert stays on.'
-    hint =
-      other.tag === 'WAIT'
-        ? 'Offer safe passage or bring ' + up[0].name + ' home without confirmation.'
-        : 'Watch ' + id + ' and ' + up[0].name + '’s clock. The pilot will divert at zero.'
-  } else if (c.day) {
-    body = names + ' are back over the coast. A shorter watch leaves less time to bring them home.'
+        ' and release the patrol now.',
+      pair(
+        action('visual', 'Get a visual', 'Use a fighter'),
+        action('radar', 'Radar only', 'Release patrol'),
+      ),
+    )
+  if (f.seat === 'weapons') {
+    const first = up
+      .slice()
+      .sort((a, b) => Math.hypot(a.x - mark.x, a.y - mark.y) - Math.hypot(b.x - mark.x, b.y - mark.y))[0]
+    const longest = up.slice().sort((a, b) => b.left - a.left)[0]
+    return card(
+      selected ? selected.name + ' for the check?' : 'Pick a fighter',
+      up.length === 2
+        ? first.name +
+            (first === longest
+              ? ' is closer and has more time.'
+              : ' is closer. ' + longest.name + ' can stay up longer.') +
+            ' A good look at the markings takes two minutes once the pilot gets there.'
+        : 'Only ' + first.name + ' is still on patrol.',
+      selected ? check : select,
+      selected ? action('assign', 'Assign ' + selected.name + ' to ' + id) : '',
+    )
   }
-  if (selected && !selected.leaving) {
-    action = key('air', 'Bring ' + selected.name + ' home', 'home', 'primary')
-    if (!gone && !american && !f.broken && !f.crossed && !pledge && !f.witness)
-      hint = 'Keep one pilot up to see the turn. At zero, a pilot has to land away from home.'
-  }
-  if (canPledge(c)) {
-    if (f.focus === id) {
-      body =
-        'Orlov may turn sooner if you promise safe passage. You’ll have 3:12 to bring ' +
-        up[0].name +
-        ' back or Orlov will head inland again.'
-      hint =
-        other.tag === 'WAIT'
-          ? 'He’s still coming in. You can also bring ' + up[0].name + ' home and accept the alert.'
-          : 'You can also wait and see if he turns on his own.'
-      action = key('air', 'Promise safe passage', 'passage', 'primary')
-    } else if (!action) {
-      action = key('air', 'Review safe passage', id)
-    } else {
-      hint += ' Touch ' + id + ' for safe passage.'
+  if (f.seat === 'cockpit')
+    return card(
+      'Can you see the tail?',
+      f.identity === 'ours'
+        ? 'Boston has a matching US flight plan. Confirming the markings earns three extra points of confidence.'
+        : 'You can see the wings through a break in the clouds. Boston can hand off the track faster if you can identify the plane.',
+      lead.left <= lookTime
+        ? 'Staying two more minutes means landing away from home.'
+        : 'Your clock shows how long you have to get back to your own field.',
+      pair(
+        action('closer', 'Stay with him', '2 min for markings'),
+        action('shape', 'Break off', 'Report four engines'),
+      ),
+    )
+  if (f.seat === 'region') {
+    if (afterWatch(f)) {
+      const status = f.crossed
+        ? 'The track has crossed.'
+        : f.turning
+          ? id + ' is turning away.'
+          : 'The patrol can come home.'
+      return card(
+        'Relieve Boston early?',
+        evidence(c) + ' ' + status,
+        'Give Boston a break now or keep the next crew rested. Current fatigue ' +
+          Math.max(...s.world.fatigue) +
+          '.',
+        pair(
+          action('guard', 'Relieve Boston', '−12 now · +8 next'),
+          action('routine', 'Keep Boston', '+6 now · rest next'),
+        ),
+      )
     }
+    const late = toLine(f) < muster(f)
+    const hint = late
+      ? 'Relief is already late. Calling now limits the cost if ' + id + ' crosses.'
+      : (f.identity === 'bomber'
+          ? 'With a pilot ID, the next crew needs only 0:48.'
+          : 'Relief needs 2:24 to check an unknown.') +
+        ' If ' +
+        id +
+        ' turns away, the duty crew is enough.'
+    return card(
+      'Staff the next sector?',
+      evidence(c) + (f.request === 'neighbor' && f.sight && f.reply ? ' ' + f.reply : ''),
+      hint,
+      pair(
+        action('guard', 'Call in relief', late ? '+8 · +4 if across' : '+8 fatigue'),
+        action('routine', 'Duty crew', '+16 if across'),
+      ),
+    )
   }
-  if (selected?.leaving && up.length && !action) hint += ' Touch ' + up[0].name + ' to recall him.'
-  return card(heading, body, hint, action)
+  if (f.seat === 'intercept' && lead) {
+    const spare = up.find((p) => p !== lead)
+    const other = selected && selected !== lead
+    const swap = other && !f.sight
+    const hint = lead.committed
+      ? 'The pilot will land at the alternate field after his report.'
+      : other
+        ? swap
+          ? 'Switching sends ' + lead.name + ' home. Or release ' + selected.name + ' now.'
+          : recall
+        : spare
+          ? 'Touch ' + spare.name + ' to release the spare fighter before his clock runs out.'
+          : 'Watch the dotted trail. Bringing ' + lead.name + ' home now ends the check.'
+    return card(
+      f.sight ? lead.name + ' is looking for markings' : lead.name + ' is closing on ' + id,
+      check,
+      hint,
+      swap ? pair(action('assign', 'Switch to ' + selected.name), home) : home,
+    )
+  }
+  if (f.seat === 'intercept')
+    return card(
+      'Watching on radar',
+      check,
+      'The patrol is heading home. Region gets the report as soon as the check comes back.',
+    )
+  const notice =
+    f.gapUntil > s.time
+      ? 'Boston is still covering ' + id + '. The clock shows how long until the next sector takes over.'
+      : f.crossed
+        ? 'The next sector has the track.'
+        : f.turning
+          ? id + ' is turning away.'
+          : f.identity === 'ours'
+            ? 'US flight confirmed. No extra coverage needed.'
+            : f.guard
+              ? s.time >= f.ready
+                ? 'The next sector is ready to take ' + id + '.'
+                : 'The next sector is calling in its extra watch.'
+              : 'The duty crew will take the handoff if ' + id + ' crosses the dashed line.'
+  return up.length
+    ? card('Bring the fighters home', notice, recall, home)
+    : card('Watch the handoff', notice, 'Follow the trails to the fields. Use 64× to run ahead.')
 }
