@@ -2,7 +2,7 @@ import { lettering } from './stencil.js'
 
 // Keep these marks in the same 1,000-unit space as the simulation. They are
 // part of the chart, so only the three aircraft can be picked with the pen.
-export function flightChart(ctx, { limit, previous, routes }, cell) {
+export function flightChart(ctx, { limit, previous, routes, station = 'LINE', readiness = 0 }, cell) {
   ctx.save()
   ctx.fillStyle = ctx.strokeStyle = '#ffba71'
   function traces(paths, pattern, width, alpha) {
@@ -37,11 +37,22 @@ export function flightChart(ctx, { limit, previous, routes }, cell) {
     ctx.lineTo(limit + 11, y)
   }
   ctx.stroke()
+  // As the receiving watch comes on duty the boundary fills from below.
+  if (readiness > 0) {
+    ctx.save()
+    ctx.globalAlpha = 0.95
+    ctx.lineWidth = 1.5 * cell
+    ctx.beginPath()
+    ctx.moveTo(limit, 470)
+    ctx.lineTo(limit, 470 - 360 * readiness)
+    ctx.stroke()
+    ctx.restore()
+  }
   ctx.save()
   const pitch = Math.max(2.85, cell * 0.8)
-  ctx.translate(limit - 15 * pitch, 97 - 7 * pitch)
+  ctx.translate(limit - station.length * 3 * pitch, 97 - 7 * pitch)
   ctx.scale(pitch, pitch)
-  ctx.fill(lettering('LIMIT'))
+  ctx.fill(lettering(station))
   ctx.restore()
 
   ctx.globalAlpha = 0.5
@@ -75,7 +86,7 @@ function mark(p, subject, phase, ending) {
     dy: p.vy * stroke,
     trail: ending ? [] : p.trail.slice(0, 42).filter((_, i) => i % 3 === 2),
     lines: [subject ? p.id : p.name.toUpperCase(), p.tag],
-    glyph: subject ? 'diamond' : 'circle',
+    glyph: subject && p.tag !== 'USAF' ? 'diamond' : 'circle',
     side,
     sector: true,
     dim: p.done,
@@ -88,15 +99,27 @@ export function flightFrame(s, view, c) {
   const ending = f.stage === 'ending'
   const trails = view.trails ?? true
   const phase = view.reduced ? 0 : Math.floor((view.phase ?? 0) * 4) / 4
+  const ready = f.gapUntil || f.ready
   return {
     frame: Math.floor(s.time / 5),
     picture: true,
     records: f.planes.map((p) => mark(p, p.id === c.id, phase, ending)),
     selected: ending ? null : f.focus,
     marked: [],
-    links: [],
+    links: f.assigned ? [[f.assigned, c.id]] : [],
     guide: [],
-    limit: f.line,
+    limit: f.line ?? 395,
+    station:
+      f.gapUntil > s.time
+        ? 'HOLD'
+        : f.crossed
+          ? 'SENT'
+          : f.ready <= s.time && f.ready
+            ? 'READY'
+            : f.ready
+              ? 'CALL'
+              : 'LINE',
+    readiness: ready ? Math.min(1, (s.time - f.called) / (ready - f.called)) : 0,
     previous: trails ? f.previous : undefined,
     routes: trails && ending ? f.planes.map((p) => [[p.x, p.y], ...p.trail]) : undefined,
     // Crop the illustrated coast around the two home fields.

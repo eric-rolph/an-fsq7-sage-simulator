@@ -59,11 +59,21 @@ incident.mp3 holds three fictional calls from Jean and Frank, 48 kHz
 mono. The same synthetic cast and local Qwen3-TTS process were used
 for these lines. Cue times and captions are in incident-voice.js.
 
-Thirteen Days · Radio calls
+Thirteen Days · Sector radio
+
+sector-radio.mp3 holds ten fictional calls, 48 kHz mono. Jean and Al
+speak on the intercom. Tom and Jack report what they can see over
+the radio. The unknown aircraft has no speaking part on this watch.
+All four parts use the synthetic cast and local Qwen3-TTS process
+described above. Radio noise and switch sounds are synthesized.
+Cue times and captions are in sector-radio.js.
+
+Thirteen Days · Retired radio calls
 
 air.mp3 holds 18 fictional calls from Jean, Tom, Jack and Captain Orlov,
 48 kHz mono. All four voices were created locally with Qwen3-TTS
 VoiceDesign and Base using only synthetic material. The radio noise
 and switch sounds are synthesized. Cue times and captions are in
 air-voice.js. Orlov’s two English lines use the same original
-Russian-language synthetic voice reference.
+Russian-language synthetic voice reference. This earlier reel is
+retired from the live watch.

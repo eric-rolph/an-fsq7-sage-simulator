@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+from sector_radio_smoke import pilots_by_time, run_to
+
 
 def play(page, root, width, pictures):
     touch = width < 600
@@ -81,17 +83,25 @@ def play(page, root, width, pictures):
         for name in actors:
             expect(strip(name)).to_be_enabled()
             expect(strip(name)).to_be_in_viewport(ratio=0.99)
-        for name in ("TOM", "JACK"):
-            expect(strip(name).locator("strong")).to_be_visible()
-            assert ":" in strip(name).inner_text()
-
-        # Time passes before we touch the glass. Compare coordinates rather
-        # than captions, so a running clock with stationary marks fails here.
+        lead, spare = pilots_by_time(page)
+        pause = room.locator('[data-act="flightPause"]')
+        # A new player can study the picture before starting the first check.
         at = clock.inner_text()
         shot("incident-" + day)
-        page.clock.run_for(2500)
-        press("flightPause")
+        page.clock.run_for(1800)
+        expect(clock).to_have_text(at)
+        assert symbols() == initial
+        expect(copy.locator('[data-value="plans"]')).to_be_enabled()
+        expect(copy.locator('[data-value="neighbor"]')).to_be_enabled()
+        press("air", "plans" if day == "16" else "neighbor", scope="#copy")
+        shot("director-" + day)
+        expect(copy.locator('[data-value="visual"]')).to_be_enabled()
+        expect(copy.locator('[data-value="radar"]')).to_be_enabled()
+
+        # Compare coordinates so a running clock with stationary marks fails.
+        page.clock.run_for(1500)
         assert clock.inner_text() != at
+        press("flightPause")
         paused = symbols()
         for old in initial:
             new = next(p for p in paused if p["id"] == old["id"])
@@ -101,32 +111,49 @@ def play(page, root, width, pictures):
         expect(clock).to_have_text(at)
         assert symbols() == paused
 
-        # Select each pilot at the actual moving mark. Missing a tap would
-        # leave the previous selection in place and its recall unavailable.
         mark(tracks[0])
         expect(strip(tracks[0])).to_have_attribute("aria-pressed", "true")
         shot("track-" + day)
-        for pilot in ["TOM", "JACK"]:
-            mark(pilot)
-            expect(strip(pilot)).to_have_attribute("aria-pressed", "true")
+        press("flightPause")
+        if day == "16":
+            # Give the pilot with more time the visual check. Both the
+            # assignment and the recall must work from the CRT itself.
+            press("air", "visual", scope="#copy")
+            mark(lead)
+            expect(strip(lead)).to_have_attribute("aria-pressed", "true")
+            shot("assign-" + day)
+            press("air", "assign", scope="#copy")
+            mark(spare)
+            expect(strip(spare)).to_have_attribute("aria-pressed", "true")
             expect(copy.locator('[data-act="air"][data-value="home"]')).to_be_enabled()
             press("air", "home", scope="#copy")
-            assert "HOME" in next(p for p in symbols() if p["id"] == pilot)["lines"]
-        expect(clock).to_have_text(at)
+            assert "HOME" in next(p for p in symbols() if p["id"] == spare)["lines"]
+        else:
+            press("air", "radar", scope="#copy")
         press("flightRate")
         expect(room.locator('[data-act="flightRate"]')).to_contain_text("64")
-        press("flightPause")
+        if day == "16":
+            run_to(page, "shape")
+            expect(copy.locator('[data-value="closer"]')).to_be_enabled()
+            shot("pilot-" + day)
+            press("air", "shape", scope="#copy")
+        run_to(page, "guard")
+        expect(copy.locator('[data-value="routine"]')).to_be_enabled()
+        expect(pause).to_contain_text("Run")
+        at = clock.inner_text()
         page.clock.run_for(1600)
+        expect(clock).to_have_text(at)
+        shot("region-" + day)
+        # The shape-only report breaks off the visual check. Radar-only
+        # releases both fighters at once. Neither needs a second order.
+        for p in symbols():
+            if p["id"] in (lead, spare):
+                assert p["lines"][-1] in {"HOME", "DOWN"}, p
+        press("air", "routine" if day == "16" else "guard", scope="#copy")
+        page.clock.run_for(1200)
         assert clock.inner_text() != at
         shot("return-" + day)
-        finish = copy.locator('[data-act="air"][data-value="finish"]')
-        # Exercise the browser's real animation loop, including dropped
-        # frames. No intervening clicks should be needed to finish the flight.
-        for _ in range(64):
-            if finish.is_visible():
-                break
-            page.clock.fast_forward(480)
-        expect(finish).to_be_enabled()
+        run_to(page, "finish")
         assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {"TOM", "JACK"}
         at = clock.inner_text()
         page.clock.run_for(1600)
@@ -273,6 +300,7 @@ def play(page, root, width, pictures):
     press("delegate")
     news = []
     reports = {"16"}
+    assignments = []
     second_response = False
     for _ in range(240):
         if page.locator("#scope-room.air-watch").count():
@@ -313,13 +341,28 @@ def play(page, root, width, pictures):
             else:
                 press("close")
         elif copy.locator('[data-act="decide"]:visible').count():
-            decision = copy.locator('[data-act="decide"]:enabled').first
-            press("decide", decision.get_attribute("data-value"), scope="#copy")
+            options = copy.locator('[data-act="decide"]:enabled').evaluate_all(
+                "(rows) => rows.map(r => r.dataset.value)"
+            )
+            if options != ["resume"]:
+                choices = {
+                    "22": ("Watch supervisor", ["phones", "stay"]),
+                    "24": ("Regional command", ["send", "keep"]),
+                }
+                day = page.locator("#calendar").inner_text()[:2]
+                seat, decisions = choices[day]
+                assert options == decisions, options
+                expect(copy).to_contain_text(seat)
+                shot("assignment-" + day)
+                assignments.append(day)
+            # Cover both the overtime and rested crews over the two tours.
+            press("decide", options[-1] if touch else options[0], scope="#copy")
         elif page.locator('#handover [data-act="delegate"]').count():
             press("delegate")
         else:
             press("next")
     assert second_response
+    assert assignments == ["22", "24"]
     assert len(reports) == 13
     expect(dialog).to_contain_text("312 hours")
     expect(dialog).to_contain_text("13 of 13 special reports accepted")

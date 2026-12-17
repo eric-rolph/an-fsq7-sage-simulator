@@ -5,9 +5,8 @@ import { FloorChannel } from './floor-channel.js'
 import * as cast from './picture-voice.js'
 import * as midnightCast from './midnight-voice.js'
 import * as incidentCast from './incident-voice.js'
-import * as airCast from './air-voice.js'
-import { activeAir, traveling } from './air-watch.js'
-import { airCue, patchBoard } from './air-desk.js'
+import * as airCast from './sector-radio.js'
+import { holds } from './sector-flight.js'
 import { flightNow } from './flight-model.js'
 import { flightBoard, flightCue, updateBoard } from './flight-desk.js'
 import { incidentCue, status, readback } from './incident-desk.js'
@@ -95,11 +94,12 @@ if (preview) {
 const journal = prior ? earlierSlot : slot
 const toss = () => crypto.getRandomValues(new Uint32Array(1))[0]
 function withIncidents(watch) {
-  if (!watch.crisis?.flight && !watch.done && watch.edition === 2) {
+  if (!watch.crisis?.sector && !watch.done && watch.edition === 2) {
     if (watch.crisis) {
       if (!watch.crisis.response) issue(watch, 'response')
-      issue(watch, 'flight')
-    } else issue(watch, 'scenario', 'flight/' + toss())
+      if (!watch.crisis.flight) issue(watch, 'flight')
+      issue(watch, 'sector')
+    } else issue(watch, 'scenario', 'sector/' + toss())
     if (!preview && !broken) store(journal, save(watch))
   }
   return watch
@@ -109,7 +109,7 @@ function read() {
     // A direct, unsaved seat at the first flight. Play the ordinary opening
     // orders so the campaign can continue from the same journal state.
     const demo = create()
-    issue(demo, 'scenario', 'flight/' + (toss() >>> 2) * 4)
+    issue(demo, 'scenario', 'sector/' + (toss() >>> 2) * 4)
     touchOpening(demo, '47')
     issue(demo, 'file', 'post')
     nextStop(demo)
@@ -145,7 +145,7 @@ function syncFlight() {
   const f = flightNow(s)
   if (view.flight === f) return
   view.flight = f
-  pausedFlight = false
+  pausedFlight = !!f && holds(f.seat)
   flightRate = 16
   fraction = 0
   last = performance.now()
@@ -161,7 +161,7 @@ function syncFlight() {
 function retryFlight() {
   if (!flightStart || flightNow(s)?.stage !== 'ending') return
   const f = flightNow(s)
-  previousResult = f.crossed ? 'crossed the line' : f.alarm ? 'no witness' : 'turned back'
+  previousResult = latest(s).headline + ' · fatigue +' + (f.cost || 0)
   const home = f.planes.filter((p) => p.tag === 'DOWN').length
   previousResult = 'Previous flight · ' + previousResult + ' · ' + home + ' home'
   s = restore(flightStart)
@@ -181,12 +181,12 @@ function crewCue(k) {
 function line() {
   if (flightNow(s)) {
     if (modal) return null
-    // An early turn can beat the end of Orlov's question at high speed.
-    // Keep his caption until the recording ends without holding the clock.
-    if (radio.active?.keys[0] === 'airCaptain') return 'airCaptain'
+    // Let a pilot finish his report even when the next observation
+    // arrives before the audio ends at 64×.
+    const current = radio.active?.keys[0]
+    if (current && /Tom|Jack/.test(current)) return current
     return flightCue(latest(s))
   }
-  if (onCall(s) && activeAir(s)) return modal ? null : airCue(latest(s))
   if (onCall(s)) return modal ? null : incidentCue(s)
   const early = nightCue(s, modal)
   if (early !== undefined) return early
@@ -236,7 +236,7 @@ function play(force = false) {
   channel.play([k], (current) => {
     sound.setSpeech(!!current)
     $('headset').classList.toggle('talking', !!current)
-    if (!current && k === 'airCaptain' && flightNow(s) && line() !== k) {
+    if (!current && flightNow(s) && line() !== k) {
       render()
       play()
     }
@@ -261,9 +261,8 @@ function render() {
   const a = s.tour,
     d = a.director
   const flight = flightNow(s)
-  const air = flight || (onCall(s) && activeAir(s))
   $('scope-room').classList.toggle('flight-watch', !!flight)
-  $('scope-room').classList.toggle('air-watch', !!air)
+  $('scope-room').classList.toggle('air-watch', !!flight)
   const hand = !opening() && !onCall(s)
   const warning = status(s)
   const lamp = document.querySelector('.power-tag')
@@ -282,12 +281,8 @@ function render() {
   if (flight) {
     set('network', flightBoard(latest(s)))
     updateBoard($('network'), latest(s), s.time)
-    $('screen-label').textContent = 'Air defense · Boston'
+    $('screen-label').textContent = flight.seat === 'region' ? 'NORAD · Region' : 'Air defense · Boston'
     $('glass').setAttribute('aria-label', 'Three aircraft. Select a flight on the scope or use Index.')
-  } else if (air) {
-    set('network', patchBoard(latest(s)))
-    $('screen-label').textContent = 'Air defense · Boston'
-    $('glass').setAttribute('aria-label', 'Air defense circuit. Touch a pilot and then a desk, or use Index.')
   } else if (s.edition === 2) {
     const full = frame(s, { ...view, site: 'all' }).records
     const active = $('network').contains(document.activeElement) ? document.activeElement.dataset.value : ''
@@ -308,9 +303,7 @@ function render() {
       : hand
         ? key('pause', icon(running ? 'pause' : 'play') + (running ? 'Pause' : 'Run')) +
           key('speed', rate + '×')
-        : traveling(s)
-          ? '<span>On line</span>'
-          : '<span>Ⅱ Paused</span>',
+        : '<span>Ⅱ Paused</span>',
   )
   set('audio', icon(muted ? 'mute' : 'speaker'))
   $('audio').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -331,21 +324,22 @@ function render() {
   $('headset').hidden = !clip || !!modal
   if (clip) {
     const [, , name, words] = recording(clip)
-    const role =
-      air && name !== 'Jean'
-        ? name.includes('Orlov')
-          ? 'Track 59'
-          : 'Air Force'
-        : onCall(s)
-          ? name === 'Frank'
-            ? 'Computer room'
+    const role = flight
+      ? name === 'Jean'
+        ? 'Identification'
+        : name === 'Al'
+          ? 'Senior director'
+          : 'Pilot · US Air Force'
+      : onCall(s)
+        ? name === 'Frank'
+          ? 'Computer room'
+          : 'Next console'
+        : atDesk(s)
+          ? name === 'Al'
+            ? 'Flight plans'
             : 'Next console'
-          : atDesk(s)
-            ? name === 'Al'
-              ? 'Flight plans'
-              : 'Next console'
-            : 'Intercom'
-    const waiting = !heard && (clip === 'first' || clip === 'airUp')
+          : 'Intercom'
+    const waiting = !heard && (clip === 'first' || clip === 'idCheck')
     $('headset').classList.toggle('unheard', waiting)
     $('headset').setAttribute('aria-label', (waiting ? 'Listen to ' : 'Replay ') + name + '. ' + words)
     set('headset', `<b>${icon('headset')}${name} · ${role}</b><span>“${words}”</span>`)
@@ -405,7 +399,7 @@ const guide = () =>
     'The air picture',
     `<p>SAGE stands for Semi-Automatic Ground Environment. NORAD relied on the network for warning of a possible Soviet air attack. You’re in charge of Boston’s share of the picture.</p>
 ${s.edition === 2 ? '<h3>Read the room</h3><p>Choose Pine, Bay or Cape to see one site. All sites returns to the combined display. An aircraft can appear on two screens and still be one plane. The number identifies the symbol. The name below it identifies the flight.</p><p>Clearing the duplicate name on 59 updates NORAD automatically. On later watches you can spend a priority line on an early report.</p>' : ''}
-${s.crisis?.flight && !activeAir(s) ? '<h3>Bring them home</h3><p>The clock keeps running while the fighters are up. Use Pause to think and the speed key to change pace. Touch a pilot on the glass or above the slip to send him home. At zero he has to land away from home.</p><p>Can you get the other crew to turn back before the dashed line? If both of your men leave before one sees the turn, NORAD keeps the alert in force. Watch the dots behind each plane to see which way it’s moving.</p><p>If the Soviet captain hesitates, touch his symbol to consider a promise of safe passage. Both pilots must head home before the promise expires. Breaking it can send him back across the line.</p>' : s.crisis ? '<h3>Earlier watch</h3><p>Touch a pilot to listen, then a desk to connect the call. Each desk takes one call.</p>' : ''}
+${s.crisis?.sector ? '<h3>One track, several jobs</h3><p>Boston’s surveillance crew finds the track. Identification checks the records. As senior director, choose a visual check or stay on radar. As weapons director, touch a fighter to assign the check. The dashed curve shows who has the assignment.</p><p>The intercept director talks to US pilots. Touch a fighter to bring him home or switch pilots before first sight. At zero the pilot diverts. If he has already committed to the extra look, he finishes it and lands at the alternate field. In the cockpit, weigh another look at the markings against the time left to get home.</p><p>At Region, staff the next sector for a possible handoff at the dashed line. Calling in relief costs eight fatigue next shift. The line fills as they get ready. An unknown takes 2:24 to check. A pilot’s identification cuts that to 0:48. If the plane crosses first, Boston keeps covering it until help arrives. That costs four more, or sixteen if you left the duty crew alone. If it’s American or already turning away, decide which crew gets a break.</p><p>Pause at any time. Change the speed with the × key. The clock stops for Identification, the first sighting and the regional decision. Choose an order to continue. The track number above the glass opens the incident log.</p><p>Track 59, its pilots and the handoff are fictional. Roles draw on the Air Force film <i>In Your Defense</i> and IBM’s introduction to SAGE.</p>' : ''}
 <h3>Light gun</h3>
 <p>Touch a symbol or its lettering on the scope. Use <b>Index</b> for a list. ${s.edition === 2 ? 'For the first duplicate, touch the aircraft with the wrong name. Later, select both planes so the crew can check them.' : 'Mark both symbols when a name appears twice.'} Touch a marked symbol again to undo a selection.</p>
 <p>◇ UNK · Unknown &nbsp; ○ · Identified &nbsp; › OUT · Signed over</p>
@@ -456,20 +450,13 @@ function content(which) {
     case 'guide':
       return guide()
     case 'index':
-      if (flightNow(s) || (onCall(s) && activeAir(s))) {
+      if (flightNow(s)) {
         const records = frame(s, view).records
         return panel(
-          flightNow(s) ? 'Aircraft' : 'Air defense circuit',
+          'Aircraft',
           '<p>Choose a symbol just as you would on the glass.</p><div class="track-index">' +
             records
-              .map((m) =>
-                key(
-                  'pen',
-                  m.lines.join(' · '),
-                  m.id,
-                  (flightNow(s) || activeAir(s)).focus === m.id ? 'lit' : '',
-                ),
-              )
+              .map((m) => key('pen', m.lines.join(' · '), m.id, flightNow(s).focus === m.id ? 'lit' : ''))
               .join('') +
             '</div>',
         )
@@ -577,14 +564,23 @@ function press(k, v = '') {
   }
   if (!muted) {
     sound.unlock()
-    if (flightNow(s) || (onCall(s) && activeAir(s))) radio.unlock()
+    if (flightNow(s)) radio.unlock()
     else if (onCall(s)) intercom.unlock()
     else if (atDesk(s)) night.unlock()
     else voice.unlock()
   }
   if (flightNow(s) && (k === 'pen' || k === 'air')) {
     if (modal) hide(false)
-    if (issue(s, 'air', v)) cue(v === 'home' || v === 'passage' ? 'route' : 'click')
+    const f = flightNow(s),
+      before = f.seat
+    if (issue(s, 'air', v)) {
+      if (f.seat !== before && (holds(before) || holds(f.seat))) {
+        pausedFlight = holds(f.seat)
+        fraction = 0
+        last = performance.now()
+      }
+      cue(v === 'home' || v === 'assign' ? 'route' : 'click')
+    }
   } else if (k === 'flightPause') {
     pausedFlight = !pausedFlight
     last = performance.now()
@@ -592,17 +588,6 @@ function press(k, v = '') {
     flightRate = flightRate === 16 ? 64 : flightRate === 64 ? 8 : 16
   } else if (k === 'retryFlight') {
     retryFlight()
-  } else if (onCall(s) && activeAir(s) && (k === 'pen' || k === 'air')) {
-    if (modal) hide(false)
-    view.site = 'all'
-    if (issue(s, 'air', v)) {
-      fraction = 0
-      last = performance.now()
-      cue(traveling(s) ? 'route' : 'click')
-    } else if (k === 'pen' && !traveling(s)) {
-      if (v === latest(s).id) show('incidentLog')
-      else cue('click')
-    }
   } else if (k === 'incidentLog' || (k === 'pen' && onCall(s) && v === latest(s).id)) {
     show('incidentLog')
   } else if (k === 'site') {
@@ -751,25 +736,22 @@ function loop(now) {
     const whole = Math.floor(fraction)
     if (whole) {
       fraction -= whole
-      const witness = flight.witness,
+      const before = flight.seat,
         alarm = flight.alarm
-      advance(s, whole)
+      // Split fast frames at the first change of seat so a brief decision
+      // cannot disappear between screen refreshes on a slow device.
+      for (let i = 0; i < whole && flight.stage === 'live'; i++) {
+        advance(s, 1)
+        if (before !== flight.seat && holds(flight.seat)) {
+          pausedFlight = true
+          fraction = 0
+          break
+        }
+      }
       if (flight.stage === 'ending') fraction = 0
       settle()
       if (!alarm && flight.alarm) cue('warning')
-      else if (!witness && flight.witness) cue('route')
-    }
-  } else if (traveling(s) && !document.hidden && !modal) {
-    fraction += Math.min(Math.max(0, now - last), 500) / 190
-    const whole = Math.floor(fraction)
-    if (whole) {
-      fraction -= whole
-      advance(s, whole)
-      if (!traveling(s)) {
-        fraction = 0
-        settle()
-        cue('click')
-      } else $('now').textContent = clock(s.time)
+      else if (before !== flight.seat) cue('route')
     }
   } else if (running && !document.hidden && !modal) {
     fraction += (Math.min(Math.max(0, now - last), 1000) * rate) / 8000

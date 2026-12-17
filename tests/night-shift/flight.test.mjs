@@ -12,7 +12,7 @@ import {
   track,
 } from '../../game/center/picture-model.js'
 import { latest } from '../../game/center/incident-model.js'
-import { flightNow } from '../../game/center/flight-model.js'
+import { flightNow, canPledge } from '../../game/center/flight-model.js'
 import { touchOpening } from '../../game/center/midnight.js'
 import { consoleSlip, frame } from '../../game/center/picture-console.js'
 
@@ -122,7 +122,7 @@ test('A cautious captain can hesitate, turn back or reverse after the same promi
   advance(s, 20)
   assert.equal(flightNow(s).planes[0].tag, 'WAIT')
   act(s, '59')
-  assert.match(consoleSlip(s), /Promise safe passage/)
+  assert.equal(canPledge(latest(s)), true)
   const wait = replay(s)
   act(s, 'passage')
   assert.equal(issue(s, 'air', 'passage'), false)

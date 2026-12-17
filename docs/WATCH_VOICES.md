@@ -4,7 +4,15 @@
 
 [Take the midnight watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/). Jean points out the diamond on the shared display. Touch 47 and Al checks the flight plans. As soon as you put the name on the glass, Jean sees it at her console too.
 
-The [midnight recording](../game/center/midnight-voice.js) holds 12 original lines for Jean, Al, Frank and Ruth. The watch uses a selection of them. Al breaks in when the flight name appears twice. Jean will call in two numbers only if you waited to send both together.
+The [midnight recording](../game/center/midnight-voice.js) holds 12 original lines for Jean, Al, Frank and Ruth. The watch uses a selection of them. Al breaks in when the flight name appears twice. Clearing the duplicate updates the picture automatically.
+
+## Track 59
+
+The [sector radio recording](../game/center/sector-radio.js) has ten original synthetic lines. Jean and Al speak inside the center. The Intercept Director hears Tom or Jack on the radio. At first sight the pilot can count the engines. Only after a second look can he report markings or say he lost sight in the clouds. A flight plan can reach the desk before the pilot sees a thing. The radar-only branch has no pilot dialogue.
+
+The [IBM manual](https://ed-thelen.org/SageIntro.html#2.4.1) describes voice and data links to interceptors. [The USAF film transcript on page 4](https://archive.computerhistory.org/resources/access/text/2017/10/102738576-05-01-acc.pdf#page=4) describes the people responsible for the response. The [game’s handoffs](THIRTEEN_DAYS.md#what-happens-to-59) compress these jobs. The dialogue is invented for the game. We have no recording of this fictional encounter.
+
+## Other shifts
 
 The [air picture recording](../game/center/picture-voice.js) contains another 26 lines. The night, day and evening watches have their own operators. A second entry on the board changes the call you hear. On October 22, Mae breaks in as Kennedy comes on the radio. The dialogue is fictional and the voices are synthetic. Select the intercom to hear the current line again. Every report can be worked with the sound off.
 

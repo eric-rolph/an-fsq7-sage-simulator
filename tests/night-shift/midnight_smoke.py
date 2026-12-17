@@ -7,6 +7,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from sector_radio_smoke import pilots_by_time, run_to
+
 
 def check_paper(card):
     # The modal's light lettering can accidentally bleed onto the light paper.
@@ -40,6 +42,8 @@ def watch(page, root, width, pictures):
     expect(start_watch).to_contain_text("Take the midnight watch")
     expect(page.locator("#invitation")).to_contain_text("NORAD")
     expect(page.locator("#invitation")).to_contain_text("Soviet air attack")
+    expect(page.locator("#invitation")).to_contain_text("radar scope")
+    expect(page.locator("#invitation")).to_contain_text("fighter cockpit")
     if touch:
         start_watch.tap()
     else:
@@ -145,47 +149,72 @@ def watch(page, root, width, pictures):
         expect(handoff).to_have_count(0)
         expect(network.locator('[data-act="air"]')).to_have_count(3)
         rate = desk.locator('[data-act="flightRate"]')
+        seat = slip.locator(".plot-line")
         expect(rate).to_contain_text("16")
+        expect(seat).to_contain_text("Identification")
         shot("incident")
         select("59")
         at = clock.inner_text()
+        lead, spare = pilots_by_time(page)
         page.clock.run_for(2000)
+        expect(clock).to_have_text(at)
+        press("air", "neighbor", slip)
+        expect(seat).to_contain_text("Senior director")
+        shot("director")
+        press("air", "visual", slip)
+        expect(seat).to_contain_text("Weapons director")
+        select(lead)
+        shot("assign")
+        press("air", "assign", slip)
+        expect(seat).to_contain_text("Intercept director")
+        page.clock.run_for(1500)
         assert clock.inner_text() != at
         press("flightPause")
         at = clock.inner_text()
         page.keyboard.press("n")
         page.clock.run_for(1200)
         expect(clock).to_have_text(at)
-        select("JACK")
-        shot("jack")
+        select(spare)
+        shot("recall")
         press("air", "home", slip)
         expect(clock).to_have_text(at)
         press("flightPause")
-        page.clock.run_for(3500)
+        page.clock.run_for(1200)
         assert clock.inner_text() != at
-        select("TOM")
-        # A reload in mid-flight must retain the first recall and the
-        # current selection. Read only the visible strips and watch clock.
+        select(lead)
+        # A reload in mid-flight must retain the assignment, recall and
+        # selection. Read only the visible strips and watch clock.
         at = clock.inner_text()
         summary = network.inner_text()
         page.reload()
         expect(clock).to_have_text(at)
         assert network.inner_text() == summary
-        expect(network.locator('[data-value="TOM"]')).to_have_attribute(
+        expect(network.locator(f'[data-value="{lead}"]')).to_have_attribute(
             "aria-pressed", "true"
         )
-        shot("tom")
-        press("air", "home", slip)
+        shot("assigned")
+        pause = desk.locator('[data-act="flightPause"]')
+        if "Run" in pause.text_content():
+            press("flightPause")
         press("flightRate")
         expect(rate).to_contain_text("64")
+        run_to(page, "closer")
+        expect(pause).to_contain_text("Run")
+        expect(seat).to_contain_text(lead.title())
+        expect(seat).to_contain_text("Fighter pilot")
+        shot("pilot")
+        press("air", "closer", slip)
+        run_to(page, "guard")
+        expect(pause).to_contain_text("Run")
+        expect(seat).to_contain_text("NORAD region")
+        shot("region")
+        press("air", "guard", slip)
+        expect(seat).to_contain_text("Intercept director")
+        select(lead)
+        press("air", "home", slip)
         page.clock.run_for(1300)
         shot("return")
-        finish = slip.locator('[data-act="air"][data-value="finish"]')
-        for _ in range(64):
-            if finish.is_visible():
-                break
-            page.clock.fast_forward(480)
-        expect(finish).to_be_enabled()
+        run_to(page, "finish")
         verdict = slip.inner_text()
         reload()
         assert slip.inner_text() == verdict

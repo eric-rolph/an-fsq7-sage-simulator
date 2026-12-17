@@ -6,6 +6,7 @@ import { duties, dispatches } from './sector-duties.js'
 import { prepareReport, postReport } from './watch-reports.js'
 import { airOrder, activeAir, traveling, tickAir } from './air-watch.js'
 import { flightNow, flightOrder, tickFlight } from './flight-model.js'
+import { upgradeSector } from './sector-flight.js'
 import {
   beginWatch,
   includeResponse,
@@ -795,6 +796,10 @@ export function delay(s, preview = false) {
 function run(s, key, v) {
   if (s.done) return false
   if (key === 'response' && !v) return includeResponse(s)
+  if (key === 'sector' && !v && s.crisis?.flight && !s.crisis.sector) {
+    upgradeSector(s)
+    return true
+  }
   // Upgrade only subsequent incidents. Replay all calls already recorded.
   if (key === 'flight' && !v && s.crisis?.response && !s.crisis.flight) {
     s.crisis.flight = true
