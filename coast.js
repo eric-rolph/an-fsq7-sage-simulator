@@ -104,7 +104,7 @@ const border = `
   390 29 413 9 429 18 450 -10
   M 519 -12 L 522 77 534 89 528 100 542 112 536 124 540 136 535 159 547 168 571 200`
 
-export function drawCoast(ctx) {
+export function drawCoast(ctx, expanded = false) {
   ctx.save()
   ctx.strokeStyle = ctx.fillStyle = '#ff8c40'
   ctx.lineJoin = ctx.lineCap = 'round'
@@ -113,7 +113,7 @@ export function drawCoast(ctx) {
   ctx.fill(land, 'evenodd')
   const stroke = (path, width, alpha, dash = []) => {
     ctx.globalAlpha = alpha
-    ctx.lineWidth = width
+    ctx.lineWidth = expanded ? width / 4 : width
     ctx.setLineDash(dash)
     ctx.stroke(path)
   }
@@ -126,6 +126,13 @@ export function drawCoast(ctx) {
   stroke(new Path2D(rivers), 0.94, 0.24)
   stroke(new Path2D(boundaries), 1, 0.27, [6, 4])
   stroke(new Path2D(border), 1.2, 0.39, [10, 5, 2, 5])
+
+  // Expanded SD crops are for following tracks. Region names can span
+  // nearly the full diameter or leave only a partial word at the rim.
+  if (expanded) {
+    ctx.restore()
+    return
+  }
 
   ctx.font = '500 13px "IBM Plex Mono", monospace'
   ctx.textAlign = 'center'

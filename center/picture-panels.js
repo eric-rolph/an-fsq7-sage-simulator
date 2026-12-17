@@ -1,9 +1,11 @@
+import { verify, recovery } from './duplex.js'
 import { duties } from './sector-duties.js'
 import { callLimit, forecast, effects, overtimeOffer, startTime } from './director-model.js'
 import { effectiveOrder } from './continuous-plant.js'
 import { clock as sectorTime, stamp, SHIFT, canCorrect } from './picture-model.js'
 import { firstReceipt } from './midnight.js'
 import { incidentBook, incidentBrief, disposition } from './incident-desk.js'
+import { lastTransfer } from './watch-story.js'
 
 const clock = (t) => sectorTime(t).slice(0, 5)
 const text = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -247,9 +249,58 @@ function roster(s, crew, i) {
 }
 
 function computer(s) {
+  const spare = 'AB'[1 - s.duty]
   const row = (wear, i) =>
-    `<div class="pr-machine"><b>${'AB'[i]} · ${s.duty === i ? 'On duty' : 'Standby'}</b><span>Heat ${s.heat[i]}%</span><span>Wear ${wear}%</span></div>`
-  return `<div class="pr-computer"><div>${s.world.wear.map(row).join('')}</div>${key('swap', 'Switch to ' + 'AB'[1 - s.duty])}</div>`
+    `<div class="pr-machine"><b>${'AB'[i]} · ${s.duty === i ? 'Active' : 'Standby'}</b><span>${s.heat[i] >= 85 ? 'Overheating' : s.heat[i] > 70 ? 'Running hot' : 'Normal'}</span><span>${wear >= 70 ? 'Overdue' : wear >= 40 ? 'Service due' : 'Checked'}</span></div>`
+  const status =
+    '<div class="pr-computer"><div>' +
+    s.world.wear.map(row).join('') +
+    '</div>' +
+    key('swap', 'Switch to ' + spare) +
+    '</div>'
+  if (!s.crisis?.station) return status
+  const { pending, delay, steps, result } = verify(s)
+  const effect = delay
+    ? 'Still copying ' +
+      pending.join(', ') +
+      '. Switching now adds ' +
+      delay * 8 +
+      ' seconds to identification checks. Next update in ' +
+      Math.max(0, (s.duplex.next - s.time) * 8) +
+      ' seconds.'
+    : 'Both sets agree on all ' +
+      result.length / 2 +
+      ' tracks. The maintenance crew can switch without delaying a check.'
+  const active = recovery(s)
+    ? '<p>Restoring the picture. Checks delayed ' + recovery(s) * 8 + ' more seconds.</p>'
+    : ''
+  const trace = steps
+    .map((r) =>
+      [r.pc, r.name, r.address, r.i, r.a >>> 0]
+        .map((v, i) => String(v).padStart([2, 4, 5, 4, 11][i]))
+        .join(' '),
+    )
+    .join('\n')
+  return (
+    status +
+    active +
+    '<p>' +
+    effect +
+    '</p><details class="ic-test"><summary>How the spare keeps up</summary><p>The active computer sends changes through the drums. The standby follows along so the maintenance crew can switch sets and work on the one they took off duty.</p><p>Training example using this watch’s tracks. Each pair of words holds a number and its identity. This copy loop runs on the simulator’s simplified CPU. It loads a word, stores it, then counts down the index.</p><pre>PC   OP  ADDR  IDX  ACCUMULATOR\n' +
+    trace +
+    '</pre></details>'
+  )
+}
+
+export function machine(s) {
+  return panel(
+    'Computer room · AN/FSQ-7',
+    '<p>Computer ' +
+      'AB'[s.duty] +
+      ' is running hot. The crew is taking longer to check tracks. If it trips, the other computer takes over and Division will ask us to verify the picture.</p>' +
+      computer(s) +
+      key('close', 'Keep ' + 'AB'[s.duty] + ' on duty'),
+  )
 }
 
 function recap(s) {
@@ -323,6 +374,18 @@ export function results(s) {
     jobs.length === 2
   ) {
     const first = s.crisis?.book.find((c) => !c.day)
+    if (first?.flight?.seat === 'report' && !first.flight.archived) {
+      const transfer = jobs.find((j) => j.desk === 'phones')
+      const standby = jobs.find((j) => j.desk === 'service')
+      return panel(
+        transfer.ok ? 'The next sector has 47' : 'Both sectors counted 47',
+        `<p>${duties[0].jobs[1][standby.ok ? 'win' : 'loss']}</p>
+         <p class="pr-note">Track 59 · ${text(first.headline)}. ${text(first.standDown)} ${text(first.consequence)}</p>
+         <details class="incident-record"><summary>Midnight watch · 16 October</summary>${firstReceipt(s)}</details>
+         <details><summary>Crew and computer log</summary>${jobs.map((j) => report(s, j)).join('')}</details>
+         <div class="pr-actions">${key('close', 'Continue watch', '', 'primary')}</div>`,
+      )
+    }
     if (first) {
       const what =
         first.air || first.flight
@@ -359,8 +422,8 @@ export function results(s) {
     )
   }
   return panel(
-    title,
-    `<p>${duties[jobs[0].day].title} · ${16 + jobs[0].day} Oct</p>
+    duties[jobs[0].day].title,
+    `<p>${16 + jobs[0].day} Oct · ${title}</p>
     ${receipt(s)}${jobs.map((j) => report(s, j)).join('')}
     ${
       s.reports
@@ -455,7 +518,8 @@ function verdict(s) {
   const problems = s.reports?.filter((r) => !r.ok) || []
   const recent = problems.at(-1)
   const jobs = s.tour.director.history
-  if (s.world.trust < 40 || problems.length >= 4) return 'Division has ordered a review of the whole watch.'
+  if (s.world.trust < 40 || problems.length >= 4)
+    return 'Division wants each watch chief to read back every disputed transfer.'
   if (recent)
     return `Before signing for the picture, the night chief must check “${text(recent.title)}” from ${recent.day + 16} October.`
   if (s.edition === 2 && s.reports.length < reportsGoal)
@@ -463,8 +527,8 @@ function verdict(s) {
   if (s.edition === 2 && tally(jobs) < jobsGoal)
     return `The watch missed ${jobs.length - tally(jobs)} deadlines. Division wants the relief roster reviewed before the next shift.`
   if (s.world.trust < confidenceGoal || (s.edition === 2 && s.world.backlog.length))
-    return 'Division wants a second look at disputed tracks.'
-  return 'Division accepts your picture.'
+    return 'Division wants Boston to keep a second operator on disputed tracks.'
+  return 'Division accepts the handover.'
 }
 
 function watchReview(s) {
@@ -475,7 +539,7 @@ function watchReview(s) {
   const minutes = (d.overtime || []).reduce((total, call) => total + call.minutes, 0)
   const effort = minutes
     ? `The crew worked ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} of overtime.`
-    : 'No one worked overtime.'
+    : 'No overtime calls from the duty board.'
   const largest = s.tour.history.reduce((a, b) => (a.calls > b.calls ? a : b), s.tour.current)
   const crew = s.tour.teams[largest.index % 3]
   return `<div class="pr-recap">
@@ -486,20 +550,47 @@ function watchReview(s) {
     </div>`
 }
 
+// The watch may have made the correct decision without identifying the
+// aircraft. Use only reports and landings the crew actually witnessed.
+function patrols(s) {
+  const flights = s.crisis?.book.filter((c) => c.closed && c.flight?.seat === 'report' && !c.flight.archived)
+  if (!flights?.length) return disposition(s)
+  return flights
+    .map((c) => {
+      const pilots = c.flight.planes.slice(1)
+      const home = pilots.filter((p) => p.tag === 'DOWN').map((p) => p.name)
+      const away = pilots.filter((p) => p.tag === 'AWAY').map((p) => p.name)
+      const landings = [
+        home.length && text(home.join(' and ')) + ' landed at home.',
+        away.length && text(away.join(' and ')) + ' landed at another field.',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      return `<div class="pr-recap"><b>${16 + c.day} Oct · Track ${text(c.id)} · ${text(c.headline)}</b>
+     <span>${text(c.standDown)} ${landings}</span></div>`
+    })
+    .join('')
+}
+
 export function final(s) {
   const d = s.tour.director
   const files = s.world.backlog.length
   return panel(
     'Sector handover',
-    `<p>29 October 1962 · 312 hours · 39 shifts</p>${score(s)}
-    <p class="pr-note">${verdict(s)} ${files ? 'Files waiting at Records · ' + files + '.' : 'Records has no backlog.'}</p>
-    ${watchReview(s)}
-    ${disposition(s)}${incidentBook(s)}
-    <h3>Final assignments</h3>${d.history
+    `<p>29 October 1962 · 312 hours · 39 shifts</p>
+    <p>At midnight Jean takes the headset from Mae. Moscow has agreed to remove the missiles. Boston is still under alert.</p>
+    ${s.edition === 2 ? '<p class="pr-note">' + text(lastTransfer(s)) + '</p>' : ''}
+    <p>${verdict(s)} ${files ? 'Files waiting at Records · ' + files + '.' : ''}</p>
+    ${patrols(s)}
+    <div class="pr-actions">${key('log', 'Read duty log', '', 'primary')}${key('reset', 'New campaign')}</div>
+    <details><summary>Watch totals and final assignments</summary>${score(s)}${watchReview(s)}${d.history
       .slice(-2)
       .map((j) => report(s, j))
-      .join('')}
-    <p>At midnight Jean plugs her headset back in. Moscow has announced the agreement. Boston is still under alert.</p>
-    <div class="pr-actions">${key('log', 'Read duty log', '', 'primary')}${key('reset', 'New campaign')}</div>`,
+      .join('')}</details>
+    <details><summary>What happened on 27 October?</summary>
+    <p>In Washington, officials learned that two different U.S. reconnaissance flights had run into trouble. A U-2 strayed into Soviet airspace by mistake. Another was shot down over Cuba, killing its pilot. Neither was the aircraft on your scope.</p>
+    <p>The Boston incidents and pilots are fictional. NORAD remained at DEFCON 3 until 27 November.</p>
+    <p><a href="https://microsites.jfklibrary.org/cmc/oct27/doc2.html" target="_blank" rel="noopener">Read the White House meeting record</a></p></details>
+    ${incidentBook(s)}`,
   )
 }

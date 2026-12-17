@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="picture-panels.css" />
     <link rel="stylesheet" href="midnight.css" />
     <link rel="stylesheet" href="shared-display.css" />
+    <link rel="stylesheet" href="station.css" />
     <style>
       #live[inert] {
         visibility: hidden;
@@ -34,11 +35,12 @@
     <script type="module">
       const params = new URLSearchParams(location.search)
       if (['archive', 'evenings', 'short', 'daily'].some((name) => params.has(name))) {
+        document.querySelector('link[href="station.css"]').disabled = true
         await import('./sector.js')
       } else {
         for (const sheet of document.querySelectorAll('link[rel=stylesheet]')) {
           if (
-            !['../style.css', 'radar.css', 'picture.css', 'picture-papers.css', 'picture-panels.css', 'midnight.css', 'shared-display.css'].includes(
+            !['../style.css', 'radar.css', 'picture.css', 'picture-papers.css', 'picture-panels.css', 'midnight.css', 'shared-display.css','station.css'].includes(
               sheet.getAttribute('href'),
             )
           )

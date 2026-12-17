@@ -150,11 +150,15 @@ export function openingSlip(s, { slip, pair, key, next }) {
     if (!t.marks.length)
       return ticket(
         'One unidentified aircraft',
-        'You run Boston’s air defense center. Pine and Bay both show 47. NORAD needs to know if the plane belongs here.',
+        s.crisis?.station
+          ? 'Several radars see one plane. SAGE combines their reports into track 47. NORAD needs to know who’s flying it.'
+          : 'You run Boston’s air defense center. Pine and Bay both show 47. NORAD needs to know if the plane belongs here.',
         '',
         wrong
           ? `${seen.id} is already identified. Touch the diamond marked 47.`
-          : 'Touch the bright diamond marked 47.',
+          : s.crisis?.station
+            ? 'Use the light gun. Touch 47 on the big tube and read the reply on the small one.'
+            : 'Touch the bright diamond marked 47.',
       )
     if (!answered(s, t))
       return ticket(
@@ -164,14 +168,18 @@ export function openingSlip(s, { slip, pair, key, next }) {
       )
     return ticket(
       'It’s a scheduled flight',
-      'Al checked the flight plan. The computer calls this plane 47. Its flight name is Air Force 261, or AF261.',
+      s.crisis?.station
+        ? 'Al found Air Force 261. The digital display shows PLAN AF261. Post that name on track 47 so the next sector sees it too.'
+        : 'Al checked the flight plan. The computer calls this plane 47. Its flight name is Air Force 261, or AF261.',
       key('file', 'Put AF261 on every screen', 'post', 'primary'),
     )
   }
   if (t.serial === 2)
     return ticket(
       'AF261 just appeared twice',
-      'You put AF261 on 47. Now 59 has the same name. Leave it there and we’ll tell NORAD we know both planes.',
+      s.crisis?.station
+        ? '47 and 59 are miles apart. If Boston lets both through as friendly, nobody will check the second plane.'
+        : 'You put AF261 on 47. Now 59 has the same name. Leave it there and we’ll tell NORAD we know both planes.',
       '',
       t.tried
         ? '47 is the flight Al confirmed. Touch 59 to clear the other name.'

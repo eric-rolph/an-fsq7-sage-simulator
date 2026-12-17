@@ -2,8 +2,18 @@ import { lettering } from './stencil.js'
 
 // Keep these marks in the same 1,000-unit space as the simulation. They are
 // part of the chart, so only the three aircraft can be picked with the pen.
-export function flightChart(ctx, { limit, previous, routes, station = 'LINE', readiness = 0 }, cell) {
+export function flightChart(
+  ctx,
+  { limit, center, zoom, previous, routes, station = 'LINE', readiness = 0 },
+  cell,
+) {
   ctx.save()
+  if (center && zoom !== 1) {
+    ctx.translate(500, 500)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-center.x, -center.y)
+    cell /= zoom
+  }
   ctx.fillStyle = ctx.strokeStyle = '#ffba71'
   function traces(paths, pattern, width, alpha) {
     if (!paths) return

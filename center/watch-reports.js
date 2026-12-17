@@ -2,18 +2,18 @@
 // stay fixed during the check. Position and motion never affect a ruling.
 const schedule = [
   ['receipt', 'Which flight stays with Boston?'],
-  ['count', 'Which diamonds are new?'],
-  ['drill', 'Practice flights still on screen'],
-  ['copies', 'Which flight names are wrong?'],
-  ['double', 'Four planes, two names'],
-  ['receipt', 'Which flights are still ours?'],
-  ['count', 'Kennedy’s broadcast'],
-  ['copies', 'The night crew changed a name'],
-  ['recall', 'A flight comes back to Boston'],
-  ['drill', 'The exercise is over'],
-  ['double', 'Two names appear twice'],
-  ['copies', 'New names before the briefing'],
-  ['recall', 'Which flights stay with us?'],
+  ['count', 'Which unknowns did Division miss?'],
+  ['drill', 'Clear the practice tracks'],
+  ['copies', 'Check the amended departures'],
+  ['double', 'Four aircraft, two names'],
+  ['receipt', 'Which flights still need a watch?'],
+  ['count', 'Unknowns during the broadcast'],
+  ['copies', 'Patrols from the new fields'],
+  ['recall', 'The other sector gave one back'],
+  ['drill', 'Clear the drill from the live picture'],
+  ['double', 'Two more borrowed names'],
+  ['copies', 'Last changes before the briefing'],
+  ['recall', 'Which tracks does Boston keep?'],
 ]
 
 function shuffle(items, draw) {
@@ -54,7 +54,7 @@ export function prepareReport(s, day, draw, fresh) {
       solution = pool.slice(0, cut)
       const signed = pool.slice(cut)
       prompt = recall
-        ? 'Boston keeps any flight missing from “Signed for” plus the one marked “Withdrawn.” Touch those flights.'
+        ? 'The other center withdrew one receipt. Touch that flight and every flight missing from “Signed for.” Boston keeps them.'
         : day === 0
           ? 'The next center took two flights. Touch the one they haven’t signed for so Boston keeps it on screen.'
           : 'The next center took the flights under “Signed for.” Touch the others to keep them with Boston.'
@@ -72,7 +72,7 @@ export function prepareReport(s, day, draw, fresh) {
       const sent = pool.slice(cut)
       prompt =
         day === 6
-          ? 'Headquarters needs an update now. Touch each UNK diamond missing from their last count.'
+          ? 'Division is counting unidentified aircraft. Touch each UNK diamond missing from the last count.'
           : 'Headquarters already has the numbers below. Touch the other UNK diamonds to add them to the count.'
       row('Last count', numbers(sent))
       for (const m of pool) changes[m.id] = 'RPT'
@@ -88,7 +88,7 @@ export function prepareReport(s, day, draw, fresh) {
       for (const m of pool) m.code = 'EX' + numbers.pop()
       solution = pool.slice(0, cut)
       prompt =
-        'The next crew needs these practice flights. Touch each EX cross missing from the reserve list.'
+        'The next crew needs the exercise tracks on the reserve list. Touch the other EX tracks to clear them.'
       row('Reserve', names(pool.slice(cut)))
       for (const m of solution) changes[m.id] = 'SIM'
       reason = 'Only ' + names(solution) + ' can come off the screen. The reserve flights stay.'
@@ -109,7 +109,7 @@ export function prepareReport(s, day, draw, fresh) {
         return m.id + ' ' + code
       })
       prompt = amended
-        ? 'A crossed-out name has changed. Touch each plane whose name differs from the latest one below.'
+        ? 'Use “Amend” for the crossed-out entry. Touch each plane whose name differs from the latest one below.'
         : 'The other desk confirmed these names. Touch each number on your scope that shows a different name.'
       row('Signed', sheet.slice(0, 3).join('   '))
       row('', sheet.slice(3).join('   '))
