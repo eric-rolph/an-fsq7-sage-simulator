@@ -2,6 +2,7 @@
 // drawing units. Reports come from the register or a pilot in sight of the
 // track. The aircraft never reads the player's orders or the alert state.
 import { record, plane, pilot, move, flyPilot, leave } from './flight-motion.js'
+import { openingRow } from './plot-continuity.js'
 
 const clamp = (v) => Math.max(0, Math.min(100, v))
 export const lookTime = 15
@@ -33,6 +34,7 @@ export function openSector(s, c, draw) {
   const inbound = !!(draw & 64)
   const straight = inbound !== ((draw & 12) === 12)
   const start = c.early ? 755 : c.day ? 655 : 690
+  const row = s.crisis.station && !c.day && c.early ? openingRow(s) : 208
   c.phase = 'flight'
   c.headline = 'Unidentified aircraft'
   c.flight = {
@@ -47,7 +49,7 @@ export function openSector(s, c, draw) {
     crossed: false,
     alarm: false,
     planes: [
-      plane(c.id, c.id, start, 208, -5, 0.85, 'UNK'),
+      plane(c.id, c.id, start, row, -5, 0.85, 'UNK'),
       pilot('TOM', 'Tom', -1, tired === 'TOM' ? short : long),
       pilot('JACK', 'Jack', 1, tired === 'JACK' ? short : long),
     ],
@@ -60,6 +62,56 @@ export function openSector(s, c, draw) {
       p.id === tired ? { x: 650, y: 470, vx: -2.5, vy: 0 } : { x: 276, y: 673, vx: 0.7, vy: -1 },
     )
   record(s, c, 'Surveillance · Identification has no match yet.')
+}
+
+export function openMidweek(s, id) {
+  const day = s.watch
+  const sighting = day === 4
+  // Derive a separate incident draw without taking a byte from Oct 22, 24
+  // or 27. Cloud on the 25th makes an inconclusive sighting more likely.
+  const draw = Math.imul(s.crisis.seed ^ day, 0x9e3779b1) >>> 24
+  const truth = ['bomber', 'ours', 'open', sighting ? 'ours' : 'open'][draw % 4]
+  const c = { day, id, truth, at: s.time, entries: [] }
+  s.crisis.book.push(c)
+  s.alerts.push('incident')
+  openSector(s, c, draw)
+  const f = c.flight
+  const mark = f.planes[0]
+  if (!sighting) {
+    // The first usable plot is already close to the boundary. The pilot
+    // overlap and cross-sector search arranged earlier in the week matter.
+    f.midweek = 'cloud'
+    mark.x = 595
+    record(s, c, 'Surveillance · Low cloud over the coast. Five minutes twenty seconds to handoff.')
+    return
+  }
+
+  // On Saturday the player takes over in the middle of a sighting. One
+  // pilot is heading home. The other has less than a full look remaining.
+  const [lead, spare] = pilots(f).sort((a, b) => a.left - b.left)
+  f.midweek = 'lowFuel'
+  f.visual = true
+  f.seat = 'cockpit'
+  // Identification was already checking the approach when the pilot
+  // called in. Stay for markings and that report can reach Region too.
+  f.request = 'neighbor'
+  f.due = s.time + 9
+  f.assigned = f.focus = lead.id
+  f.sight = lead.name
+  mark.tag = '4 ENG'
+  Object.assign(lead, {
+    x: mark.x,
+    y: mark.y + 144,
+    vx: mark.vx,
+    vy: mark.vy,
+    left: 12,
+    urgent: true,
+    tag: 'EYES',
+  })
+  Object.assign(spare, { leaving: true, fromY: spare.y, tag: 'HOME' })
+  record(s, c, 'Identification · Waiting on the next sector’s earlier plots.')
+  record(s, c, 'Intercept director · ' + spare.name + ' is already on the way home.')
+  record(s, c, lead.name + ' to Boston · Four engines. No markings visible yet.')
 }
 
 // A journal can stop mid-call, on a live plot, or after a completed sortie.
@@ -140,7 +192,13 @@ function regionOrder(s, c, id) {
   f.seat = 'recovery'
   f.focus = available(f).sort((a, b) => a.left - b.left)[0]?.id || c.id
   if (f.relieve) {
-    s.world.fatigue = s.world.fatigue.map((n) => clamp(n + (f.guard ? -12 : 6)))
+    const fatigue = s.world.fatigue
+    if (s.crisis.station) {
+      // The plant and the currently assigned crew share the same array.
+      fatigue.forEach((n, i) => {
+        fatigue[i] = clamp(n + (f.guard ? -12 : 6))
+      })
+    } else s.world.fatigue = fatigue.map((n) => clamp(n + (f.guard ? -12 : 6)))
     record(
       s,
       c,
@@ -289,6 +347,29 @@ function alongTrack(s, c) {
 
 // Converge on a readable offset from the mark. Arrival, cloud cover
 // and time left aloft govern what can reach the desk.
+function closeOnMark(p, mark) {
+  const dx = mark.x - p.x,
+    dy = mark.y + 144 - p.y
+  const rate = Math.min(1, 15 / Math.max(1, Math.hypot(dx, dy)))
+  p.vx += (dx * rate - p.vx) * 0.48
+  p.vy += (dy * rate - p.vy) * 0.48
+  move(p)
+  return Math.hypot(dx, dy) < 38
+}
+
+// Project solely from the visible course and fighter motion. Never consult
+// the sealed identity, planned turn or weather outcome in a preview.
+export function arrivalEstimate(f, pilot) {
+  const mark = { ...f.planes[0], trail: [] }
+  const p = { ...pilot, trail: [] }
+  for (let ticks = 1; ticks < p.left; ticks++) {
+    move(mark)
+    if (mark.x >= 846 || mark.x <= 146) return null
+    if (closeOnMark(p, mark)) return ticks
+  }
+  return null
+}
+
 function observe(s, c, p) {
   const f = c.flight
   const mark = f.planes[0]
@@ -304,13 +385,8 @@ function observe(s, c, p) {
     record(s, c, p.name + ' · Committed to the alternate field to finish the check.')
   }
   p.urgent = p.left <= lookTime
-  const dx = mark.x - p.x,
-    dy = mark.y + 144 - p.y
-  const rate = Math.min(1, 15 / Math.max(1, Math.hypot(dx, dy)))
-  p.vx += (dx * rate - p.vx) * 0.48
-  p.vy += (dy * rate - p.vy) * 0.48
-  move(p)
-  if (!f.sight && Math.hypot(dx, dy) < 38 && !mark.done) {
+  const inSight = closeOnMark(p, mark)
+  if (!f.sight && inSight && !mark.done) {
     f.sight = p.name
     if (!f.identity) mark.tag = '4 ENG'
     f.seat = 'cockpit'

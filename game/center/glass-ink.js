@@ -8,6 +8,51 @@ const white = '#fff0bb'
 const turn = Math.PI * 2
 const settleMs = 1250
 
+// T.O. 31P2-2FSQ7-3-62-0 Vol. I p.19. Keep this drum clock on
+// presentation time even at 64× or with the simulated air picture paused.
+// The violet/amber balance is an optical approximation of P14 afterglow.
+export const SD_CYCLE_MS = 2620
+
+export function excitation(time, index, count) {
+  // Refresh the track messages separately in successive slots. A whole
+  // screen flash would have the unrelated tracks light up in unison.
+  const offset = (SD_CYCLE_MS * index) / count
+  const age = (time + SD_CYCLE_MS - offset) % SD_CYCLE_MS
+  return {
+    violet: 0.77 * Math.max(0, 1 - age / 245) ** 2,
+    amber: 0.16 * (1 - age / SD_CYCLE_MS) ** 2,
+  }
+}
+
+// Casteel, Recollections of the SAGE System, “Display”. The latest
+// locator is painted by sectorSymbol. Draw only its six prior returns
+// here, from the actual history ring, oldest first. Never generate dots
+// for a newly acquired track that has no earlier radar samples.
+export function radarReturns(c, points, center, zoom, cell) {
+  c.save()
+  c.fillStyle = amber
+  for (let age = 6; age >= 1; age--) {
+    for (const p of points) {
+      const sample = p.trail?.[age - 1]
+      if (!sample) continue
+      const [x, y] = sample
+      c.globalAlpha = (p.dim && !p.selected ? 0.5 : 1) * 0.8 ** age
+      c.beginPath()
+      c.arc(500 + (x - center.x) * zoom, 500 + (y - center.y) * zoom, cell * 0.86, 0, turn)
+      c.fill()
+    }
+  }
+  // In expansion the digitized reports under a single locator separate.
+  // Keep them distinct from the light-gun targets.
+  if (zoom>1) for(const p of points) for (const [x,y] of p.echoes||[]) {
+    c.globalAlpha=.75
+    c.beginPath()
+    c.arc(500+(x-center.x)*zoom,500+(y-center.y)*zoom,cell*.66,0,turn)
+    c.fill()
+  }
+  c.restore()
+}
+
 export function graticule(c, bright) {
   c.save()
   c.translate(500, 500)
@@ -50,8 +95,8 @@ export function openSpace(points, cell, skipSymbols) {
   const mask = new Path2D()
   mask.rect(0, 0, 1000, 1000)
   for (const p of points) {
-    if (skipSymbols) {
-      const r = 7 * cell
+    if (skipSymbols && !p.hidePoint) {
+      const r = (p.picture ? 5.2 : 7) * cell
       mask.moveTo(p.x + r, p.y)
       mask.arc(p.x, p.y, r, 0, turn)
     }
@@ -101,8 +146,8 @@ function corners(c, radius, length, width) {
 // labels suppressed, including the distinction between open and reported.
 export function sectorSymbol(c, p, cell, flash) {
   const dim = p.dim && !p.selected && !p.guide
-  const gold = flash ? '#fff0c7' : '#ffcd7b'
-  const glow = flash ? '#ffe1a3' : amber
+  const gold = flash ? '#eddbff' : '#ffcd7b'
+  const glow = flash ? '#d9b4ff' : amber
   c.save()
   if (dim) c.globalAlpha *= 0.57
   c.save()
@@ -111,43 +156,53 @@ export function sectorSymbol(c, p, cell, flash) {
   c.strokeStyle = glow
   c.lineWidth = 0.65
   const len = Math.hypot(p.vx, p.vy)
-  const gap = p.selected || p.guide || p.queued ? 9 : dim ? 4.4 : 6.8
+  const gap = p.hidePoint ? 0 : p.selected || p.guide || p.queued ? 9 : dim ? 4.4 : 5.7
   if (len > gap * cell) {
     c.beginPath()
     c.moveTo((gap * p.vx) / len, (gap * p.vy) / len)
     c.lineTo(p.vx / cell, p.vy / cell)
     c.stroke()
   }
-  c.strokeStyle = dim ? glow : gold
-  c.lineWidth = dim ? 1.04 : 1.37
-  c.beginPath()
-  if (p.glyph === 'circle') {
-    c.arc(0, 0, dim ? 3.1 : 4.65, 0, turn)
-  } else if (p.glyph === 'cross') {
-    c.moveTo(-4.2, 0)
-    c.lineTo(4.2, 0)
-    c.moveTo(0, -4.2)
-    c.lineTo(0, 4.2)
-  } else if (p.glyph === 'chevron') {
-    c.moveTo(-2.5, -4.1)
-    c.lineTo(2.8, 0)
-    c.lineTo(-2.5, 4.1)
-  } else {
-    const r = dim ? 4 : 5.3
-    c.moveTo(0, -r)
-    c.lineTo(r, 0)
-    c.lineTo(0, r)
-    c.lineTo(-r, 0)
-    c.closePath()
-    if (p.glyph === 'reported') {
-      c.fillStyle = gold
-      c.fillRect(-1.1, -1.1, 2.2, 2.2)
+  if (!p.hidePoint) {
+    // The point feature remains identifiable when the vector or either
+    // character group is switched out. The larger status marks are game aids.
+    if (p.picture && p.glyph !== 'reported') {
+      c.beginPath()
+      c.fillStyle = flash ? '#efe6ff' : '#ffe599'
+      c.arc(0, 0, 1.02, 0, turn)
+      c.fill()
     }
-  }
-  c.stroke()
-  if (p.selected) {
-    c.strokeStyle = white
-    corners(c, 7.2, 3.1, 1.25)
+    c.strokeStyle = dim ? glow : gold
+    c.lineWidth = dim ? 1.04 : 1.37
+    c.beginPath()
+    if (p.glyph === 'circle') {
+      c.arc(0, 0, dim ? 3.1 : 4.65, 0, turn)
+    } else if (p.glyph === 'cross') {
+      c.moveTo(-4.2, 0)
+      c.lineTo(4.2, 0)
+      c.moveTo(0, -4.2)
+      c.lineTo(0, 4.2)
+    } else if (p.glyph === 'chevron') {
+      c.moveTo(-2.5, -4.1)
+      c.lineTo(2.8, 0)
+      c.lineTo(-2.5, 4.1)
+    } else {
+      const r = dim ? 4 : 5.3
+      c.moveTo(0, -r)
+      c.lineTo(r, 0)
+      c.lineTo(0, r)
+      c.lineTo(-r, 0)
+      c.closePath()
+      if (p.glyph === 'reported') {
+        c.fillStyle = gold
+        c.fillRect(-2, -2, 4, 4)
+      }
+    }
+    c.stroke()
+    if (p.selected) {
+      c.strokeStyle = white
+      corners(c, 7.2, 3.1, 1.25)
+    }
   }
   c.restore()
   if (p.box) {

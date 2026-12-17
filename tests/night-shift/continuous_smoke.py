@@ -83,7 +83,6 @@ def play(page, root, width, pictures):
         for name in actors:
             expect(strip(name)).to_be_enabled()
             expect(strip(name)).to_be_in_viewport(ratio=0.99)
-        lead, spare = pilots_by_time(page)
         pause = room.locator('[data-act="flightPause"]')
         # A new player can study the picture before starting the first check.
         at = clock.inner_text()
@@ -91,6 +90,53 @@ def play(page, root, width, pictures):
         page.clock.run_for(1800)
         expect(clock).to_have_text(at)
         assert symbols() == initial
+        if day == "20":
+            # One pilot has already left. The only remaining pilot has less
+            # time than it takes to see the markings. Try both decisions.
+            lead = next(p["id"] for p in initial if "EYES" in p["lines"])
+            spare = next(p["id"] for p in initial if "HOME" in p["lines"])
+            expect(strip(lead)).to_contain_text("01:36")
+            expect(copy.locator('[data-value="shape"]')).to_be_enabled()
+            expect(copy.locator('[data-value="closer"]')).to_be_enabled()
+            press("flightRate")
+            press("air", "shape" if touch else "closer", scope="#copy")
+        else:
+            if day == "25":
+                expect(strip(tracks[0])).to_contain_text("05:20")
+            lead, spare = pilots_by_time(page)
+            direct(day, initial, tracks[0], strip, lead, spare, at)
+        run_to(page, "guard")
+        expect(copy.locator('[data-value="routine"]')).to_be_enabled()
+        expect(pause).to_contain_text("Run")
+        at = clock.inner_text()
+        page.clock.run_for(1600)
+        expect(clock).to_have_text(at)
+        shot("region-" + day)
+        divert = lead if day == "20" and not touch else None
+        for p in symbols():
+            if p["id"] in (lead, spare):
+                valid = {"DIV", "AWAY"} if p["id"] == divert else {"HOME", "DOWN"}
+                assert p["lines"][-1] in valid, p
+        press("air", "routine" if day == "16" else "guard", scope="#copy")
+        page.clock.run_for(1200)
+        assert clock.inner_text() != at
+        shot("return-" + day)
+        run_to(page, "finish")
+        assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {"TOM", "JACK"} - {divert}
+        if divert:
+            expect(strip(divert)).to_contain_text("Diverted")
+        at = clock.inner_text()
+        page.clock.run_for(1600)
+        expect(clock).to_have_text(at)
+        result = copy.inner_text()
+        reload()
+        assert copy.inner_text() == result
+        shot("verdict-" + day)
+        press("air", "finish", scope="#copy")
+        expect(room).to_have_count(0)
+        assert all(p["id"] != tracks[0] for p in symbols())
+
+    def direct(day, initial, track, strip, lead, spare, at):
         expect(copy.locator('[data-value="plans"]')).to_be_enabled()
         expect(copy.locator('[data-value="neighbor"]')).to_be_enabled()
         press("air", "plans" if day == "16" else "neighbor", scope="#copy")
@@ -111,8 +157,8 @@ def play(page, root, width, pictures):
         expect(clock).to_have_text(at)
         assert symbols() == paused
 
-        mark(tracks[0])
-        expect(strip(tracks[0])).to_have_attribute("aria-pressed", "true")
+        mark(track)
+        expect(strip(track)).to_have_attribute("aria-pressed", "true")
         shot("track-" + day)
         press("flightPause")
         if day == "16":
@@ -121,6 +167,11 @@ def play(page, root, width, pictures):
             press("air", "visual", scope="#copy")
             mark(lead)
             expect(strip(lead)).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("#timer")).to_contain_text("Run")
+            before_assignment = clock.inner_text()
+            page.clock.run_for(1800)
+            expect(clock).to_have_text(before_assignment)
+            expect(copy).to_contain_text("On this course")
             shot("assign-" + day)
             press("air", "assign", scope="#copy")
             mark(spare)
@@ -131,39 +182,12 @@ def play(page, root, width, pictures):
         else:
             press("air", "radar", scope="#copy")
         press("flightRate")
-        expect(room.locator('[data-act="flightRate"]')).to_contain_text("64")
+        expect(page.locator('[data-act="flightRate"]')).to_contain_text("64")
         if day == "16":
             run_to(page, "shape")
             expect(copy.locator('[data-value="closer"]')).to_be_enabled()
             shot("pilot-" + day)
             press("air", "shape", scope="#copy")
-        run_to(page, "guard")
-        expect(copy.locator('[data-value="routine"]')).to_be_enabled()
-        expect(pause).to_contain_text("Run")
-        at = clock.inner_text()
-        page.clock.run_for(1600)
-        expect(clock).to_have_text(at)
-        shot("region-" + day)
-        # The shape-only report breaks off the visual check. Radar-only
-        # releases both fighters at once. Neither needs a second order.
-        for p in symbols():
-            if p["id"] in (lead, spare):
-                assert p["lines"][-1] in {"HOME", "DOWN"}, p
-        press("air", "routine" if day == "16" else "guard", scope="#copy")
-        page.clock.run_for(1200)
-        assert clock.inner_text() != at
-        shot("return-" + day)
-        run_to(page, "finish")
-        assert {p["id"] for p in symbols() if "DOWN" in p["lines"]} == {"TOM", "JACK"}
-        at = clock.inner_text()
-        page.clock.run_for(1600)
-        expect(clock).to_have_text(at)
-        result = copy.inner_text()
-        reload()
-        assert copy.inner_text() == result
-        shot("verdict-" + day)
-        press("air", "finish", scope="#copy")
-        expect(room).to_have_count(0)
 
     def work_report():
         # Read only the other desk's entries and the labels on the glass.
@@ -226,19 +250,27 @@ def play(page, root, width, pictures):
 
     expect(copy).to_contain_text("47")
     expect(copy).to_contain_text("NORAD")
-    expect(page.locator('#network [data-value="all"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('#network button')).to_have_count(0)
     expect(clock).to_have_text("00:00:00")
     page.clock.run_for(1000)
     expect(clock).to_have_text("00:00:00")
     shot("start")
-    if touch:
-        press("display")
-        press("grid")
-        expect(dialog).to_contain_text("Grid · Off")
-        press("grid")
-        press("close")
-    tap(768, 339)
+    press("display")
+    grid = dialog.locator('[data-act="switch"][data-value="cat-grid"]')
+    expect(grid).to_contain_text("Reference grid · off")
+    press("switch", "cat-grid")
+    expect(grid).to_contain_text("Reference grid · right bank")
+    press("switch", "cat-grid")
+    expect(grid).to_contain_text("Reference grid · off")
+    press("close")
+    mark("47")
     expect(copy).to_contain_text("AF261")
+    expect(page.locator("#dd")).to_contain_text("47")
+    expect(page.locator("#dd")).to_contain_text("AF261")
+    press("readDD")
+    expect(dialog.locator("pre")).to_contain_text("AF261")
+    shot("digital")
+    press("close")
     shot("identity")
     reload()
     expect(copy.locator('[data-act="file"][data-value="post"]')).to_be_enabled()
@@ -262,7 +294,7 @@ def play(page, root, width, pictures):
     expect(copy.locator('[data-act="broadcast"], [data-act="next"]')).to_have_count(0)
     assert "UNK" in next(p for p in symbols() if p["id"] == "59")["lines"]
     air_response("16")
-    press("command", scope="#handover")
+    press("command", scope=".picture-foot")
     expect(dialog.locator(".pr-recap")).to_contain_text("3 priority lines")
     shot("command")
     press("mode", "shift")
@@ -281,7 +313,8 @@ def play(page, root, width, pictures):
     shot("credit")
     press("commit")
     press("next")
-    expect(dialog).to_contain_text("Both jobs on time")
+    expect(dialog).to_contain_text("The next sector has 47")
+    expect(dialog).to_contain_text("Frank finished the standby checks")
     shot("result")
     press("close")
     for _ in range(30):
@@ -301,12 +334,13 @@ def play(page, root, width, pictures):
     news = []
     reports = {"16"}
     assignments = []
-    second_response = False
+    flights = ["16"]
     for _ in range(240):
         if page.locator("#scope-room.air-watch").count():
-            assert not second_response
-            air_response("27")
-            second_response = True
+            day = page.locator("#calendar").inner_text()[:2]
+            assert day not in flights, flights
+            air_response(day)
+            flights.append(day)
         elif dialog.is_visible():
             title = dialog.locator("h2").inner_text().lower()
             if "sector handover" in title:
@@ -361,7 +395,7 @@ def play(page, root, width, pictures):
             press("delegate")
         else:
             press("next")
-    assert second_response
+    assert flights == ["16", "20", "25", "27"], flights
     assert assignments == ["22", "24"]
     assert len(reports) == 13
     expect(dialog).to_contain_text("312 hours")

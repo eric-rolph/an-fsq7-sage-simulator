@@ -92,7 +92,7 @@ test('the command desk represents all three crews, standing orders and recall ch
     for (const [index, order] of s.tour.orders.entries()) {
       assert.ok(html.includes('data-value="' + index + '-' + order + '" aria-pressed="true"'))
     }
-    assert.match(html, /A · On duty/)
+    assert.match(html, /A · Active/)
     assert.match(html, /B · Standby/)
     assert.match(html, /data-act="delegate"/)
   }

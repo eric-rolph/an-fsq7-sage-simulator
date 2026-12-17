@@ -4,7 +4,9 @@
 
 [![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
-Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Two radar sites show the same unidentified aircraft. The shared screen shows it once, under the number 47.
+Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Several radars see the same unidentified aircraft. Your situation display shows it once, under the number 47. Pick the diamond with the light gun and look to the small digital display for Identification’s reply.
+
+See the [console drawing and design review](docs/SITUATION_DISPLAY.md) for working controls and simulation limits. The [Boston watch book](docs/CRISIS_STORY.md) follows the crews through the thirteen days and explains which events are fictional.
 
 [Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). When a second plane turns up with the same flight name, correct the picture on the glass. The correction goes up the chain automatically. As senior director, decide whether to send one of the two pilots for a closer look.
 

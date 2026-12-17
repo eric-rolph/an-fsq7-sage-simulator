@@ -1,12 +1,13 @@
 // Fictional shared track register and sector clock. Incident flights
 // and the watch floor use the same ticks, seed and replay journal.
+import { syncStandby, transfer, recovery } from './duplex.js'
 import { initPlant, runPlant, rotate, effort } from './continuous-plant.js'
 import { focus, newDirector, runDetail, recordCase, startTime, overtime } from './director-model.js'
 import { duties, dispatches } from './sector-duties.js'
 import { prepareReport, postReport } from './watch-reports.js'
 import { airOrder, activeAir, traveling, tickAir } from './air-watch.js'
 import { flightNow, flightOrder, tickFlight } from './flight-model.js'
-import { upgradeSector } from './sector-flight.js'
+import { openMidweek, upgradeSector } from './sector-flight.js'
 import {
   beginWatch,
   includeResponse,
@@ -121,12 +122,16 @@ function freshCode(s) {
   while (s.contacts.some((m) => m.code === prefix + n)) n = 100 + ((n - 99) % 900)
   return prefix + n
 }
+// Keep the numbers in the incident log distinct throughout a station watch.
+// Advancing to the next free number never consumes another random draw.
+function newNumber(s, n) {
+  const reserved = (id) =>
+    s.crisis?.station && (id === '47' || id === '59' || s.crisis.book.some((c) => c.id === id))
+  while (track(s, String(n)) || reserved(String(n))) n = 10 + ((n - 9) % 90)
+  return String(n)
+}
 function add(s, code, id = null, slot = null) {
-  if (!id) {
-    let n = 10 + roll(s, 90)
-    while (track(s, String(n))) n = 10 + ((n - 9) % 90)
-    id = String(n)
-  }
+  id ??= newNumber(s, 10 + roll(s, 90))
   if (slot == null) {
     const free = Array.from({ length: 9 }, (_, i) => i).filter((i) => !s.contacts.some((m) => m.slot === i))
     slot = free[roll(s, free.length)]
@@ -385,7 +390,13 @@ function creditStop(s, before) {
         m.until = s.time + 40
       }
     }
-    if (!a.auto || a.recall !== 'quiet') notify(s, 'results')
+    const file =
+      s.crisis?.station &&
+      a.auto &&
+      a.recall === 'command' &&
+      s.watch > 0 &&
+      d.history.slice(-2).every((j) => j.ok)
+    if (!file && (!a.auto || a.recall !== 'quiet')) notify(s, 'results')
     s.cover = false
   }
 }
@@ -461,6 +472,10 @@ function finish(s, t, ok, late = false) {
         }
         t.after = 'Division accepted the correction. ' + t.after
       }
+      if (s.crisis?.station) {
+        report.returned.after = report.after
+        report.after = report.corrected.after = t.after
+      }
     } else {
       const report = { day, title, at: s.time, ids: t.ids, personal, ok, late, after: t.after }
       if (original) report.returned = { paper: t.paper, codes: original }
@@ -513,8 +528,19 @@ function finish(s, t, ok, late = false) {
   creditStop(s, prior)
 }
 function swap(s) {
+  const check = s.crisis?.station && transfer(s)
   s.duty = 1 - s.duty
-  note(s, 'Computer ' + 'AB'[s.duty] + ' on duty.')
+  note(
+    s,
+    'Computer ' +
+      'AB'[s.duty] +
+      ' on duty.' +
+      (check
+        ? check.delay
+          ? ' Restoring ' + check.pending.join(', ') + ' adds ' + check.delay * 8 + ' seconds to checks.'
+          : ' All ' + check.result.length / 2 + ' tracks current.'
+        : ''),
+  )
 }
 function shift(s) {
   const a = s.tour
@@ -542,7 +568,12 @@ export function crewEstimate(s, t) {
   const w = s.world
   const at =
     t.deskAt ??
-    s.time + 5 + w.pressure * 2 + Math.floor(Math.max(...w.fatigue) / 16) + Math.floor(s.heat[s.duty] / 30)
+    s.time +
+      recovery(s) +
+      5 +
+      w.pressure * 2 +
+      Math.floor(Math.max(...w.fatigue) / 16) +
+      Math.floor(s.heat[s.duty] / 30)
   const risk = Math.max(
     0,
     Math.floor((Math.max(...w.fatigue) - 30) / 8) +
@@ -559,11 +590,31 @@ function crew(s, t) {
   if (s.time < t.deskAt) return
   finish(s, t, t.risk >= estimate.risk)
 }
+
+// These watches begin between the scheduled duties. If an operator has
+// an entry in hand, let them finish it before interrupting the room.
+function midweek(s) {
+  if (!s.crisis?.station || s.alerts.length || s.queue.length) return false
+  const hour = s.watch === 4 ? 9.5 : s.watch === 9 ? 21 + 1 / 6 : null
+  if (hour === null) return false
+  const at = s.watch * DAY + Math.round(hour * HOUR)
+  if (s.time < at || s.time >= at + HOUR || s.crisis.stationAt >= at) return false
+  const recent = s.crisis.book.at(-1)
+  if (recent && (recent.day === s.watch || !recent.closed)) return false
+  const slot = Array.from({ length: 9 }, (_, i) => i).find((i) => !s.contacts.some((m) => m.slot === i))
+  if (slot === undefined) return false
+  const id = newNumber(s, s.watch === 4 ? 33 : 76)
+  s.contacts.push({ id, code: 'RPT', slot, at: s.time, until: s.time + 1, incident: true })
+  openMidweek(s, id)
+  return true
+}
+
 function step(s) {
   const a = s.tour,
     d = a.director,
     w = s.world
   s.time++
+  syncStandby(s)
   runPlant(
     s,
     s.duty,
@@ -594,7 +645,9 @@ function step(s) {
     note(s, msg.title + ' · ' + msg.text)
     if (
       s.watch >= 6 &&
-      (!a.auto || a.recall !== 'quiet' || (s.edition === 2 && [6, 8, 11, 12].includes(s.watch)))
+      (!a.auto ||
+        (a.recall !== 'quiet' && !(s.crisis?.station && a.recall === 'command')) ||
+        (s.edition === 2 && [6, 8, 11, 12].includes(s.watch)))
     )
       notify(s, 'news')
   }
@@ -621,6 +674,7 @@ function step(s) {
     else tickAir(s)
     return true
   }
+  if (midweek(s)) return true
   let stop = false
   if (s.edition === 2 && d.active && s.time >= startTime(s.watch) + 75 && !s.queue.length && daily(s)) {
     if (!a.auto || a.recall !== 'quiet') {
@@ -786,6 +840,7 @@ export function delay(s, preview = false) {
   const fatigue = w.fatigue.map((n, i) => limit(n + (preview && i === at ? 2 : 0)))
   return (
     5 +
+    recovery(s) +
     Math.floor(Math.max(...fatigue) / 13) +
     Math.floor(s.heat[s.duty] / 22) +
     w.pressure +
@@ -798,6 +853,19 @@ function run(s, key, v) {
   if (key === 'response' && !v) return includeResponse(s)
   if (key === 'sector' && !v && s.crisis?.flight && !s.crisis.sector) {
     upgradeSector(s)
+    return true
+  }
+  // Apply at the end of a journal. Earlier orders retain their original
+  // numbers, positions and timing, even when the old watch spans both dates.
+  if (key === 'station' && !v && s.crisis?.sector && !s.crisis.station) {
+    s.crisis.station = true
+    s.crisis.stationAt = s.time
+    syncStandby(s)
+    const team = s.tour.teams[s.tour.team]
+    if (s.world.fatigue !== team.fatigue) {
+      team.fatigue.splice(0, team.fatigue.length, ...s.world.fatigue)
+      s.world.fatigue = team.fatigue
+    }
     return true
   }
   // Upgrade only subsequent incidents. Replay all calls already recorded.
@@ -981,7 +1049,7 @@ function run(s, key, v) {
       if (a.auto || !t || !selectedAll(t) || t.ready != null || (v === 'priority' && !s.lines)) return false
       if (v === 'priority') s.lines--
       effort(s, t.kind === 'pass' ? 'liaison' : 'idDesk', v === 'priority')
-      t.ready = s.time + (v === 'priority' ? 2 : delay(s))
+      t.ready = s.time + (v === 'priority' ? 2 + recovery(s) : delay(s))
       return true
     case 'file': {
       if (a.auto || !t || !answered(s, t) || !t.marks.length || s.outcome) return false

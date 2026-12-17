@@ -1,4 +1,4 @@
-import { seats, lookTime, muster, afterWatch, observer, toLine } from './sector-flight.js'
+import { seats, lookTime, muster, afterWatch, observer, toLine, arrivalEstimate } from './sector-flight.js'
 
 const duration = (n) => new Date(8000 * n).toISOString().slice(14, 19)
 const language = { HOME: 'Returning', DOWN: 'Home', DIV: 'Diverting', AWAY: 'Diverted' }
@@ -139,9 +139,11 @@ export function flightSlip(s, c, { slip, key }, options = {}) {
   if (f.seat === 'identification')
     return card(
       'Who’s flying ' + id + '?',
-      (c.day
-        ? 'It’s Saturday. The pilots have less time today.'
-        : 'Surveillance cleared the duplicate name.') +
+      (f.midweek === 'cloud'
+        ? 'Cloud over the coast. A pilot may have only a glimpse.'
+        : c.day
+          ? 'It’s Saturday. The pilots have less time today.'
+          : 'Surveillance cleared the duplicate name.') +
         ' Boston and the next sector both see an unknown heading inland.',
       'A late flight plan could identify a US plane. Earlier radar plots could tell you if it’s been turning back.',
       pair(
@@ -169,6 +171,17 @@ export function flightSlip(s, c, { slip, key }, options = {}) {
       .slice()
       .sort((a, b) => Math.hypot(a.x - mark.x, a.y - mark.y) - Math.hypot(b.x - mark.x, b.y - mark.y))[0]
     const longest = up.slice().sort((a, b) => b.left - a.left)[0]
+    const eta = selected && arrivalEstimate(f, selected)
+    const estimate = !eta
+      ? 'On this course he’ll have to divert before he can get a look.'
+      : 'On this course, about ' +
+        duration(eta) +
+        ' to reach ' +
+        id +
+        '. ' +
+        (selected.left <= eta + lookTime
+          ? 'Staying for markings would cost him his home field.'
+          : 'He should have time for the markings and still get home.')
     return card(
       selected ? selected.name + ' for the check?' : 'Pick a fighter',
       up.length === 2
@@ -178,16 +191,20 @@ export function flightSlip(s, c, { slip, key }, options = {}) {
               : ' is closer. ' + longest.name + ' can stay up longer.') +
             ' A good look at the markings takes two minutes once the pilot gets there.'
         : 'Only ' + first.name + ' is still on patrol.',
-      selected ? check : select,
+      selected ? estimate : select,
       selected ? action('assign', 'Assign ' + selected.name + ' to ' + id) : '',
     )
   }
   if (f.seat === 'cockpit')
     return card(
       'Can you see the tail?',
-      f.identity === 'ours'
-        ? 'Boston has a matching US flight plan. Confirming the markings earns three extra points of confidence.'
-        : 'You can see the wings through a break in the clouds. Boston can hand off the track faster if you can identify the plane.',
+      f.midweek === 'lowFuel'
+        ? 'Your relief is already heading home. You can make out four engines through the cloud. You have ' +
+            duration(Math.max(0, lead.left)) +
+            ' left for a landing at home.'
+        : f.identity === 'ours'
+          ? 'Boston found a US flight plan that fits. Can you confirm the markings?'
+          : 'You can see the wings through a break in the clouds. Boston can hand off the track faster if you can identify the plane.',
       lead.left <= lookTime
         ? 'Staying two more minutes means landing away from home.'
         : 'Your clock shows how long you have to get back to your own field.',

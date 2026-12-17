@@ -139,7 +139,7 @@ def main():
         visual = "visual" + lead.title()
         bear = "bear" + lead.title()
         listen(page, visual, clips[visual], lambda: hit("air", "closer"))
-        listen(page, bear, clips[bear], lambda: hit("grid"))
+        listen(page, bear, clips[bear], lambda: hit("switch", "cat-grid"))
         expect(page.locator('#copy [data-value="guard"]')).to_be_enabled()
         expect(page.locator('#copy [data-value="routine"]')).to_be_enabled()
         hit("air", "guard")

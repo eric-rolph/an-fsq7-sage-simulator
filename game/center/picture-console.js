@@ -1,5 +1,10 @@
+import { recovery } from './duplex.js'
+import { continuity } from './plot-continuity.js'
+import { watchSituation } from './watch-story.js'
+import { forecast } from './director-model.js'
 import { crisisSky } from './crisis-sky.js'
 import {
+  SHIFT,
   track,
   current,
   selectedAll,
@@ -34,42 +39,45 @@ export function frame(s, view) {
   const start = !s.outcome && !s.tour.auto && t?.serial === 1
   const conflict = s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 2
   const local = s.edition === 2 && view.site && view.site !== 'all'
-  const records = s.contacts.map((m) => {
-    const { code, id } = m
-    const live = s.queue.find((q) => subject(q, id))
-    const outside = !call && !s.outcome && !s.tour.auto && t?.paper && !subject(t, id)
-    const active = marks.includes(id)
-    const glyph =
-      code === 'OUT'
-        ? 'chevron'
-        : code === 'RPT'
-          ? 'reported'
-          : ['UNK', 'REV', 'NEW'].includes(code)
-            ? 'diamond'
-            : code.startsWith('EX') || code === 'SIM'
-              ? 'cross'
-              : 'circle'
-    const intro = start || conflict || (s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 4)
-    const lines =
-      outside ||
-      (call && !m.incident && code !== 'RPT') ||
-      (!local && intro && !live && id !== s.selected && code !== 'RPT')
-        ? []
-        : [id, code]
-    return {
-      ...sky.plot(m.slot, m),
-      id,
-      slot: m.slot,
-      highlight: call ? !!m.incident : active || (intro && !!live) || s.selected === id,
-      sector: true,
-      lines,
-      glyph,
-      dim: call ? !m.incident : !!outside || (!local && intro && !live && !m.incident) || code === 'OUT',
-      fresh: s.time - m.stamp < 2,
-      queued: active || !!(live && live.ready > s.time),
-      urgent: live && live.due - s.time < 14,
-    }
-  })
+  const records = continuity(
+    s,
+    s.contacts.map((m) => {
+      const { code, id } = m
+      const live = s.queue.find((q) => subject(q, id))
+      const outside = !call && !s.outcome && !s.tour.auto && t?.paper && !subject(t, id)
+      const active = marks.includes(id)
+      const glyph =
+        code === 'OUT'
+          ? 'chevron'
+          : code === 'RPT'
+            ? 'reported'
+            : ['UNK', 'REV', 'NEW'].includes(code)
+              ? 'diamond'
+              : code.startsWith('EX') || code === 'SIM'
+                ? 'cross'
+                : 'circle'
+      const intro = start || conflict || (s.edition === 2 && !s.outcome && !s.tour.auto && t?.serial === 4)
+      const lines =
+        outside ||
+        (call && !m.incident && code !== 'RPT') ||
+        (!local && intro && !live && id !== s.selected && code !== 'RPT')
+          ? []
+          : [id, code]
+      return {
+        ...sky.plot(m.slot, m),
+        id,
+        slot: m.slot,
+        highlight: call ? !!m.incident : active || (intro && !!live) || s.selected === id,
+        sector: true,
+        lines,
+        glyph,
+        dim: call ? !m.incident : !!outside || (!local && intro && !live && !m.incident) || code === 'OUT',
+        fresh: s.time - m.stamp < 2,
+        queued: active || !!(live && live.ready > s.time),
+        urgent: live && live.due - s.time < 14,
+      }
+    }),
+  )
   return {
     frame: s.time,
     picture: true,
@@ -317,6 +325,46 @@ export function consoleSlip(s, site = 'all', options = {}) {
       clock(s.time),
     )
   }
+  if (s.crisis?.station && (a.auto || !t)) {
+    const plan = a.director.active
+    const post =
+      plan &&
+      plan.jobs.findIndex(
+        (j) => !j.result && j.due === Math.min(...plan.jobs.filter((q) => !q.result).map((q) => q.due)),
+      )
+    const nextShift = a.teams[(a.team + 1) % 3].names[0]
+    const relief = clock((a.shift + 1) * SHIFT).slice(0, 5)
+    const when = a.shift === 38 ? 'Final handover at midnight' : nextShift + ' takes over at ' + relief
+    const late = plan && post >= 0 && !forecast(s)[post].ok
+    const title = t ? taskTitle(t) : plan && post >= 0 ? duties[plan.day].jobs[post].title : when
+    const detail = t
+      ? 'The crew is working this entry. Select the track to handle it yourself.'
+      : plan && post >= 0
+        ? (late ? 'The crew will miss the deadline at ' : 'On course for the deadline at ') +
+          clock(plan.jobs[post].due).slice(0, 5) +
+          '.'
+        : a.auto
+          ? a.recall === 'quiet'
+            ? 'Routine traffic stays with the crews. They’ll call you for an emergency.'
+            : a.recall === 'shift'
+              ? 'The crew will call you for trouble or at relief.'
+              : 'The crew will call you for disputed tracks and watch orders.'
+          : 'You have the next contact.'
+    const label = a.auto ? 'Watch supervisor' : 'Air surveillance'
+    const control = next(a.auto ? 'Run to next decision' : 'Next contact')
+    const option = t
+      ? key('manual', 'Take this entry')
+      : !a.auto
+        ? key('delegate', 'Give crew the watch')
+        : null
+    return slip(
+      label,
+      title,
+      '<p>' + watchSituation(s) + '</p>' + (raw || note(detail)),
+      option ? pair(control, option) : control,
+      t ? clock(t.due).slice(0, 5) : late ? 'Help needed' : '',
+    )
+  }
   if (a.auto || !t) {
     const crew = a.teams[a.team]
     const w = dispatches[s.wire]
@@ -386,7 +434,7 @@ export function consoleSlip(s, site = 'all', options = {}) {
         s.lines
           ? key(
               'request',
-              'Priority · 00:16 (' + s.lines + ' left)',
+              'Priority · ' + minutes(recovery(s) + 2) + ' (' + s.lines + ' left)',
               'priority',
               endangered.length ? 'primary' : '',
             )

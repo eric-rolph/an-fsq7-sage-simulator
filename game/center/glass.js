@@ -4,10 +4,12 @@ import { lettering } from './stencil.js'
 import {
   copyCues,
   copySymbol,
+  excitation,
   freshSince,
   graticule,
   openSpace,
   penLinks,
+  radarReturns,
   sectorSymbol,
 } from './glass-ink.js'
 
@@ -99,7 +101,12 @@ function plate(size, { map, center, zoom, bright, grid, chart: crop }) {
   chart.translate(500, 500)
   chart.scale(crop?.scale ?? 1.33, crop?.scale ?? 1.435)
   chart.translate(-(crop?.x ?? 475), -(crop?.y ?? 350))
-  drawCoast(chart)
+  // The mainland polygon closes beyond the 1,000 × 700 map. At half
+  // scale those edges would look like two straight coastlines.
+  chart.beginPath()
+  chart.rect(0, 0, 1000, 700)
+  chart.clip()
+  drawCoast(chart, zoom === 4)
   c.save()
   circle(c, 500, 500, 481)
   c.clip()
@@ -117,7 +124,7 @@ function boxDistance(x, y, b) {
 // Prefer the middle line level with the point, on the side away from its
 // stroke. Stack above/below if the glass edge or another card intervenes.
 export function arrange(records, cell, picture = false, symbols = records) {
-  const gap = (picture ? 11 : 8.5) * cell
+  const gap = (picture ? 9.7 : 8.5) * cell
   // A track label must be closer to its own mark than to a neighbour.
   // Leave enough black glass for the phosphor bloom between adjacent rows.
   const clearance = (picture ? 3.5 : 2) * cell
@@ -238,13 +245,17 @@ function layout(view, cell) {
     const py = 500 + (y - center.y) * zoom
     if (distance(px, py) > 476) continue
     const factor = Math.min(6 * zoom, 80 / (Math.hypot(dx, dy) || 1))
-    const guide = view.guide?.includes(id)
+    const hidePoint = Boolean(record.hidePoint)
+    const guide = !hidePoint && view.guide?.includes(id)
     const copy = Boolean(glyph || record.lines || violet || queued || fresh || alert || guide)
     // The watch chief may ask for a flight by its second row. Preserve
     // those names on phones and collapse only completed player reports.
     const compact = record.compact && id !== selected && cell > 4 && records.length > 8 && zoom === 1
     const rows = labels
-      ? (record.lines?.slice(0, compact ? 1 : 3) ?? [id, kind[0].toUpperCase() + ' ' + code, value])
+      ? (
+          record.lines?.slice(0, compact ? 1 : 3) ??
+          (kind ? [id, kind[0].toUpperCase() + ' ' + code, value] : [id])
+        ).map((r) => String(r ?? ''))
       : []
     points.push({
       x: px,
@@ -256,14 +267,17 @@ function layout(view, cell) {
       vy: dy * factor,
       side,
       trail,
+      echoes:record.echoes,
       copy,
+      picture: !!view.picture,
+      hidePoint,
       sector: record.sector,
       dim: record.dim,
       urgent: record.urgent,
       glyph,
       violet,
-      queued,
-      fresh,
+      queued: !hidePoint && queued,
+      fresh: !hidePoint && fresh,
       alert,
       guide,
       columns: record.lines ? Math.max(1, ...rows.map((r) => r.length)) : 4,
@@ -282,6 +296,10 @@ function layout(view, cell) {
 
 function history(c, view, points, cell) {
   const { center, frame, zoom, trails } = view
+  if (view.picture) {
+    if (trails) radarReturns(c, points, center, zoom, cell)
+    return
+  }
   c.fillStyle = AMBER
   // A repeatable stippled test pattern, independent of the clickable records.
   for (let i = 1; i <= 69; i++) {
@@ -380,7 +398,7 @@ function image(size, base, view, points, cell) {
   if (view.links?.length) penLinks(ink, points, view.links, cell)
   ink.restore()
   for (const p of points) {
-    if (p.selected || p.marked) {
+    if (!p.hidePoint && (p.selected || p.marked)) {
       const color = p.glyph === 'square' ? '#a47cff' : '#ffb154'
       radial(c, p.x, p.y, 15 * cell, [
         [0, color + '54'],
@@ -431,6 +449,7 @@ export function mountGlass(canvas, getView, onPick) {
     plateKey,
     sceneKey,
     lastFrame,
+    lastExcitation,
     flashedAt,
     points = []
   let width = 0,
@@ -475,7 +494,7 @@ export function mountGlass(canvas, getView, onPick) {
       }
       if (view.frame !== lastFrame) {
         lastFrame = view.frame
-        flashedAt = view.reduced ? null : now
+        flashedAt = view.reduced || view.picture ? null : now
       }
       const previous = points
       cell = view.picture
@@ -486,7 +505,7 @@ export function mountGlass(canvas, getView, onPick) {
       // and waiting rings at the same pitch so they don't cross the text.
       if (view.picture) cell = points.find((p) => p.box)?.box.cell ?? cell
       for (const p of points) {
-        if (p.copy)
+        if (p.copy && !p.hidePoint)
           p.since = freshSince(
             p,
             previous.find((q) => q.id === p.id),
@@ -499,25 +518,30 @@ export function mountGlass(canvas, getView, onPick) {
     const previousHover = hover
     hover = view.picture && pointer ? nearest(pointer) : null
     const cue = points.some((p) => p.queued || p.guide || p.since !== undefined)
-    if (!changed && previousHover === hover && flashedAt === null && (!cue || view.reduced)) return
+    const refreshing = view.picture && !view.reduced && points.length
+    const sample = Math.floor(now / 40)
+    if (
+      !changed &&
+      previousHover === hover &&
+      flashedAt === null &&
+      (!cue || view.reduced) &&
+      (!refreshing || sample === lastExcitation)
+    )
+      return
+    lastExcitation = sample
     ctx.clearRect(0, 0, 1000, 1000)
     ctx.drawImage(scene, 0, 0, 1000, 1000)
-    // Preview the same symbol and lettering that a click would select. This
-    // never moves the pen, marks the glass or advances the simulation.
-    if (hover) {
+    // The light gun's red sighting ring follows the mouse while the
+    // press still uses the forgiving hit area shared with touchscreens.
+    if (hover && !hover.hidePoint) {
       ctx.save()
-      radial(ctx, hover.x, hover.y, 12 * cell, [
-        [0, '#ffd18270'],
-        [1, '#ffae3900'],
-      ])
-      if (hover.box) {
-        const b = hover.box
-        ctx.fillStyle = '#ffe1a6'
-        ctx.fillRect(b.x, b.y + b.h + b.cell, b.w, 0.78 * b.cell)
-      }
+      circle(ctx, hover.x, hover.y, 6.5 * cell)
+      ctx.strokeStyle = '#ff534cd8'
+      ctx.lineWidth = 0.78 * cell
+      ctx.stroke()
       ctx.restore()
     }
-    if (flashedAt === null && !cue) return
+    if (flashedAt === null && !cue && !refreshing) return
     const age = flashedAt === null ? Infinity : now - flashedAt
     if (age >= FLASH_MS + points.length * 52 || view.reduced) flashedAt = null
     ctx.save()
@@ -534,6 +558,18 @@ export function mountGlass(canvas, getView, onPick) {
       ctx.restore()
     }
     points.forEach((p, i) => {
+      if (refreshing) {
+        const { amber, violet } = excitation(now, i, points.length)
+        if (amber > 0.01) {
+          ctx.globalAlpha = Math.min(1, amber * view.bright)
+          symbols(ctx, p, cell)
+        }
+        if (violet > 0.01) {
+          ctx.globalAlpha = Math.min(1, violet * view.bright)
+          symbols(ctx, p, cell, true)
+        }
+        return
+      }
       const fade = 1 - (age - i * 52) / FLASH_MS
       if (flashedAt === null || fade <= 0 || fade > 1) return
       ctx.globalAlpha = Math.min(0.8, 0.74 * view.bright) * fade * fade
@@ -558,7 +594,10 @@ export function mountGlass(canvas, getView, onPick) {
     let best = reach
     let pen = null
     for (const p of points) {
-      const d = Math.min(Math.hypot(p.x - x, p.y - y), p.box ? boxDistance(x, y, p.box) : Infinity)
+      const d = Math.min(
+        p.hidePoint ? Infinity : Math.hypot(p.x - x, p.y - y),
+        p.box ? boxDistance(x, y, p.box) : Infinity,
+      )
       if (d < best) {
         best = d
         pen = p

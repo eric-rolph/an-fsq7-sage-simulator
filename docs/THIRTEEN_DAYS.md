@@ -10,8 +10,8 @@ Your relief inherits the open tracks, the backlog, two computers and each crew�
 
 [Try the opening without saving](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). **Exit preview** takes you back to the title. Reloading the preview starts it over.
 
-1. Look at **Pine** and **Bay**. Each has the same bright diamond. **All sites** shows every plane once, including that diamond. You can switch views while the clock is stopped.
-2. Touch **47** or choose it from **Index**. Al checks the flight plan. Put the flight name on the screen. Watch the diamond become a circle on both sites.
+1. Find the bright diamond marked **47**. The digital display at the top right shows how many radar stations contributed to that single track. Select the small tube to enlarge it.
+2. Touch **47** with the light gun or choose it from **Track index**. Read **PLAN AF261** on the small tube. Put the flight name on the shared picture. Watch the diamond become a circle.
 3. When two planes appear with the same name, touch the one whose name is wrong. The crew will stop you if you pick the flight Al just confirmed.
 4. Clearing the name updates NORAD immediately. The three priority lines are still yours. Jean takes the routine count while you take the scope.
 
@@ -29,13 +29,23 @@ One track follows you from desk to desk. **Your seat** names the person whose de
 6. **NORAD region** sees the evidence Boston actually obtained. Decide whether to call in the next sector’s extra watch. The dashed line fills as the watch gets ready. A positive bomber identification cuts the delay from 2:24 to 0:48. If the plane turns away, you’ve spent the crew’s rest for nothing. If it crosses first, Boston has to cover the gap. If the handoff is already settled, decide which shift takes the extra work.
 7. **Intercept director** brings the remaining pilots home. Select each fighter and issue its order. Watch the trails to see where the pilots land.
 
-The clock stops for the initial check, the pilot’s first sighting and the regional decision. An order there restarts it. **Pause** gives you time to think at other desks. Tap the speed to cycle between 16×, 64× and 8×. Press the track number above the glass for the incident log.
+The clock stops for the initial check, the pilot’s first sighting and the regional decision. On the first night the clock also stops while you compare pilots. Select a fighter to estimate time to contact on the current course. A turn can change the estimate. Giving the order starts the clock again. **Pause** gives you time to think at other desks. Tap the speed to cycle between 16×, 64× and 8×. Press the track number below the glass for the incident log.
 
-**Fly again** repeats the same conditions in the preview. Faint dashes trace the previous flight. Bright dots show where the planes went this time. **History** toggles the trails. Try the other pilot or work the incident using radar alone.
+**Fly again** repeats the same conditions in the preview. Faint dashes trace the previous flight. Bright dots show where the planes went this time. **RD** toggles the trails. Try the other pilot or work the incident using radar alone.
 
-On October 22 a **watch supervisor** can overlap two shifts to keep a pilot on station. On October 24 **regional command** can pay overtime to compare two sectors’ records. These choices change the pilots’ time and the speed of the records check on October 27. Even **Emergencies** delegation stops for you. **Duty log → Air defense** separates incidents when a number is reused.
+On October 20 you take the pilot’s seat with a minute and 36 seconds left before you must break off to get home. A look at the markings takes two minutes. On October 25 clouds complicate a short crossing.
+
+On October 22 a **watch supervisor** can overlap two shifts to keep a pilot on station. On October 24 **regional command** can pay overtime to compare two sectors’ records. These choices change the pilots’ time and the speed of the records check on October 25 and 27. Even **Emergencies** delegation stops for you. **Duty log → Air defense** records what happened in each case. Incident numbers remain reserved on a new watch.
 
 An older watch replays its original orders before changing over. A live plot retains its positions, pilot clocks and returns in progress. An unfinished telephone scene changes to the new scope at the saved time. Completed reports remain in the journal.
+
+### Set up the display
+
+To clear routine traffic, put the **FRND** lever in its center position. A second press routes it to the other bank of feature switches. Use **NO**, **ID**, **VEC** and **LOC** to choose which numbers, flight names, course vectors and locators appear in that bank. **B / D** changes the bank’s brightness. Selected or assigned tracks can override a filter.
+
+For a closer look, pick a column above the large tube and a row to its left. Turn **EXPANSION** to **EXPD**. The next positions are **CNTD** and **NORM**. **Panel controls** gives you larger switches and **Restore display** returns to the starting view. **DD ERASE** clears the computer reply. Pick a track again to request it.
+
+The [console drawings and design review](SITUATION_DISPLAY.md) identify the source for each control and the limits of the reconstruction. See the [watch book](CRISIS_STORY.md) for the story across all thirteen days.
 
 ### Reading the game display
 
@@ -71,13 +81,17 @@ Open **Command desk** to choose how often to hear from the watch chief.
 | Across shifts | A daily report, a crowded board, a returned entry, duty assignments, major news or trouble in the computer room |
 | Emergencies | The chief signs routine reports. Major news, a returned daily report or serious trouble can still bring you back |
 
-**Until needed** runs the clock straight to the next interruption. You can also run at 1×, 8×, 60×, 600×, 3,600× or 14,400×. One second at top speed covers four hours. A request for your attention stops the clock. You can pause to read, go over the roster or switch computers.
+**Run to next decision** runs the clock straight to the next interruption. You can also run at 1×, 8×, 60×, 600×, 3,600× or 14,400×. One second at top speed covers four hours. A request for your attention stops the clock. You can pause to read, go over the roster or switch computers.
+
+Under **Across shifts** the chief files successful routine duty results after day one and records minor bulletins in the log. Missed deadlines still interrupt you. **One shift** also stops for relief.
+
+Under **Command desk**, check the computer room before ordering a changeover. If the standby has missed a new track or name, the crew can wait for the copy or switch now and delay checks while the records catch up. **How the spare keeps up** runs the copy exercise on this watch’s track records.
 
 ### Two jobs, one relief crew
 
 After the flights end, choose **Return to the sector** and **Assign the night crew**. At 00:45 the relief crew is helping Jean get a signature. Frank has the spare computer to look after. Try **Help Jean** and **Help Frank** and compare the finish times. Your choice stays with the night crew until you change it. **Full duty board** lets you move the relief crew too.
 
-If you check the handover yourself, compare the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Until needed** takes you to the next interruption. Open **First watch** in the duty log to see what headquarters knew and when the two jobs finished.
+If you check the handover yourself, compare the new finish times when you come back. Choose **Give crew the scope** to put the chief in charge. **Run to next decision** takes you to the next interruption. Open **First watch** in the duty log to see what headquarters knew and when the two jobs finished.
 
 **Split jobs** puts the two crews on separate jobs. **Check the picture** or **Take a track** brings you back to the air picture. A correct entry can free an operator for up to 30 minutes on the selected job, twice per assignment. The forecast changes as soon as you return. On October 22 the evening chief has operators overdue for relief just as Division asks for an updated count. Decide which job needs the time before you sit down.
 
@@ -89,7 +103,7 @@ The **Duty log** shows disputed and late entries, jobs finished on time and the 
 
 ## History and fiction
 
-[IBM’s account of SAGE](https://www.ibm.com/history/sage) describes the project’s air defense mission and its shared view of the sky. The game takes its name from **Semi-Automatic Ground Environment**. Pine, Bay and Cape are fictional site views. The game uses a simplified radar picture.
+[IBM’s account of SAGE](https://www.ibm.com/history/sage) describes the project’s air defense mission and its shared view of the sky. The game takes its name from **Semi-Automatic Ground Environment**. The sites, coverage and incident tracks are fictional. The [hardware notes](SITUATION_DISPLAY.md) explain how the game combines simulated returns.
 
 The [US Air Force film *In Your Defense*, transcript on page 4](https://archive.computerhistory.org/resources/access/text/2017/10/102738576-05-01-acc.pdf#page=4) follows a track from Surveillance to Identification and shows senior staff, the Weapons Director and the Intercept Director dividing the response. [David Casteel’s recollections](https://ed-thelen.org/comp-hist/CasteelSageRecollections.html#Display) describe checking FAA and military flight plans and using interceptors for visual identification.
 
@@ -125,4 +139,4 @@ uv run python tests/night-shift/check_cpu.py
 
 The [watch model](../game/center/picture-model.js) runs at eight seconds per step. Clock playback, time compression, delegation and save recovery use the same transitions. The glass uses the [existing display renderer](../game/center/glass.js) and [animated illustration paths](../game/center/crisis-sky.js). The [shift simulation](../game/center/continuous-plant.js) carries fatigue and computer load across reliefs. [Forecasts](../game/center/director-model.js) use the same work calculation as committed orders. The [daily assignments and dispatches](../game/center/sector-duties.js) include references for the public news items.
 
-The Chrome checks compare the three site views with the shared picture, check that correcting 59 starts the flights without spending a line, test the visual and radar-only branches, check both pilots’ clocks and movement, check all thirteen daily updates against the visible labels, correct a deliberate error, call in overtime and reach all 39 shifts. They also check the preview and independent saves. Pass a deployed site root with a trailing slash to check GitHub Pages.
+The Chrome checks read the separate computer reply, exercise the category switches, check that correcting 59 starts the flights without spending a line, test the visual and radar-only branches, check both pilots’ clocks and movement, check all thirteen daily updates against the visible labels, correct a deliberate error, call in overtime and reach all 39 shifts. They also check the preview and independent saves. Pass a deployed site root with a trailing slash to check GitHub Pages.

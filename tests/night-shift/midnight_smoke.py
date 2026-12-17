@@ -83,7 +83,6 @@ def watch(page, root, width, pictures):
         button = parent.locator(selector + ":visible")
         expect(button).to_be_enabled()
         if action in {
-            "site",
             "air",
             "flightPause",
             "flightRate",
@@ -102,7 +101,9 @@ def watch(page, root, width, pictures):
             # Reach the button by tab order. Focusing it programmatically would
             # miss controls that a keyboard player cannot reach.
             focused = button.and_(page.locator(":focus"))
-            for _ in range(40):
+            # Include the two feature banks, category selectors and both
+            # axes on this console. Fail if a control is out of tab order.
+            for _ in range(page.locator("button:visible, a:visible, summary:visible").count() + 3):
                 if focused.count():
                     break
                 page.keyboard.press("Tab")
@@ -111,7 +112,7 @@ def watch(page, root, width, pictures):
 
     def open_index():
         if touch:
-            press("index", parent=desk.locator(".scope-keys"))
+            press("index", parent=desk)
         else:
             page.keyboard.press("i")
         expect(dialog).to_be_visible()
@@ -226,21 +227,15 @@ def watch(page, root, width, pictures):
     expect(slip).to_be_in_viewport()
     expect(page.locator("#glass")).to_be_in_viewport()
     expect(slip).to_contain_text("NORAD")
-    expect(slip).to_contain_text("Pine and Bay")
+    expect(slip).to_contain_text("SAGE combines their reports")
+    expect(desk.locator("#dd")).to_contain_text(re.compile(r"SITES\s+[23]"))
     expect(slip).to_contain_text("47")
     expect(handoff).to_have_count(0)
     shot("arrival")
-    views = {}
-    for site in ("pine", "bay", "cape", "all"):
-        press("site", site, network)
-        views[site] = index()
-        press("close")
-        if site == "pine":
-            shot("single")
-    assert len(views["all"]) == 6
-    assert views["pine"]["47"] == views["bay"]["47"] == "UNK"
-    assert "47" not in views["cape"]
-    assert views["all"] == views["pine"] | views["bay"] | views["cape"]
+    expect(network.locator("button")).to_have_count(0)
+    picture = index()
+    assert len(picture) == 6 and picture["47"] == "UNK"
+    press("close")
     expect(clock).to_have_text("00:00:00")
     press("replay")
     page.clock.run_for(1000)
@@ -249,28 +244,22 @@ def watch(page, root, width, pictures):
         expect(page.locator("#audio")).to_have_attribute("aria-label", "Enable sound")
     expect(clock).to_have_text("00:00:00")
 
-    if touch:
-        # On the opening screen the bright diamond is near two o'clock.
-        glass = page.locator("#glass")
-        glass.scroll_into_view_if_needed()
-        box = glass.bounding_box()
-        page.touchscreen.tap(
-            box["x"] + 0.768 * box["width"], box["y"] + 0.339 * box["height"]
-        )
-    else:
-        press("site", "bay", network)
-        choose("47", "UNK")
-        expect(network.locator('[data-value="all"]')).to_have_attribute(
-            "aria-pressed", "true"
-        )
+    # Read the same return from the keyboard and touch index. The direct
+    # light-gun path is covered by continuous_smoke.
+    choose("47", "UNK")
     expect(slip).to_contain_text("AF261")
+    tube = desk.locator("#dd")
+    expect(tube).to_contain_text("47")
+    expect(tube).to_contain_text("AF261")
+    press("readDD")
+    expect(dialog.locator("pre")).to_contain_text("AF261")
+    shot("digital")
+    press("close")
+    expect(tube).to_contain_text("AF261")
     press("file", "post")
     expect(slip).to_contain_text("Air Force 261")
-    for site in ("pine", "bay"):
-        press("site", site, network)
-        assert index()["47"] == "AF261"
-        press("close")
-    press("site", "all", network)
+    assert index()["47"] == "AF261"
+    press("close")
     shot("jean")
     page.goto(home)
     expect(start_watch).to_contain_text("Resume night watch")
