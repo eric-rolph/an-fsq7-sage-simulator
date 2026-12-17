@@ -124,10 +124,10 @@ function freshCode(s) {
 }
 // Keep the numbers in the incident log distinct throughout a station watch.
 // Advancing to the next free number never consumes another random draw.
+const reserved = (s, id) =>
+  s.crisis?.station && (id === '47' || id === '59' || s.crisis.book.some((c) => c.id === id))
 function newNumber(s, n) {
-  const reserved = (id) =>
-    s.crisis?.station && (id === '47' || id === '59' || s.crisis.book.some((c) => c.id === id))
-  while (track(s, String(n)) || reserved(String(n))) n = 10 + ((n - 9) % 90)
+  while (track(s, String(n)) || reserved(s, String(n))) n = 10 + ((n - 9) % 90)
   return String(n)
 }
 function add(s, code, id = null, slot = null) {
@@ -854,6 +854,32 @@ function run(s, key, v) {
   if (key === 'sector' && !v && s.crisis?.flight && !s.crisis.sector) {
     upgradeSector(s)
     return true
+  }
+  // Previous builds could assign a closed incident's number to a new
+  // standing flight (e.g. AF787). Keep existing tape and open work intact.
+  // This entry is recorded only when there is actually a collision.
+  if (key === 'renumber' && !v && s.crisis?.station && !onCall(s)) {
+    let changed = false
+    for (const m of s.contacts) {
+      if (
+        !(m.slot >= 9) ||
+        !reserved(s, m.id) ||
+        m.incident ||
+        m.held ||
+        taken(s, m.id) ||
+        s.outcome?.marks?.includes(m.id) ||
+        s.queue.some((t) => t.marks.includes(m.id))
+      )
+        continue
+      const old = m.id
+      m.id = newNumber(s, Number(old))
+      if (s.selected === old) s.selected = m.id
+      const index = s.duplex.words.findIndex((n, i) => i % 2 === 0 && n === Number(old))
+      if (index >= 0) s.duplex.words[index] = Number(m.id)
+      note(s, m.code + ' is now track ' + m.id + '. ' + old + ' stays with the earlier watch record.')
+      changed = true
+    }
+    return changed
   }
   // Apply at the end of a journal. Earlier orders retain their original
   // numbers, positions and timing, even when the old watch spans both dates.
