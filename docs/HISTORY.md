@@ -1,5 +1,17 @@
 # Historical Notes on the AN/FSQ-7 and SAGE
 
+## At a Glance
+
+SAGE (Semi-Automatic Ground Environment) was the continental air defense network that the AN/FSQ-7 was built for. It guarded against a Soviet bomber attack.
+
+- **Service:** 1958 to 1983, 25 years
+- **Direction centers:** about two dozen across North America
+- **Cost:** $8 billion at the time, over $100 billion in 2025 dollars
+- **Vacuum tubes:** about 49,000 in the computer and about 60,000 in the whole installation
+- **Size:** 250 tons and 22,000 square feet for each installation, often called the largest computer ever built
+
+The [design document](DESIGN.md#the-real-anfsq-7) has more specifications.
+
 ## Timeline
 
 ### Pre-SAGE Era (1945-1950)
@@ -119,6 +131,27 @@ This influenced:
 - Operating system design
 - API architecture
 - Continuous deployment
+
+## Unusual Hardware
+
+The AN/FSQ-7 worked very differently from a modern computer.
+
+### One's Complement Arithmetic
+- **Two zeros:** numbers were stored in one's complement, which has both +0 and -0. Modern computers use two's complement.
+- **Fractions:** values were fractions between -1.0 and +1.0.
+- **Two at once:** each 32-bit word held two 16-bit values, processed together.
+- **A built-in shift:** addition shifted the result right by one bit, so programmers had to allow for it. This comes from secondary descriptions and still needs checking against the original manuals.
+
+### Drum-Buffered Input and Output
+- **No direct connection:** the processor never talked directly to radars, consoles or other sites.
+- **A drum in between:** outside data was written to its own area of a spinning magnetic drum: LRI for long-range radar, GFI for ground radar and XTL for other SAGE sites.
+- **Polling:** the processor kept checking status bits to learn when new data had arrived. Input equipment wrote to the drum independently while programs ran.
+
+### Light Gun Polling
+- **Light, not coordinates:** the light gun held a photomultiplier tube that sensed the screen's electron beam.
+- **One target at a time:** the computer drew each target, then checked a bit to see whether the gun had seen a flash. The target being drawn at that moment was the one selected.
+
+This made programming hard, but it allowed real-time work with 1950s technology. The simulator's [drum and light gun code](../an_fsq7_simulator/drum_io_system.py) follows the last two ideas. Its [CPU model](INDEXED_ADDRESSING.md) uses ordinary two's complement numbers. The [archived emulation notes](archive/HIGH_FIDELITY_EMULATION.md) go deeper, including an earlier one's complement CPU that is no longer in the code.
 
 ## Operator Experience
 

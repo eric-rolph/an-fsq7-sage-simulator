@@ -1,32 +1,48 @@
 # SAGE • Direction Center
 
-**[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Campaign guide](docs/THIRTEEN_DAYS.md) · [Three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) · [Today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily)
+Run Boston's Cold War air-defense center in your browser, through the thirteen days of the Cuban Missile Crisis.
 
-[![An operator and a programmer at a SAGE console and tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+**[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Try the first watch without saving](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening) · [Campaign guide](docs/THIRTEEN_DAYS.md)
+
+[![Painted title art: an operator points a light pen at a glowing round radar screen while a programmer reads a printout beside tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
 
 Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Several radars see the same unidentified aircraft. Your situation display shows it once, under the number 47. Pick the diamond with the light gun and look to the small digital display for Identification’s reply.
 
-See the [console drawing and design review](docs/SITUATION_DISPLAY.md) for working controls and simulation limits. The [Boston watch book](docs/CRISIS_STORY.md) follows the crews through the thirteen days and explains which events are fictional.
+SAGE (Semi-Automatic Ground Environment) was the real air-defense network that ran on the AN/FSQ-7, a huge vacuum-tube computer. The tracks, incidents and conversations in the games are fictional.
 
-[Try the first watch without changing your save](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening). Bring up the flight names with the left **ID** switch. Clear the borrowed name. The region gets the correction automatically.
+## Choose a game
 
-[Take the console at the moment Boston loses 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59). Two returns fall inside one aiming circle. Switch on **RD**, set the column and row from the small tube and expand the plot. Which return fits the last few radar dots? The wrong pick uses up 48 seconds for both pilots. Decide whether to send one for a closer look with the time left.
+These all run in the browser. There is nothing to install, and progress stays in that browser.
 
-[Jump to Track 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59) to follow a fictional incident from Identification to the fighter cockpit and NORAD regional command. Try breaking off after the first sighting, then use **Fly again** to see what another two minutes in the air buys you. The previous flight paths stay on the glass.
+| I want | Play |
+| --- | --- |
+| The full campaign | [Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/) |
+| A first look that leaves my save alone | [The first watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening) |
+| One tense incident, also without saving | [Track 59](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening&59) |
+| A shorter game | [Three nights](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?short) or [today's watch](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?daily) ([guide](docs/AIR_DEFENSE_WATCH.md)) |
+| Turn-based play | [Exercise North Star](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/?desk=radar) |
+| Rescue flights instead of air defense | [Night Shift](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html) |
 
-In **Thirteen Days**, work a SAGE console and direct the sector watch through the Cuban Missile Crisis. Select symbols on the glass, correct disputed identities, keep track of who has accepted a handover and send Division a count of the unknowns. The 312-hour clock carries the picture, three crews and two computers across 39 shifts.
+The repository also holds the [original Python simulator](#original-anfsq-7-sage-computer-simulator), which you run on your own computer.
 
-Choose **Command desk** to set standing orders and decide when the chief should interrupt you. On October 22, as Kennedy addresses the country, the evening crew needs relief and Division wants a fresh count. Take the scope yourself to free an operator, or leave the work to the crew and live with the report they send.
+## Thirteen Days
 
-Each day, check your screen against another desk’s. A flight the next center took over can come back to Boston. If you need more operators, call the next crew in early. They’ll carry that fatigue into their own watch.
+Work a SAGE console and direct the sector watch through the crisis. Select symbols on the glass, correct disputed identities, keep track of who has accepted a handover and send Division a count of the unknowns. The 312-hour clock carries the picture, three crews and two computers across 39 shifts.
 
-The [guide](docs/THIRTEEN_DAYS.md) separates the historical setting from the fictional console cases. The [previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) and [earlier continuous campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive) retain their own saves.
+- **On the first watch,** bring up the flight names with the left **ID** switch and clear the borrowed name. The region gets the correction automatically.
+- **When Boston loses 59,** two returns fall inside one aiming circle. Switch on **RD**, set the column and row from the small tube and expand the plot. Which return fits the last few radar dots? The wrong pick uses up 48 seconds for both pilots. Decide whether to send one for a closer look with the time left. In the Track 59 preview, **Fly again** shows you what another two minutes in the air buys. The previous flight paths stay on the glass.
+- **From the Command desk,** set standing orders and decide when the chief should interrupt you. On October 22, as Kennedy addresses the country, the evening crew needs relief and Division wants a fresh count. Take the scope yourself to free an operator, or leave the work to the crew and live with the report they send.
+- **Each day,** check your screen against another desk’s. A flight the next center took over can come back to Boston. If you need more operators, call the next crew in early. They’ll carry that fatigue into their own watch.
 
-The [evening campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) and [Air Defense Watch](docs/AIR_DEFENSE_WATCH.md) keep their separate saves.
+| Key | What it does |
+| --- | --- |
+| **Space** | Pause or run the clock, once the opening is over |
+| **N** | Go to the next stop |
+| **I** | Open the track index |
+| **D** | Open the Command desk |
+| **Esc** | Open the watch menu |
 
-The previous [Radar Watch film game](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) and [its guide](docs/RADAR_WATCH.md) remain available with the original saves.
-
-The previous [Dispatch Desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html) campaign keeps its own progress. Its [operator guide](docs/LIVE_WATCH.md) covers telephone disputes and the evening edition.
+The [guide](docs/THIRTEEN_DAYS.md) covers every desk and separates the historical setting from the fictional console cases. The [Boston watch book](docs/CRISIS_STORY.md) follows the crews through the thirteen days. The [console drawing and design review](docs/SITUATION_DISPLAY.md) lists the working controls and the limits of the simulation.
 
 ## Exercise North Star
 
@@ -36,610 +52,96 @@ The captain wants Flight 42 on the board, and the exercise office has used that 
 
 Use the light pen on a round CRT, compare replay frames and decide what the evidence supports. With only two callbacks each watch, you have to choose which disputes to settle. Leave the roster to the crew chief or take over all four floors, step through a computer program and work the switchboard. Your actions at every desk affect the same watch.
 
-Direction Center is a fictional training simulation inspired by the people and computing rooms of SAGE. The [historical notes](docs/DIRECTION_CENTER.md#history-and-fiction) explain what the game compresses for play. Progress stays in your browser.
+Direction Center is a fictional training simulation inspired by the people and computing rooms of SAGE. The [historical notes](docs/DIRECTION_CENTER.md#history-and-fiction) explain what the game compresses for play.
 
 ## Night Shift
 
-[Night Shift ATC](https://eric-rolph.github.io/night-shift-atc/) is the standalone period air traffic control game.
-
-[Play the separate civil rescue game](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html) · [Controls and development](docs/NIGHT_SHIFT.md)
+[Play the civil rescue game](https://eric-rolph.github.io/an-fsq7-sage-simulator/night-shift.html) · [Controls and development](docs/NIGHT_SHIFT.md)
 
 Draw routes around moving storms, keep flights apart and decide when to divert. Play six story shifts, a daily challenge or **Overtime**.
 
+[Night Shift ATC](https://eric-rolph.github.io/night-shift-atc/) is a separate, standalone period air traffic control game.
+
+## Earlier versions
+
+Older campaigns are still playable, and each keeps its own save.
+
+| Game | Guide |
+| --- | --- |
+| [Previous air picture](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?picture=1) | [Thirteen Days, controls and saves](docs/THIRTEEN_DAYS.md#controls-and-saves) |
+| [Earlier continuous campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?archive) | [Archived watch](docs/ARCHIVED_WATCH.md) |
+| [Evening campaign](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?evenings) | [Evenings](docs/EVENINGS.md) |
+| [Radar Watch, the film game](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/film.html) | [Radar Watch](docs/RADAR_WATCH.md) |
+| [Dispatch Desk](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/dispatch.html), with telephone disputes and the evening edition | [Dispatch Desk](docs/LIVE_WATCH.md) |
+
 ## Original AN/FSQ-7 SAGE Computer Simulator
 
-A fully interactive web-based simulator of the AN/FSQ-7 computer, the massive vacuum tube computer used in the SAGE (Semi-Automatic Ground Environment) air defense system during the Cold War era (1958-1983).
+This is a separate Python app. You are a weapons director in Boston in 1959, at a P14 phosphor scope that flashes violet and fades to orange. Find the bombers, work out who is who and scramble fighters before a raid reaches a city.
 
-**🎮 NOW FULLY INTERACTIVE!** Experience Cold War air defense as a **SAGE Direction Center operator**, with authentic P14 phosphor CRT display, working light gun, and hands-on vacuum tube maintenance.
+You need Python 3.10 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
-## Your Role: Direction Center Operator
-
-You are operating a **SAGE Direction Center (DC) situation display console**. The DC aggregates radar data from 28 stations across North America (DEW Line, Mid-Canada Line, Pinetree Line, Gap-Fillers, Ground Control Intercept sites) and coordinates continental air defense responses. Think of it as the "command center" receiving real-time feeds from multiple radar installations.
-
-## About the AN/FSQ-7
-
-The AN/FSQ-7 was:
-- **The largest computer ever built** - Each installation weighed 250 tons and occupied 22,000 square feet
-- **58,000 vacuum tubes** - Required constant maintenance and generated enormous heat
-- **Magnetic core memory** - 64K words (incredibly advanced for its time)
-- **Real-time processing** - Tracked hundreds of aircraft simultaneously
-- **Light gun interface** - One of the first interactive graphical user interfaces
-- **24 operator consoles** - Multiple operators could work simultaneously
-- **$8 billion program** - Equivalent to over $100 billion in today's dollars
-
-## 🆕 Interactive Features (NEW!)
-
-> **⚠️ NOTICE - Historical Accuracy Update Coming:** Based on official AN/FSQ-7 technical manuals, we've discovered the track display format needs major corrections. SAGE used **character-based tabular displays** with alphanumeric text (not geometric shapes). This will be implemented in a future update. See `docs/SAGE_DISPLAY_CORRECTIONS_REQUIRED.md` for details.
-
-### 🎯 Working Light Gun System
-- **Press 'D' key** to arm the light gun → crosshair appears
-- **Click any target** on radar scope → highlight yellow and populate Track Detail panel
-- **View complete target info**: ID, type, altitude, speed, heading, threat level, position, velocity
-- **Launch interceptors**: Click "LAUNCH INTERCEPT" button for hostile targets
-- **Press ESC** to clear selection
-
-### 🎛️ Functional SD Console
-18 working control buttons with visual feedback:
-- **Category Filters (S1-S13)**: ALL, FRIENDLY, UNKNOWN, HOSTILE, MISSILE, BOMBER, FIGHTER, altitude filters (LOW/MED/HIGH), INBOUND, OUTBOUND, LOITERING
-- **Feature Overlays (S20-S24)**: FLIGHT PATHS, INTERCEPTS, RANGE RINGS, CALLSIGNS, COASTLINES
-- **Scope Controls**: Pan (↑↓←→), Center (⊙), Zoom (−/+/FIT), Rotate (↶/↷/N)
-- **Brightness Control**: Slider with presets (DIM 40% / MED 70% / BRIGHT 100%)
-- **Active Status Display**: Badges showing current filters and overlays
-
-### 📡 Realistic Radar Scenarios
-Physics-based target generation:
-- **Bomber Streams**: Formations of 3-5 bombers from Arctic, 35-45K ft, 450-600 kts, heading toward NYC
-- **Missile Launches**: ICBM trajectories, 60K+ ft, 800+ kts, with countdown timers (T-minus)
-- **CAP Patrols**: Friendly racetrack patterns, 20-30K ft, 300-400 kts
-- **Interceptors**: Launch from base with seek/pursue AI toward hostile targets
-- **Smooth Physics**: Velocity-based movement, intercept radius detection, realistic flight patterns
-
-### 🗺️ Geographic Context
-Navigate with real geography:
-- **East Coast**: Detailed coastline from Maine → Virginia (18 waypoints)
-- **Great Lakes**: Superior, Michigan, Huron, Erie, Ontario
-- **Canadian Border**: Dashed boundary line
-- **Major Cities**: BOS, NYC, PHL, DC, CHI, CLE, BUF, DET with coordinates
-- **Range Rings**: 100mi, 200mi, 300mi radii from center
-- **Bearing Markers**: N/E/S/W directional indicators
-- **Sector Boundaries**: Dotted lines dividing airspace
-
-### 🔧 Vacuum Tube Maintenance Mini-Game
-Hands-on system maintenance:
-- **8×8 Grid**: 64 vacuum tubes with real-time status monitoring
-- **Tube States**: ▓ OK (green), ▒ Degrading (yellow), ✗ Failed (red), ◌ Warming Up (cyan)
-- **Interactive Replacement**: Click failed tube → 4-step procedure (power down → pull → insert → warm up)
-- **Performance Impact**: Failed tubes reduce system tick rate and cause scope flicker
-- **Visual Animations**: CSS effects for blinking (failed), pulsing (degrading), glowing (warming)
-- **Statistics Dashboard**: Count operational/degrading/failed tubes with performance gauge
-
-### 🎓 Tutorial System
-Learn through 6 guided training missions:
-1. **Power-On & Scope Basics** (4 steps) - Toggle overlays and familiarize with display
-2. **Target Selection** (3 steps) - Learn light gun operation
-3. **Launch Intercept** (4 steps) - Engage hostile targets
-4. **Console Filters** (4 steps) - Master SD Console controls
-5. **Tube Maintenance** (4 steps) - Replace failed vacuum tubes
-6. **CPU Program Execution** (4 steps) - Load and run SAGE programs
-
-Each mission includes:
-- Step-by-step instructions with hints
-- Automatic progress checking
-- Visual progress indicators (✓ complete, → current, # pending)
-- Reward messages on completion
-- Welcome modal on first visit (Start Training / Skip)
-
-### 🎯 Track Correlation & Classification System
-Realistic detect → correlate → classify workflow:
-- **Track States**: UNCORRELATED → CORRELATING → CORRELATED
-- **Confidence Levels**: LOW/MED/HIGH based on radar returns and IFF signals
-- **Manual Override**: Use light gun to correlate ambiguous tracks
-- **Classification Panel**: Mark tracks as Hostile / Friendly / Unknown / Ignore
-- **Track History**: View lifecycle progression and correlation decisions
-- **Visual Feedback**: Different shapes/colors per state on radar scope
-
-### ✈️ Interceptor Assignment System
-Tactical aircraft management with real consequences:
-- **3 Aircraft Types**: F-106 Delta Dart, F-102 Delta Dagger, F-89 Scorpion
-- **Detailed Status**: View fuel levels, weapon loads (AIM-4 Falcon, MB-1 Genie), base location
-- **Smart Suggestions**: System recommends best interceptor for selected target
-- **State Tracking**: READY → REFUELING → SCRAMBLING → AIRBORNE → ENGAGING → RETURNING
-- **Intercept Vectors**: Blue dashed lines show flight path on radar
-- **Engagement Outcomes**: SPLASH ONE (success) vs MISS (failure) with feedback
-
-### 🔍 System Inspector (Advanced)
-Deep-dive system transparency for students and enthusiasts (press **Shift+I**):
-- **Drum Fields**: View magnetic drum storage with status bits (LRI, GFI, XTL, SDC)
-- **CPU State**: Real-time accumulator, index register, program counter, flags
-- **Queue Inspector**: See processing bottlenecks and data flow
-- **Status Channels**: Monitor asynchronous I/O polling (OD_LRI, CD_LRI, LIGHT_GUN)
-- **Educational Value**: Understand SAGE's drum-buffered I/O and polling architecture
-
-### 📊 Scenario Debrief System
-Performance assessment and learning feedback:
-- **7 Training Scenarios**: Beginner → Expert difficulty progression
-- **Performance Metrics**: Detection %, classification accuracy, intercept success rate
-- **Letter Grades**: A-F scoring with detailed breakdown
-- **Learning Moments**: Mistakes highlighted with severity icons and improvement tips
-- **Mission Objectives**: Checklist showing completion status
-- **Action Options**: Continue, Replay Scenario, Next Scenario
-
-### 🔊 Sound Effects & Audio Feedback
-Authentic Cold War era audio ambiance:
-- **25+ Sound Library**: Radar sweep, light gun clicks, tube replacements, alarm bells, intercepts
-- **3 Volume Channels**: Ambiance, UI interactions, alerts (independent control)
-- **4 Audio Presets**: Silent, Minimal, Balanced, Full Immersion
-- **Real-time Feedback**: Audio cues for target selection, intercept launches, system events
-- **Historical Accuracy**: Vintage equipment sounds sourced from period recordings
-
-### 🗺️ Network & Station View
-Strategic air defense network visualization:
-- **28 SAGE Stations**: Direction Centers, Combat Centers, NORAD HQ
-- **5 Station Types**: Different icons for DC, CC, NORAD, Early Warning, Gap Filler
-- **Coverage Circles**: Visual representation of radar range
-- **Network Connectivity**: Cross-tell communication links between stations
-- **Legend Panel**: Station type reference with toggle controls
-- **Geographic Accuracy**: Stations placed at historical locations across North America
-
-### 💻 CPU Execution Trace
-See programs run in real-time:
-- **Step-by-step visualization**: Watch each instruction execute
-- **Register display**: See A (Accumulator), I (Index), P (Program Counter), FLAGS update live
-- **Speed controls**: Real-time, Slow (step-by-step), or Step (manual advance)
-- **Final result banner**: Large display of computed result
-- **Color-coded output**: Green for normal, yellow for results, cyan for values
-- **Scrollable trace**: Review full execution history
-
-### 🔍 System Inspector (Advanced)
-For deep-dive system transparency (press **Shift+I** to toggle):
-- **Drum Fields**: View magnetic drum storage with status bits (LRI, GFI, XTL, SDC)
-- **CPU State**: Real-time accumulator, index register, program counter, and flags
-- **Queue Inspector**: See processing bottlenecks and data flow
-- **Status Channels**: Monitor asynchronous I/O polling (OD_LRI, CD_LRI, LIGHT_GUN)
-- **Educational Value**: Understand SAGE's drum-buffered I/O and polling architecture
-- Designed for CS students (Ada persona) exploring system architecture
-
-### 🎨 Authentic P14 Phosphor Situation Display
-Faithful simulation of the SAGE 19" situation display console:
-- **P14 Phosphor CRT** (historically accurate): Purple flash → orange afterglow (2-3 second persistence)
-- **Monochrome Symbology**: Track types differentiated by **symbol shapes**, not colors
-  - ⬤ Circle: Friendly aircraft
-  - ⬛ Square: Hostile aircraft (bombers, fighters)
-  - ◆ Diamond: Unknown tracks
-  - ▲ Triangle: Missiles
-  - Dashed outlines: Uncorrelated tracks (with "?" indicator)
-- **Blue Room Environment**: Dim blue ambient lighting (simulates indirect lighting to prevent phosphor glare)
-- **2.5-Second Refresh Cycle**: Computer updates display drum every 2.5 seconds (historically accurate)
-  - Phosphor persistence decays continuously at 60fps between refreshes
-  - Simulates SAGE's computer-driven display update timing
-  - Tracks remain visible via P14 orange afterglow between updates
-- **Computer-Driven Display**: Tracks rendered with authentic monochrome vector symbology
-- **Phosphor Persistence**: ~2.5 second orange afterglow matches SAGE 2.5s display refresh cycles
-- **Geographic Overlays**: Coastlines, range rings, cities (vector rendering)
-- **Light Gun Target Selection**: Precise click detection on symbol shapes
-- **Pan/Zoom Controls**: Smooth view manipulation for detailed inspection
-- **60 FPS Persistence Decay**: Canvas 2D API with dual-layer phosphor simulation
-
-## Under the Hood: SAGE's Unusual Architecture
-
-The AN/FSQ-7 was fundamentally different from modern computers. This simulator models several of SAGE's unusual architectural features:
-
-### One's Complement Arithmetic
-- **Not two's complement**: Uses one's complement binary representation (two zeros: +0 and -0)
-- **Fractional values**: Numbers represented as fractions between -1.0 and +1.0
-- **Parallel processing**: Each 32-bit word contains TWO 16-bit values processed simultaneously
-- **Implicit shift quirk**: Addition automatically shifts right by one bit (programmers had to pre-compensate!)
-
-### Drum-Buffered I/O
-- **No direct I/O**: CPU never talks directly to radar, consoles, or other sites
-- **Magnetic drum intermediary**: All external data written to dedicated drum fields (LRI for radar, GFI for ground radar, XTL for cross-tell)
-- **Status channel polling**: CPU continuously polls status bits to detect when new data arrives
-- **Asynchronous operation**: Input systems write to drum independently while CPU runs
-
-### Light Gun Polling
-- **Not mouse coordinates**: Light gun used a photomultiplier tube that detected the CRT electron beam
-- **Sequential detection**: CPU draws each target, then polls a flip-flop bit to see if the gun "flashed"
-- **Timing-based**: Selected target identified by which draw operation triggered the photomultiplier
-- **Polling required**: CPU must check status after EVERY draw operation
-
-These architectural quirks made SAGE programming challenging but enabled real-time operation with 1950s technology. For technical details, see [`docs/HIGH_FIDELITY_EMULATION.md`](docs/HIGH_FIDELITY_EMULATION.md).
-
-## Classic Features
-
-### 🖥️ Long-Persistence CRT Display (P7-Style)
-- Vintage phosphor glow effects with decay (rendered in green for readability)
-- Scan line overlay for period authenticity
-- Multiple display modes (Radar, Tactical, Status, Memory)
-- Adjustable brightness control (0-100%)
-- Vignette and curvature effects
-
-### 🎯 Functional CPU Core
-- **Indexed Addressing**: ffective_addr = base + I
-- **Index Register (I)**: Critical for list processing and loops
-- **Accumulator (A)**: Main computation register
-- **Program Counter (P)**: Instruction pointer
-- **64K Word Memory**: Actual program storage and execution
-- **10 Core Opcodes**: LDA, STO, ADD, SUB, MPY, DVH, TRA, TNZ, TIX, TSX
-
-### 📜 Executable SAGE Programs
-Run authentic programs demonstrating indexed addressing:
-- **Array Sum** - Sum array elements using indexed load
-- **Array Search** - Find value in array using index register
-- **Array Copy** - Copy data with indexed load and store
-- **Matrix Initialization** - Fill 2D structures with indexed addressing
-
-### ⚡ Vacuum Tube System Simulation
-- Real-time tube count and status monitoring
-- Temperature simulation during warm-up
-- Random tube failure simulation
-- 58,000 tube management
-
-### 💾 Magnetic Core Memory Visualization
-- 64K word memory capacity
-- Real-time memory usage tracking
-- Memory cycle counter
-- Visual memory bank status (16 banks)
-
-## Installation
-
-### Prerequisites
-- Python 3.8 or higher
-- **UV package manager** (automatically handles dependencies)
-
-### Quick Start
-
-**Windows (PowerShell):**
-```powershell
-.\setup.ps1
+```sh
+git clone https://github.com/eric-rolph/an-fsq7-sage-simulator.git
+cd an-fsq7-sage-simulator
+uv sync
+uv run reflex run
 ```
 
-**Linux/Mac:**
-```bash
-chmod +x setup.sh
-./setup.sh
+Open http://localhost:3000, read the briefing and choose **BEGIN**. Then work each contact in this order:
+
+1. **Detect.** Watch the scope or the Active Tracks list.
+2. **Hook.** Click the contact.
+3. **Identify.** Check its radio transponder with **I**, its height with **E** and its flight plan with **C**. Then call it hostile (**H**), friendly (**F**) or unknown (**U**).
+4. **Scramble.** Press **A** for a hostile, or pick a ready fighter from the list.
+5. **Intercept.** The fighter flies out and engages. Shooting down a friendly costs you more points than losing a city.
+
+There are ten scenarios, from three inbound aircraft to a raid hidden by a storm and jamming. Each ends in a graded debrief. The [player's guide](docs/USER_GUIDE.md) covers the console buttons, the scenarios, scoring and troubleshooting. [Quick start](QUICKSTART.md) is the short version.
+
+**What isn't real:** the System Inspector (**Shift+I**) shows made-up register values for atmosphere. The processor and magnetic-drum models are separate Python code that isn't connected to the page yet.
+
+## The real machine
+
+The AN/FSQ-7 ran from 1958 to 1983. It took in radar data over phone lines, tracked aircraft as they flew and let operators point at the screen, years before the mouse. [History](docs/HISTORY.md) covers how SAGE was built and used, and what was [unusual about its hardware](docs/HISTORY.md#unusual-hardware). [Design](docs/DESIGN.md) lists the machine's size, memory and power.
+
+## Development
+
+| Folder | What is in it |
+| --- | --- |
+| `game/` | The browser games. Plain HTML, CSS and JavaScript with no build step |
+| `an_fsq7_simulator/` | The Python simulator, built with [Reflex](https://reflex.dev) |
+| `assets/` | The simulator's scope, sound and keyboard scripts |
+| `tests/` | Tests for both. The browser games' tests are in `tests/night-shift/` |
+
+Serve the browser games at http://127.0.0.1:8763/:
+
+```sh
+uv run python -m http.server 8763 --directory game --bind 127.0.0.1
 ```
 
-### Manual Setup
+Run the simulator's tests:
 
-1. **Install UV** (if not already installed):
-   ```bash
-   pip install uv
-   ```
-
-2. **Run the simulator:**
-   ```powershell
-   # Windows PowerShell
-   uv run reflex run
-   
-   # Linux/Mac
-   uv run reflex run
-   ```
-
-3. **Open your browser:**
-   Navigate to http://localhost:3000
-
-**Note:** This project uses `uv` for package management. All commands must be prefixed with `uv run` (e.g., `uv run python script.py`, `uv run reflex run`).
-
-## Usage Guide
-
-### 🚀 First Time? Start Here!
-
-1. **Power On**: Click "POWER ON" button → watch vacuum tubes warm up
-2. **Welcome Modal**: Choose "Start Training" for guided tutorial or "Skip" to explore
-3. **Follow Mission 1**: Learn scope basics and overlay controls
-
-### 🎯 Using the Light Gun (Most Fun!)
-
-1. **Arm**: Press **D** key → crosshair appears over scope
-2. **Select**: Click any radar target → highlights yellow
-3. **View Details**: Track Detail panel populates on right side:
-   - Track ID and type
-   - Altitude, speed, heading
-   - Position (x, y) and velocity (vx, vy)
-   - Threat level assessment
-   - Missile countdown timer (if applicable)
-4. **Intercept**: Click "LAUNCH INTERCEPT" for hostile/missile targets
-5. **Clear**: Press **ESC** to deselect
-
-### 🎛️ Operating the SD Console
-
-**Filter Tracks (S1-S13 buttons):**
-- S1: ALL - Show all tracks
-- S2: FRIENDLY - Friendly aircraft only
-- S3: UNKNOWN - Unidentified targets
-- S4: HOSTILE - Enemy aircraft
-- S5: MISSILE - ICBM launches
-- S6: BOMBER - Bomber aircraft
-- S7: FIGHTER - Fighter aircraft
-- S8: ALT<10K - Low altitude (<10,000 ft)
-- S9: ALT 10K-30K - Medium altitude
-- S10: ALT>30K - High altitude (>30,000 ft)
-- S11: INBOUND - Approaching targets
-- S12: OUTBOUND - Departing targets
-- S13: LOITERING - Stationary/circling
-
-**Toggle Overlays (S20-S24 buttons):**
-- S20: FLIGHT PATHS - Show fading trails
-- S21: INTERCEPTS - Show intercept vectors (blue dashed lines)
-- S22: RANGE RINGS - 100mi/200mi/300mi circles
-- S23: CALLSIGNS - Display track IDs and city names
-- S24: COASTLINES - Show East Coast, Great Lakes, borders
-
-**Scope Controls:**
-- **Arrow buttons** (↑↓←→): Pan view
-- **Center** (⊙): Reset to center
-- **Zoom** (−/+): Zoom out/in
-- **FIT**: Reset zoom to 1.0
-- **Rotate** (↶/↷): Rotate view (clockwise/counter-clockwise)
-- **N**: Reset rotation to North-up
-- **Brightness slider**: Adjust display intensity (20-100%)
-
-### 🔧 Maintaining Vacuum Tubes
-
-Tubes degrade over time and affect system performance:
-
-1. **Monitor Status**: Watch 8×8 grid for color changes:
-   - ▓ Green (OK): Tube healthy
-   - ▒ Yellow (Degrading): Tube weakening (pulsing animation)
-   - ✗ Red (Failed): Tube dead (blinking animation)
-   - ◌ Cyan (Warming): New tube heating up (glowing animation)
-
-2. **Performance Gauge**: Shows system health (OPTIMAL → CRITICAL)
-   - Failed tubes reduce tick rate and cause scope flicker
-
-3. **Replace Failed Tubes**:
-   - Click on failed tube (red ✗)
-   - Follow 4-step procedure in modal:
-     1. Power down affected section
-     2. Pull failed tube from socket
-     3. Insert new tube
-     4. Wait 5 seconds for warmup
-   - Tube turns green (▓) → performance restored!
-
-4. **Statistics**: View counts of operational/degrading/failed tubes
-
-### 💻 Running CPU Programs
-
-1. **Select Program**: Choose from dropdown in CPU panel
-2. **Load**: Click "LOAD PROGRAM" → loads into memory
-3. **Execute**:
-   - **STEP**: Execute one instruction (watch registers!)
-   - **RUN**: Full-speed execution until halt
-   - **RESET CPU**: Clear and start over
-4. **Watch Execution Trace**:
-   - See each instruction execute
-   - Register values update in real-time
-   - Final result displayed in banner
-5. **Index Register (I)**: Highlighted in cyan, shows loop progress
-
-### 📡 Understanding Radar Scenarios
-
-The system spawns realistic scenarios automatically:
-
-- **Bomber Streams**: Formation flying from Arctic → NYC
-  - Watch multiple targets maintain formation
-  - High altitude (35-45K ft)
-  - Moderate speed (450-600 kts)
-  
-- **Missile Launches**: ICBM trajectories with countdown
-  - Extremely high altitude (60K+ ft)
-  - Very high speed (800+ kts)
-  - T-minus countdown timer visible in Track Detail
-  
-- **CAP Patrols**: Friendly racetrack patterns
-  - Medium altitude (20-30K ft)
-  - Loitering behavior
-  
-- **Interceptors**: Auto-launched toward hostiles
-  - Blue tracks with dashed intercept vectors
-  - Homing behavior toward targets
-
-## Architecture
-
-```
-an_fsq7_simulator/
-├── interactive_sage.py        # Main interactive simulator state and handlers
-├── state_model.py             # Reflex-compatible data structures
-├── cpu_core.py                # CPU execution engine (one's complement arithmetic)
-├── drum_io_system.py          # Drum-buffered I/O simulation
-├── sage_programs.py           # Example SAGE programs
-├── scenarios.py               # Legacy scenario definitions
-├── components/                # Original UI components (v1)
-│   ├── crt_display.py
-│   ├── control_panel.py
-│   ├── cpu_panel.py
-│   └── ...
-├── components_v2/             # Current interactive components
-│   ├── execution_trace_panel.py   # CPU trace visualization
-│   ├── geographic_overlays.py     # Coastlines, cities, range rings
-│   ├── light_gun.py               # Light gun target selection
-│   ├── operator_workflow.py       # Track correlation & classification
-│   ├── radar_scope.py             # Vector CRT radar renderer
-│   ├── safe_actions.py            # Interceptor assignment panel
-│   ├── scenarios_layered.py       # Scenario debrief system
-│   ├── sd_console.py              # Console controls (filters, overlays)
-│   ├── sound_effects.py           # Audio system with volume controls
-│   ├── system_messages.py         # Network & station view
-│   ├── track_lifecycle.py         # Track state visualization
-│   ├── tube_maintenance.py        # Vacuum tube mini-game
-│   ├── tutorial_system.py         # Training missions
-│   └── README.md                  # Component documentation
-├── sim/                       # Simulation engine
-│   ├── models.py              # Core domain models (Track, Interceptor, Tube, etc.)
-│   ├── scenarios.py           # Scenario definitions with learning objectives
-│   ├── sim_loop.py            # Physics and state updates
-│   └── modes.py               # Display modes and filters
-└── docs/                       # Comprehensive documentation
-    ├── ARCHITECTURE.md
-    ├── DESIGN.md
-    ├── FIDELITY_SUMMARY.md
-    ├── HIGH_FIDELITY_EMULATION.md
-    ├── HISTORY.md
-    ├── INDEXED_ADDRESSING.md
-    ├── INTEGRATION_GUIDE.md
-    ├── SOUND_EFFECTS_GUIDE.md
-    ├── UI_DESIGN_PATTERNS.md
-    └── archive/               # Historical implementation docs
+```sh
+uv run pytest
 ```
 
-## Documentation
+This skips `tests/browser`, which needs a running server and [Playwright](docs/PLAYWRIGHT_SETUP.md). For the games, see [local checks](docs/DIRECTION_CENTER.md#local-checks) and [publishing to GitHub Pages](docs/DIRECTION_CENTER.md#publishing).
 
-- **[Quick Start Guide](QUICKSTART.md)** - 5-minute getting started
-- **[Architecture](docs/ARCHITECTURE.md)** - System design and structure
-- **[Design Document](docs/DESIGN.md)** - Technical decisions
-- **[Historical Context](docs/HISTORY.md)** - AN/FSQ-7 and SAGE history
-- **[Indexed Addressing](docs/INDEXED_ADDRESSING.md)** - CPU implementation details
-- **[Integration Guide](docs/INTEGRATION_GUIDE.md)** - Component wiring
-- **[Interactive Components](an_fsq7_simulator/components_v2/README.md)** - NEW component docs
-- **[Fidelity Summary](docs/FIDELITY_SUMMARY.md)** - Historical accuracy notes
+| I want to | Read |
+| --- | --- |
+| Contribute a change | [Contributing](CONTRIBUTING.md) and [development patterns](agents.md) |
+| Understand the simulator's code | [Architecture](docs/ARCHITECTURE.md), [design](docs/DESIGN.md) and [components](an_fsq7_simulator/components_v2/README.md) |
+| Learn how the CPU model works | [Indexed addressing](docs/INDEXED_ADDRESSING.md) |
+| Follow the visual and sound design | [UI patterns](docs/UI_DESIGN_PATTERNS.md) and [sound](docs/SOUND_EFFECTS_GUIDE.md) |
+| Find something to work on | [Roadmap](docs/ROADMAP.md) |
+| See what changed | [Changelog](CHANGELOG.md), [project status, November 2025](docs/PROJECT_STATUS.md) and [older notes](docs/archive/) |
 
-## Testing
+## License and credits
 
-Run tests using UV package manager:
+The project is available under the [MIT License](LICENSE). The typefaces in `game/fonts/` have their own open licenses, included beside them. The games' voices are [synthesized performances](docs/WATCH_VOICES.md).
 
-```powershell
-# Core unit tests (CPU, drum, light gun)
-uv run pytest tests/unit
+- Inspired by the thousands who worked on SAGE: engineers, operators and maintainers.
+- Thanks to the Computer History Museum for preserving SAGE documentation.
+- The CRT effects were inspired by vintage computing enthusiasts.
+- The CPU implementation follows SAGE Programming Manual Chapter 12.
 
-# Simulation tests (scenarios, physics)
-uv run pytest tests/sim
-
-# Design language / UI contract tests
-uv run pytest tests/design_language
-
-# Property-based tests (optional)
-uv run pytest tests/property_based
-
-# Test imports
-uv run python -c "import an_fsq7_simulator.interactive_sage; print('✓ Imports OK')"
-```
-
-**Manual Testing:**
-1. Start server: `uv run reflex run`
-2. Open http://localhost:3000
-3. Verify features work:
-   - Track rendering and movement
-   - Light gun selection (press D, click target)
-   - Interceptor assignment panel
-   - System Inspector (Shift+I)
-   - Scenario debrief after mission
-   - Sound effects (check volume controls)
-   - Network view toggle
-
-## Technology Stack
-
-- **Framework**: Reflex 0.8.19 (Python → React web framework)
-- **Package Manager**: UV (fast Python package and project manager)
-- **State Management**: Reflex State with real-time WebSocket updates
-- **UI Components**: Radix UI via Reflex
-- **Styling**: CSS-in-Python with vintage CRT effects (P14 phosphor simulation)
-- **Backend**: Python 3.8+ with async event handlers
-- **Frontend**: React (auto-compiled by Reflex)
-- **CPU Emulation**: Custom one's complement arithmetic with indexed addressing
-- **I/O Architecture**: Drum-buffered asynchronous I/O with status channel polling
-- **Rendering**: Canvas 2D API for vector CRT radar scope
-- **Animation**: CSS @keyframes for tube states, phosphor decay, scan lines
-- **Audio**: HTML5 Audio API with multi-channel mixing
-- **Testing**: pytest for unit, simulation, and design language tests
-
-## Historical Context
-
-The Semi-Automatic Ground Environment (SAGE) was:
-- **Purpose**: Continental air defense against Soviet bomber threat
-- **Deployment**: 1958-1983 (25 years of operation)
-- **Scope**: 24 direction centers across North America
-- **Cost**: $8 billion ($100+ billion in 2025 dollars)
-- **Legacy**: Pioneered many computer concepts still used today
-
-### Innovations Introduced by SAGE
-
-1. **Real-time computing** - Processing data as it arrived
-2. **Interactive graphics** - Light gun pointing at display
-3. **Networking** - Computers connected via phone lines
-4. **Distributed computing** - Multiple sites working together
-5. **Modular software** - Programs could be updated independently
-6. **Human-computer interaction** - Operators directly controlling systems
-7. **Indexed addressing** - Loop processing and data structures
-
-## Contributing
-
-Contributions welcome! Current system is production-ready with all 6 development priorities complete. Areas for future enhancement:
-
-**Interactive Features:**
-- [ ] Multi-player support (multiple operator consoles)
-- [ ] Historical mission scenarios (Cuban Missile Crisis, Berlin Airlift, etc.)
-- [ ] Authentic SAGE command language interpreter
-- [ ] WebGL shader improvements for CRT phosphor effects
-- [ ] Mobile/touch-friendly light gun (touch events)
-- [ ] More scenario types (recon flights, transport, tankers, etc.)
-- [ ] Weather effects on radar (rain clutter, storm cells)
-- [ ] Cross-browser testing (Chrome, Firefox, Safari, Edge)
-
-**CPU Features:**
-- [ ] Complete SAGE instruction set (all 50+ opcodes)
-- [ ] Subroutine library (authentic SAGE system programs)
-- [ ] Drum timing simulation (rotational latency)
-- [ ] More example programs (weapon control, data link)
-- [ ] Assembly language syntax support
-
-**System Features:**
-- [ ] Network teletype simulation (cross-tell messages)
-- [ ] Alarm system with authentic bell sounds
-- [ ] Printer output simulation (status reports)
-- [ ] Accessibility improvements (keyboard navigation, screen readers)
-- [ ] Create actual pytest tests for design language invariants
-- [ ] Property-based testing for numerical correctness
-
-**Documentation:**
-- [ ] Video tutorials for each training mission
-- [ ] Interactive architecture diagrams
-- [ ] Historical photo gallery with comparisons
-
-## Documentation
-
-**Getting Started:**
-- **[QUICKSTART.md](QUICKSTART.md)** - 5-minute quick start guide
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contributor guide with testing & PR guidelines
-- **[CHANGELOG.md](CHANGELOG.md)** - Version history and release notes
-- **[PROJECT_STATUS.md](docs/PROJECT_STATUS.md)** - Current development status
-
-**For Developers:**
-- **[agents.md](agents.md)** - Development patterns, design invariants, common gotchas
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** - System architecture and data flow
-- **[docs/DESIGN.md](docs/DESIGN.md)** - Design philosophy and technical decisions
-- **[docs/INDEXED_ADDRESSING.md](docs/INDEXED_ADDRESSING.md)** - CPU architecture and instruction set
-- **[an_fsq7_simulator/components_v2/README.md](an_fsq7_simulator/components_v2/README.md)** - Component API reference
-
-**For Users:**
-- **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** - Comprehensive user manual
-- **[docs/SOUND_EFFECTS_GUIDE.md](docs/SOUND_EFFECTS_GUIDE.md)** - Audio system reference
-- **[docs/UI_DESIGN_PATTERNS.md](docs/UI_DESIGN_PATTERNS.md)** - Design language and patterns
-
-**Historical Context:**
-- **[docs/HISTORY.md](docs/HISTORY.md)** - AN/FSQ-7 and SAGE system history
-- **[docs/FIDELITY_SUMMARY.md](docs/FIDELITY_SUMMARY.md)** - Historical accuracy notes
-- **[docs/archive/](docs/archive/)** - Completed session reports and historical notes
-
-## License
-
-This project is open source and available under the MIT License.
-
-## Acknowledgments
-
-- Inspired by thousands who worked on SAGE (engineers, operators, maintainers)
-- Thanks to Computer History Museum for preserving SAGE documentation
-- Built with [Reflex](https://reflex.dev) - Python web framework
-- CRT effects inspired by vintage computing enthusiasts
-- CPU implementation follows SAGE Programming Manual Chapter 12
-
----
-
-**Note:** This is a simulation for educational and entertainment purposes. It does not represent classified military systems or current air defense technology.
-
----
-
-**"The SAGE system was the most ambitious computing project of its era, and in many ways, it defined what we now take for granted in modern computing."**
-
-*Press POWER ON to begin your journey back to the dawn of interactive computing.*
-
-*Then press 'D', click a target, and watch the magic happen! 🎯✨*
+This is a simulation for educational and entertainment purposes. It does not represent classified military systems or current air defense technology.

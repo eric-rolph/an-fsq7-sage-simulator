@@ -12,6 +12,19 @@ defines the app, the page layout, and the central state class.
 Browser ⇄ Reflex (websocket) ⇄ InteractiveSageState ⇄ simulation modules
 ```
 
+## Technology
+
+| Part | Built with |
+|------|------------|
+| Web app | [Reflex](https://reflex.dev) 0.8.28 or later (Python state, React pages, Radix UI components), updated over a websocket |
+| Scope | Canvas 2D |
+| Sound | Tones generated with the browser's Web Audio API |
+| Panel animation | CSS keyframes |
+| Packages | uv, with Python 3.10 or later |
+| Tests | pytest, Hypothesis and Playwright |
+
+The browser games in `game/` are a separate static site and don't use Reflex.
+
 ## Layers
 
 ### 1. Application & State — `interactive_sage.py` (~2,400 lines)

@@ -276,3 +276,35 @@
 ---
 
 **Recommendation:** Start with **Option A: Usability Focus** to make the existing feature-complete system production-ready, then proceed to content and innovation features based on user feedback.
+
+---
+
+## More ideas
+
+**Written but not connected to the page**
+- [ ] The six guided training missions (`components_v2/tutorial_system.py`)
+- [ ] Loading and running CPU programs with a live trace
+- [ ] Turning the scope (`rotate_scope` is a placeholder)
+- [ ] Weak and failed tubes slowing the simulation
+
+**Playing**
+- [ ] Authentic bell sounds for alarms
+- [ ] WebGL shader improvements for the CRT phosphor
+- [ ] Light gun that works well by touch
+- [ ] More kinds of traffic: reconnaissance flights, transports and tankers
+
+**CPU**
+- [ ] The complete SAGE instruction set, more than 50 opcodes
+- [ ] A subroutine library of authentic SAGE system programs
+- [ ] Drum timing, including the wait for the drum to turn
+- [ ] More example programs, such as weapon control and data link
+- [ ] Assembly language syntax
+
+**System**
+- [ ] Teletype messages between sites
+- [ ] Printed status reports
+
+**Documentation**
+- [ ] A video for each training mission
+- [ ] Interactive architecture diagrams
+- [ ] A gallery comparing the simulator with historical photographs

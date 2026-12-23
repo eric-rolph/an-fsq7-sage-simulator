@@ -232,86 +232,29 @@ LOOP:
 
 ## Testing Indexed Addressing
 
-Run the test suite:
+Run the CPU's own check and the four example programs from the repository root:
 
 ```bash
-cd an_fsq7_simulator
-python -m cpu_core
+uv run python -m an_fsq7_simulator.cpu_core
+uv run python -m an_fsq7_simulator.sage_programs
 ```
 
-Expected output:
-```
-Testing AN/FSQ-7 CPU Core with Indexed Addressing
-============================================================
+Both print the expected answer beside the actual one. **At the moment they don't match.** The CPU check prints 15 instead of 275, because its program never puts the array length in the index register. The array programs count the index from the array's length down to 1, so with their current base addresses they miss the first entry. Array Sum prints 270 instead of 275.
 
-Final state:
-  Accumulator: 275
-  Index Register: 0
-  Sum at address 201: 275
-  Instructions executed: 37
+The second command prints check marks. If a Windows terminal stops with a `UnicodeEncodeError`, set `PYTHONIOENCODING=utf-8` first.
 
-Expected sum: 275 (should be 275)
-```
-
-Or run all technical specification examples:
-
-```bash
-python -m sage_programs
-```
-
-Expected output:
-```
-AN/FSQ-7 SAGE Programs - Indexed Addressing Demonstrations
-technical specification Example Programs
-
-============================================================
-Program: Array Sum
-Description: Sum array elements using indexed addressing
-============================================================
-...
-✓ All indexed addressing examples working correctly!
-  The AN/FSQ-7 CPU core properly implements:
-    • effective_address = base_address + I
-    • Index register (I) for loop counters
-    • Indexed load: LDA base(I)
-    • Indexed store: STO base(I)
-    • Loop control: TIX (Transfer on Index)
-```
+The browser games turn the skipped entry into a puzzle. See the [Computer desk](DIRECTION_CENTER.md#computer-desk).
 
 ## Web UI Integration
 
-The simulator now includes a **CPU Panel** that displays:
+The simulator's **CPU Trace** drawer isn't connected to this CPU yet, so programs run only from the command line. The planned panel shows:
 
 - **A (Accumulator)**: Main computation register
-- **I (Index Register)**: Highlighted in cyan - critical for debugging loops
+- **I (Index Register)**: Loop counter and array index
 - **P (Program Counter)**: Current instruction address
-- **Program Selector**: Load technical specification examples
-- **Execution Controls**: Step, Run, Reset
+- **Program controls**: Load, Step, Run and Reset
 
-### Using the Web Interface
-
-1. **Start the simulator**: `reflex run`
-2. **Power on** the system (wait for tube warm-up)
-3. **Select a program** from the dropdown (e.g., "Array Sum (Ch 12.5)")
-4. **Click "LOAD PROGRAM"** to load into memory
-5. **Click "STEP"** to execute one instruction at a time
-6. **Watch the Index Register (I)** decrement as the loop executes
-7. **Click "RUN"** to execute at full speed (100 Hz)
-
-### Observing Indexed Addressing
-
-When stepping through array operations:
-- **Before loop**: I = 10
-- **First iteration**: I = 10, accesses array[10]
-- **Second iteration**: I = 9, accesses array[9]
-- ...
-- **Final iteration**: I = 1, accesses array[1]
-- **After loop**: I = 0, loop exits
-
-The status bar shows real-time register values:
-```
-CPU: A=115 I=7 P=5
-```
+In a loop over ten entries, I starts at 10 and reads array[10], then array[9], and so on down to array[1]. The loop ends when I reaches 0.
 
 ## Future Enhancements
 
@@ -333,16 +276,12 @@ The real AN/FSQ-7 had more complex indexing. Could add:
 
 ## Summary
 
-✅ **Indexed addressing is now fully implemented**:
-- ✅ Index Register (I) in CPU core
-- ✅ `effective_addr = base + I` computation
-- ✅ INDEX_BIT in instruction format
-- ✅ technical specification example programs working
-- ✅ TIX loop control instruction
-- ✅ UI showing I register in real-time
-- ✅ Step-by-step execution for debugging
-
-**The simulator can now run authentic SAGE programs that use indexed addressing for list processing and loops.**
+- Index Register (I) in the CPU core
+- `effective_addr = base + I` computation
+- INDEX_BIT in the instruction format
+- TIX loop control instruction
+- Single-step execution with a trace
+- Still to do: correct the example programs' results and connect the CPU to the page
 
 ## References
 
