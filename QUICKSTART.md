@@ -32,27 +32,28 @@ reflex run
 
 ## How to Play
 
-The scenario loads and runs automatically. Read the **MISSION BRIEFING**
-panel (left column) — it states your objectives before you start.
+Read the **MISSION BRIEFING** that opens first. It states your objectives.
+The clock starts when you choose **BEGIN**.
 
 The operator's cycle, same as the real one in 1958:
 
 1. **DETECT** — Watch the scope. Contacts appear with their tabular data
    blocks (track ID, altitude/speed code, classification, heading).
-2. **SELECT** — Press **D** (or click **ARM LIGHT GUN**), then click a
-   contact on the scope. The cursor becomes a crosshair while armed. A
-   pulsing ring marks your selected track.
-3. **IDENTIFY** — The classification panel opens for any track you haven't
-   identified. Judge it: speed, altitude, heading, origin. Call it
+2. **SELECT** — Click a contact on the scope or in the **ACTIVE TRACKS**
+   list. The light gun arms itself, or press **D** first. The cursor becomes
+   a crosshair while armed. A pulsing ring marks your selected track.
+3. **IDENTIFY** — The tactical console on the right shows the track. Check
+   its transponder (**I**), height (**E**) and flight plan (**C**). Judge it:
+   speed, altitude, heading, origin. Call it
    **HOSTILE**, **FRIENDLY**, or **UNKNOWN**. Identification is *your* job —
    the computer only correlates radar returns into stable tracks.
    Misidentify a friendly as hostile and shoot it down, and you'll answer
    for it in the debrief.
 4. **COMMIT** — For a declared hostile, click **LAUNCH INTERCEPT**. The best
-   available interceptor scrambles (F-106 / F-102 / F-89, each with real
-   speed, fuel, and weapons differences), flies out, engages, and either
-   splashes the target or misses and re-engages. Interceptors return to
-   base to refuel and rearm — you have a finite force.
+   available interceptor scrambles (F-101B / F-102A / F-89J, each with its own
+   speed and weapons), flies out, engages, and either
+   splashes the target or misses and re-engages. You have three fighters.
+   In the current version each flies once per scenario.
 5. **WATCH THE CLOCK** — Bombers keep flying while you deliberate. The
    defended cities (BOS, NYC, PHL, DC, CHI, CLE, BUF, DET) are marked on
    the scope. `DEFENSE FAILED` in the message log means one got through.
@@ -66,19 +67,23 @@ intercept results, cities lost, friendly-fire incidents.
 | Control | Effect |
 |---|---|
 | **D** | Arm/disarm the light gun |
-| Click on scope | Select track (light gun must be armed) |
-| **P** | Pause / resume |
+| Click on scope | Select track (this also arms the light gun) |
+| **I** / **E** / **C** | Challenge IFF / request height / check flight plan |
+| **H** / **F** / **U** | Classify hostile / friendly / unknown |
+| **A** | Launch intercept |
+| **P** or **Space** | Pause / resume |
 | 0.5x / 1x / 2x / 5x | Simulation speed |
 | S1–S13 buttons | Category filters (show only hostile/friendly/altitude bands...) |
-| S20–S24 buttons | Display overlays (flight paths, intercept vectors, coastlines) |
+| S24 button | Coastlines on or off |
 | OFF-CENTERING grid | Zoom into a sector (row + column + magnification) |
 | END EXERCISE | Score the scenario and open the debrief |
 
 ## Scenarios
 
-Pick from the SCENARIO SELECTOR (top left). They escalate:
+Pick from the menu at the top left. They escalate:
 
-- **Demo 1–3**: small raids to learn the cycle
+- **Demo 1–4**: small raids and patrols to learn the cycle
+- **Scenarios 5–7**: ambiguous tracks, failing tubes, a saturation raid
 - **Scenario 8 — Storm Front**: weather clutter obscures returns
 - **Scenario 9 — ECM Corridor**: jamming denies IFF and degrades tracks
 - **Scenario 10 — Combined Arms**: everything at once, against the clock
