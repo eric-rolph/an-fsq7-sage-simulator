@@ -1,3 +1,5 @@
+import { Foley } from './foley.js'
+
 // Two halves of one night watch. The second pass answers the first a little higher.
 // Each row holds the bass, three sustained voices and a four-note bell phrase.
 const SCORE = [
@@ -55,6 +57,7 @@ export class Sound {
       this.unavailable = true
       this.ctx?.close().catch(() => {})
       this.ctx = null
+      this.foley = null
     }
   }
 
@@ -74,6 +77,8 @@ export class Sound {
     this.danger = Math.min(1, Math.max(0, Number(danger) || 0))
     if (!this.ctx) return
     const now = this.ctx.currentTime
+    if (enabled) this.foley ??= new Foley(this.ctx, this.master)
+    else this.foley?.stop()
     if (changed) this.master.gain.setTargetAtTime(enabled ? 1 : 0, now, 0.008)
     if (enabled && playing) {
       if (this.timer == null) {
@@ -169,6 +174,7 @@ export class Sound {
     this.last ??= new Map()
     if (t - this.last.get(name) < (name === 'warning' ? 1.2 : 0.055)) return
     this.last.set(name, t)
+    this.foley?.play(name, this.speech ? 0.38 : 1)
     const ping = (freq, amp, length, delay = 0, end = freq, wave = 'sine') =>
       this.tone(t + delay, freq, amp, length, 0.006, wave, false, 0, end)
     const chord = (notes, spacing, length) =>
