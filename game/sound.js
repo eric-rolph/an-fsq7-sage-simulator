@@ -174,28 +174,32 @@ export class Sound {
     this.last ??= new Map()
     if (t - this.last.get(name) < (name === 'warning' ? 1.2 : 0.055)) return
     this.last.set(name, t)
-    this.foley?.play(name, this.speech ? 0.38 : 1)
+    const quiet = this.speech && ['click', 'select', 'radio', 'route', 'shutter', 'clear'].includes(name)
+    this.foley?.play(name, quiet ? 0.26 : 1)
+    // Keep alert tones at full level. Only desk actions recede under dialogue.
+    const trim = quiet ? 0.42 : 1
+    const noise = (at, hz, gain, duration) => this.noise(at, hz, gain * trim, duration)
     const ping = (freq, amp, length, delay = 0, end = freq, wave = 'sine') =>
-      this.tone(t + delay, freq, amp, length, 0.006, wave, false, 0, end)
+      this.tone(t + delay, freq, amp * trim, length, 0.006, wave, false, 0, end)
     const chord = (notes, spacing, length) =>
       notes.forEach((note, i) => {
         this.tone(t + i * spacing, hz(note), 0.088 / (1 + i * 0.25), length, 0.017, this.tape)
       })
     switch (name) {
       case 'shutter':
-        this.noise(t, 3100, 0.34, 0.046)
+        noise(t, 3100, 0.34, 0.046)
         ping(430, 0.13, 0.085, 0, 91, 'triangle')
-        this.noise(t + 0.083, 950, 0.27, 0.14)
-        this.noise(t + 0.19, 4000, 0.07, 0.36)
+        noise(t + 0.083, 950, 0.27, 0.14)
+        noise(t + 0.19, 4000, 0.07, 0.36)
         ping(96, 0.067, 0.34, 0.16, 66, 'triangle')
         break
       case 'click':
-        this.noise(t, 2800, 0.17, 0.033)
+        noise(t, 2800, 0.17, 0.033)
         ping(370, 0.095, 0.068, 0, 140, 'triangle')
-        this.noise(t + 0.042, 1250, 0.1, 0.045)
+        noise(t + 0.042, 1250, 0.1, 0.045)
         break
       case 'select':
-        this.noise(t, 1950, 0.11, 0.035)
+        noise(t, 1950, 0.11, 0.035)
         ping(880, 0.058, 0.18, 0, 900)
         break
       case 'route':
@@ -209,16 +213,17 @@ export class Sound {
         chord([50, 62, 69, 76], 0.09, 1.5)
         break
       case 'warning':
-        ping(554, 0.088, 0.26, 0, 493, 'triangle')
-        ping(554, 0.075, 0.25, 0.22, 493, 'triangle')
+        noise(t, 1540, this.speech ? 0.045 : 0.085, 0.046)
+        ping(430, 0.072, 0.15, 0, 430, 'square')
+        ping(645, 0.085, 0.23, 0.165, 645, 'triangle')
         break
       case 'lost':
         ping(196, 0.11, 1.25, 0, 65, this.tape)
-        this.noise(t + 0.17, 900, 0.14, 0.4)
+        noise(t + 0.17, 900, 0.14, 0.4)
         break
       case 'radio':
-        this.noise(t, 1950, 0.15, 0.175)
-        this.noise(t + 0.047, 860, 0.12, 0.26)
+        noise(t, 1950, 0.15, 0.175)
+        noise(t + 0.047, 860, 0.12, 0.26)
         ping(1190, 0.025, 0.1, 0.025, 880)
         break
       case 'spawn':
@@ -226,7 +231,7 @@ export class Sound {
         ping(659, 0.028, 0.49, 0.21)
         break
       case 'start':
-        this.noise(t, 850, 0.17, 0.32)
+        noise(t, 850, 0.17, 0.32)
         ping(55, 0.11, 1.2, 0, 146, this.tape)
         chord([57, 62, 64], 0.14, 1.4)
         break
@@ -235,7 +240,7 @@ export class Sound {
         break
       case 'fail':
         chord([50, 53, 52, 45, 38], 0.24, 2.8)
-        this.noise(t + 0.95, 1000, 0.12, 0.35)
+        noise(t + 0.95, 1000, 0.12, 0.35)
         break
       case 'focus':
         ping(440, 0.07, 0.72, 0, 110)

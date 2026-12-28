@@ -37,9 +37,14 @@ export const dialogue = Object.fromEntries(
 
 // Keep the decoded track across watches while the player is on this page.
 let ctx, recording
+let retryAt = 0
 
 export class SectorVoice {
   serial = 0
+
+  constructor(mix) {
+    this.mix = mix
+  }
 
   async unlock() {
     if (navigator.userActivation?.hasBeenActive === false) return false
@@ -52,9 +57,18 @@ export class SectorVoice {
         } catch {
           ctx = new Audio()
         }
+      }
+      if (!recording && performance.now() >= retryAt) {
         recording = fetch(new URL('./audio/sector.mp3', import.meta.url))
           .then(async (response) => response.ok && ctx.decodeAudioData(await response.arrayBuffer()))
           .catch(() => null)
+          .then((buffer) => {
+            if (!buffer) {
+              recording = null
+              retryAt = performance.now() + 10000
+            }
+            return buffer
+          })
       }
       if (ctx.state !== 'running') await ctx.resume()
       return true
@@ -81,9 +95,12 @@ export class SectorVoice {
     source.connect(level).connect(ctx.destination)
     this.active = { source, level }
     source.onended = () => {
+      if (this.active?.source !== source) return
       this.active = null
+      this.mix?.setSpeech(false)
     }
-    source.start(0, start, end - start)
+    source.start(ctx.currentTime + 0.025, start, end - start)
+    this.mix?.setSpeech(true)
   }
 
   stop() {
@@ -91,6 +108,7 @@ export class SectorVoice {
     if (!this.active) return
     const { source, level } = this.active
     this.active = null
+    this.mix?.setSpeech(false)
     source.onended = null
     const now = ctx.currentTime
     level.gain.setTargetAtTime(0, now, 0.003)
