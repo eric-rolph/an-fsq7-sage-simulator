@@ -126,8 +126,8 @@ let s = run.s,
       : 0
 const panel = $('boardPanel')
 const sound = new Sound(),
-  radio = new SectorVoice(),
-  calls = new CrisisVoice()
+  radio = new SectorVoice(sound),
+  calls = new CrisisVoice(sound)
 const dialogue = { ...shortAudio, ...longAudio }
 const floor = new FloorChannel()
 const phone = document.querySelector('.voice-card')
@@ -141,9 +141,9 @@ function updateReplay() {
     replay.setAttribute('aria-label', mute ? 'Enable sound and replay conversation' : 'Replay conversation')
   }
 }
-function talking(key) {
+function talking(key, audible = true) {
   if (!key && nextLine) return hear(nextLine)
-  sound.setSpeech(!!key)
+  sound.setSpeech(audible && !!key)
   for (const row of panel.querySelectorAll('[data-clip]'))
     row.classList.toggle('talking', row.dataset.clip === key)
   if (key && !s.tour?.alert) {
@@ -155,7 +155,7 @@ function talking(key) {
       (mute ? 'Enable sound and replay' : 'Replay intercom') + ' · ' + line.speaker + ' · ' + line.text,
     )
   }
-  phone.classList.toggle('talking', !!key)
+  phone.classList.toggle('talking', audible && !!key)
 }
 function quietFloor() {
   nextLine = null
@@ -166,7 +166,8 @@ function hear(keys, play = true, reply = false) {
   if (!keys.length) return
   nextLine = null
   lastKeys = keys
-  if (!reply || !floor.replies) talking(keys[0])
+  // Show the transcript now. The audio clock activates the mixer once loaded.
+  if (!reply || !floor.replies) talking(keys[0], false)
   if (play && !mute) floor.play(keys, talking, reply)
   else talking(null)
 }
