@@ -4,7 +4,9 @@ Run Boston's Cold War air-defense center in your browser, through the thirteen d
 
 **[Play Thirteen Days](https://eric-rolph.github.io/an-fsq7-sage-simulator/)** · [Try the first watch without saving](https://eric-rolph.github.io/an-fsq7-sage-simulator/center/live.html?opening) · [Campaign guide](docs/THIRTEEN_DAYS.md)
 
-[![Painted title art: an operator points a light pen at a glowing round radar screen while a programmer reads a printout beside tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/)
+| Title art | Live SAGE situation display |
+| --- | --- |
+| [![Painted title art: an operator points a light pen at a glowing round radar screen while a programmer reads a printout beside tape banks](game/art/center.webp)](https://eric-rolph.github.io/an-fsq7-sage-simulator/) | [![Live OA-1008/FSQ SAGE console showing Track 47 over the Gulf of Maine and the Boston Air Defense Sector watch briefing](docs/console.jpg)](https://eric-rolph.github.io/an-fsq7-sage-simulator/) |
 
 Midnight, October 16, 1962. NORAD is watching for a possible Soviet air attack. You run Boston’s SAGE center. Several radars see the same unidentified aircraft. Your situation display shows it once, under the number 47. Pick the diamond with the light gun and look to the small digital display for Identification’s reply.
 
